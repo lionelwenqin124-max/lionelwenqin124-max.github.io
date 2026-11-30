@@ -3,12 +3,10 @@
 const $=s=>document.querySelector(s);
 const IT=window.ITEMS, RD=window.ROUNDS;
 const A=p=>(window.U6A&&window.U6A[p])||p;
-const POS={ // cx%, cy%(of height), w%(of width), z, h%(of height, optional = stretch)
- tshirt:[58,36,80,3], shirt:[58,36,76,3], sweater:[58,36,86,3], blouse:[58,36,80,3], tanktop:[58,35,66,3],
- jacket:[58,36,92,5], jeans:[57,69,76,1,44], pants:[57,69,76,1,44], skirt:[57,57,70,1,20], shorts:[57,56,66,1,18],
- dress:[58,53,112,2,54], suit:[58,56,120,2,66], heels:[57,93,68,1], leather:[57,93,68,1], boots:[57,92,68,1],
- sandals:[57,93,68,1], sneakers:[57,93,68,1], belt:[58,47,44,4], tie:[58,37,24,6,16], sunglasses:[58,11,36,7]
-};
+const LZ={shoes:1,bottom:2,top:3,full:4,belt:5,tie:6,outer:7,glasses:8}; // paint order
+const LSLOT=id=>({jacket:"outer",sunglasses:"glasses"})[id]||IT[id].slot;
+const DEF={top:"deftop",bottom:"defbottom",shoes:"defshoes"};
+const SPK=window.U6_SPK||{};
 const STYLE={dress:.95,heels:.9,suit:.85,blouse:.85,skirt:.8,sunglasses:.9,jacket:.8,boots:.75,belt:.7,tie:.65,shirt:.65,jeans:.7,leather:.7,sweater:.6,pants:.55,tshirt:.5,tanktop:.55,shorts:.5,sandals:.55,sneakers:.6};
 const COMFY={sneakers:.95,sandals:.85,tshirt:.9,shorts:.9,tanktop:.9,sweater:.8,jeans:.65,pants:.7,jacket:.75,boots:.65,blouse:.6,skirt:.6,dress:.55,shirt:.55,heels:.2,leather:.4,suit:.35,tie:.3,belt:.5,sunglasses:.7};
 const CALLER={coach:{"Coach Wang":"🧢","Mr. Lee":"👔"},friend:{"Mia":"💁‍♀️"}};
@@ -39,7 +37,7 @@ let name="", order=[], ri=0, picks=[], hinted=false, score=0, stars=0, history=[
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(id).classList.add("active"); }
 
 /* preload images */
-function preload(){ const L=["img/base.webp"]; Object.keys(IT).forEach(k=>L.push("img/it_"+k+".webp"));
+function preload(){ const L=["img/base.webp"]; Object.keys(IT).forEach(k=>L.push("img/it_"+k+".webp","img/wear_"+k+".webp")); Object.values(DEF).forEach(k=>L.push("img/wear_"+k+".webp"));
   RD.forEach(r=>L.push("img/bg"+r.id+".webp","img/win"+r.id+".webp","img/fail"+r.id+".webp"));
   L.forEach(s=>{const i=new Image(); i.src=A(s);}); }
 
@@ -119,16 +117,24 @@ function toggle(id,card){
   renderWorn(); updateBars(false);
 }
 function renderWorn(){
-  const L=$("#wornLayer"); const have=new Set(picks);
-  L.querySelectorAll(".worn").forEach(w=>{ if(!have.has(w.dataset.id)) w.remove(); });
-  picks.forEach(id=>{ if(L.querySelector('[data-id="'+id+'"]')) return; const p=POS[id];
-    const d=document.createElement("div"); d.className="worn"; d.dataset.id=id;
-    d.style.cssText="left:"+p[0]+"%;top:"+p[1]+"%;width:"+p[2]+"%;z-index:"+p[3]+(p[4]?";height:"+p[4]+"%":"");
-    if(p[4]) d.classList.add("fill");
-    d.innerHTML='<img src="'+A('img/it_'+id+'.webp')+'" alt="">'; L.appendChild(d); });
+  const L=$("#wornLayer"); const vis={};
+  picks.forEach(id=>{ vis[LSLOT(id)]=id; });
+  if(!vis.full){ if(!vis.top) vis.top=DEF.top; if(!vis.bottom) vis.bottom=DEF.bottom; }
+  if(!vis.shoes) vis.shoes=DEF.shoes;
+  const want=new Set(Object.values(vis));
+  L.querySelectorAll(".wl").forEach(w=>{ if(!want.has(w.dataset.id)) w.remove(); });
+  Object.entries(vis).forEach(([s,id])=>{ if(L.querySelector('.wl[data-id="'+id+'"]')) return;
+    const im=document.createElement("img"); im.className="wl"; im.dataset.id=id; im.alt="";
+    im.style.zIndex=LZ[s]; im.src=A("img/wear_"+id+".webp"); L.appendChild(im);
+    if(IT[id]) sparkle(id); });
   $("#wornChips").innerHTML=picks.map(id=>"<span>"+IT[id].en+"</span>").join("");
   $("#btnGo").disabled=picks.length===0; $("#btnGo").classList.toggle("ready",picks.length>=order[ri].correct.length);
 }
+function sparkle(id){ const p=SPK[id]; if(!p) return; const L=$("#wornLayer");
+  const b=document.createElement("div"); b.className="spk"; b.style.left=p[0]+"%"; b.style.top=p[1]+"%";
+  let h=""; for(let i=0;i<9;i++){ const a=i/9*6.283+Math.random()*.5, r=26+Math.random()*30;
+    h+='<i style="--dx:'+(Math.cos(a)*r).toFixed(0)+'px;--dy:'+(Math.sin(a)*r).toFixed(0)+'px;animation-delay:'+(Math.random()*.12).toFixed(2)+'s">'+(i%3?"✦":"✧")+'</i>'; }
+  b.innerHTML='<b></b>'+h; L.appendChild(b); setTimeout(()=>b.remove(),900); }
 function evalPicks(){ const r=order[ri]; const ok=picks.filter(p=>r.correct.includes(p)).length; const bad=picks.length-ok;
   const right=Math.max(0,(ok-bad)/r.correct.length); return {ok,bad,right,perfect:ok===r.correct.length&&bad===0}; }
 function updateBars(reset){
