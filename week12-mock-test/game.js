@@ -39,6 +39,11 @@
     return '<span class="zh">' + esc(zh) + '</span><span class="en">' + esc(en) + '</span>';
   }
   function $(sel, root) { return (root || document).querySelector(sel); }
+  function assetUrl(path) {
+    if (!path) return path;
+    var A = window.W12_ASSETS;
+    return (A && A[path]) || path;
+  }
   function say(text) { liveEl.textContent = ''; setTimeout(function () { liveEl.textContent = text; }, 30); }
   function setScreen(html) { app.innerHTML = html; window.scrollTo(0, 0); }
   function itemByNum(n) {
@@ -107,7 +112,7 @@
     var a = new Audio();
     a.preload = 'auto';
     a.setAttribute('playsinline', '');
-    a.src = D.sfx[k];
+    a.src = assetUrl(D.sfx[k]);
     sfx[k] = a;
   });
   function primeSfx() {
@@ -164,7 +169,7 @@
       var imgAlt = state.reveal ? (alt.zh + ' ' + alt.en) : ('圖片 Picture ' + o.letter);
       h += '<button class="' + cls + '" data-letter="' + o.letter + '"' + (state.reveal ? ' disabled' : '') + '>';
       h += '<span class="letter">' + o.letter + '</span>';
-      h += '<span class="body"><img src="' + esc(o.image) + '" alt="' + esc(imgAlt) + '" width="512" height="512"></span>';
+      h += '<span class="body"><img src="' + esc(assetUrl(o.image)) + '" alt="' + esc(imgAlt) + '" width="512" height="512"></span>';
       if (o.label) h += '<span class="cap">' + esc(o.label.zh) + '<span class="en">' + esc(o.label.en) + '</span></span>';
       if (state.reveal && o.letter === it.answer) h += '<span class="mark">✓</span>';
       if (state.reveal && chosen && o.letter !== it.answer) h += '<span class="mark">✗</span>';
@@ -177,7 +182,7 @@
   function galleryHtml() {
     var h = '<div class="gallery" aria-label="三張圖 Three pictures">';
     D.gallery.forEach(function (g) {
-      h += '<div class="g"><img src="' + esc(g.image) + '" alt="' + esc(g.zh + ' ' + g.en) + '" width="512" height="512"><div class="gl">' + esc(g.letter) + '</div></div>';
+      h += '<div class="g"><img src="' + esc(assetUrl(g.image)) + '" alt="' + esc(g.zh + ' ' + g.en) + '" width="512" height="512"><div class="gl">' + esc(g.letter) + '</div></div>';
     });
     h += '</div>';
     h += '<p style="margin-top:8px;color:var(--muted);font-size:0.92rem">' + bi('三張圖都有 4:00。先看差異，再選答案。', 'All three pictures show 4:00. Find the differences, then choose.') + '</p>';
@@ -266,7 +271,7 @@
     var tok = ++S.playTok;
     setStatus('listening', '播放中…', 'Playing…');
     say('播放中 Playing');
-    Player.play(it.audio).then(function (res) {
+    Player.play(assetUrl(it.audio)).then(function (res) {
       if (tok !== S.playTok) return;
       if (res === 'ended') setStatus('done', '播放完畢，請選答案。可再聽一次。', 'Finished. Choose an answer. You can play it again.');
       else if (res === 'error') setStatus('error', '音檔無法播放，請再試一次。', 'This audio could not be played. Try again.');
@@ -435,7 +440,7 @@
           optionsHtml(it, { chosen: mine, reveal: true }) +
           '<div class="tip">' + bi(it.explain.zh, it.explain.en) + '</div>';
         var rb = det.querySelector('[data-replay]');
-        if (rb) rb.addEventListener('click', function () { Player.unlock(); Player.play(it.audio); });
+        if (rb) rb.addEventListener('click', function () { Player.unlock(); Player.play(assetUrl(it.audio)); });
       });
     }
   }
@@ -443,8 +448,8 @@
   function preloadAround(idx) {
     function add(it) {
       if (!it) return;
-      it.options.forEach(function (o) { var im = new Image(); im.src = o.image; });
-      if (it.showGallery) D.gallery.forEach(function (g) { var im = new Image(); im.src = g.image; });
+      it.options.forEach(function (o) { var im = new Image(); im.src = assetUrl(o.image); });
+      if (it.showGallery) D.gallery.forEach(function (g) { var im = new Image(); im.src = assetUrl(g.image); });
     }
     add(D.items[idx]);
     add(D.items[idx + 1]);
