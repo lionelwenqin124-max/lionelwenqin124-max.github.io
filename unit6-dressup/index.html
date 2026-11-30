@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ff6fae">
+<title>Dress Up Challenge · Unit 6 In Style</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <button id="muteBtn" class="mute" aria-label="Sound on/off">🔊</button>
+
+  <!-- TITLE -->
+  <section id="sTitle" class="screen active">
+    <div class="titleBg"></div>
+    <div class="titleTop">
+      <div class="unitTag">Unit 6 · In Style</div>
+      <h1 class="logo"><span>DRESS UP</span><span class="l2">CHALLENGE!</span></h1>
+      <p class="tagline">Listen. Dress her up. Go!</p>
+    </div>
+    <div class="titleBottom">
+      <button id="btnPlay" class="bigBtn">Loading…</button>
+    </div>
+  </section>
+
+  <!-- NAME -->
+  <section id="sName" class="screen">
+    <div class="panel pop">
+      <div class="panelHead">What's your name?</div>
+      <input id="nameInput" maxlength="20" placeholder="Your name" autocomplete="off">
+      <div class="howto">
+        <div><b>1</b> 🎧 Listen to the message.</div>
+        <div><b>2</b> 👗 Tap the clothes she needs.</div>
+        <div><b>3</b> 🚀 Press <b>GO!</b></div>
+      </div>
+      <button id="btnStart" class="bigBtn">LET'S GO!</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="sGame" class="screen">
+    <div class="stage" id="stage">
+      <div class="stageBg" id="stageBg"></div>
+      <div class="hud">
+        <div class="roundTag" id="roundTag">1/10</div>
+        <div class="eventTag" id="eventTag">🏀 Basketball Practice</div>
+        <div class="scoreTag">⭐ <span id="scoreNum">0</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar b1"><i>★</i><span>Stylish</span><em id="bar1"></em></div>
+        <div class="bar b2"><i>☁</i><span>Comfortable</span><em id="bar2"></em></div>
+        <div class="bar b3"><i>◎</i><span>Right for the event</span><em id="bar3"></em></div>
+        <div class="stars" id="liveStars"><b>★</b><b>★</b><b>★</b></div>
+      </div>
+      <div class="charWrap" id="charWrap">
+        <div class="char" id="char">
+          <img class="baseImg" alt="">
+          <div id="wornLayer"></div>
+        </div>
+        <div class="shadow"></div>
+      </div>
+      <div class="msgBtns">
+        <button id="btnReplay" class="roundBtn" aria-label="Replay message">🔁</button>
+        <button id="btnHint" class="roundBtn small" aria-label="Show text">📝</button>
+      </div>
+      <div class="hintBox" id="hintBox"></div>
+      <div class="wornChips" id="wornChips"></div>
+    </div>
+    <div class="closet">
+      <div class="grid" id="grid"></div>
+      <button id="btnGo" class="goBtn">GO! 🚀</button>
+    </div>
+
+    <!-- Listen overlay -->
+    <div class="overlay" id="listenOv">
+      <div class="phone pop">
+        <div class="phoneTop"><span id="callerIcon">🧢</span><div><b id="callerName">Coach Wang</b><small>Voice message</small></div></div>
+        <div class="bubble">
+          <button class="playBig" id="btnListen">▶</button>
+          <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="evName" id="evName"></div>
+        <button class="bigBtn small" id="btnDress" disabled>DRESS UP 👗</button>
+      </div>
+    </div>
+
+    <!-- Result overlay -->
+    <div class="overlay result" id="resultOv">
+      <div class="resCard" id="resCard">
+        <div class="resImgWrap"><img id="resImg" alt=""><div class="stamp" id="stamp"></div></div>
+        <div class="resBody">
+          <div class="resTitle" id="resTitle"></div>
+          <div class="resText" id="resText"></div>
+          <div class="should" id="should"></div>
+          <div class="transcript" id="transcript"></div>
+          <button class="bigBtn small" id="btnNext">NEXT ▶</button>
+        </div>
+      </div>
+      <div id="confetti"></div>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="sEnd" class="screen">
+    <div class="endWrap">
+      <div class="endHead pop">
+        <div class="endName" id="endName"></div>
+        <div class="endScore"><span id="endScore">0</span>/10</div>
+        <div class="endStars" id="endStars"></div>
+        <div class="endMsg" id="endMsg"></div>
+      </div>
+      <div class="review">
+        <h2 id="reviewTitle">Words to review</h2>
+        <div id="reviewList"></div>
+      </div>
+      <div class="allWords">
+        <h2>All Unit 6 words</h2>
+        <div id="allList" class="allGrid"></div>
+      </div>
+      <button class="bigBtn" id="btnAgain">PLAY AGAIN 🔁</button>
+    </div>
+  </section>
+</div>
+<script src="data.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

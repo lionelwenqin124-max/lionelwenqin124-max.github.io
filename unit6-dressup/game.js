@@ -1,0 +1,212 @@
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const IT=window.ITEMS, RD=window.ROUNDS;
+const A=p=>(window.U6A&&window.U6A[p])||p;
+const POS={ // cx%, cy%(of height), w%(of width), z, h%(of height, optional = stretch)
+ tshirt:[58,36,80,3], shirt:[58,36,76,3], sweater:[58,36,86,3], blouse:[58,36,80,3], tanktop:[58,35,66,3],
+ jacket:[58,36,92,5], jeans:[57,69,76,1,44], pants:[57,69,76,1,44], skirt:[57,57,70,1,20], shorts:[57,56,66,1,18],
+ dress:[58,53,112,2,54], suit:[58,56,120,2,66], heels:[57,93,68,1], leather:[57,93,68,1], boots:[57,92,68,1],
+ sandals:[57,93,68,1], sneakers:[57,93,68,1], belt:[58,47,44,4], tie:[58,37,24,6,16], sunglasses:[58,11,36,7]
+};
+const STYLE={dress:.95,heels:.9,suit:.85,blouse:.85,skirt:.8,sunglasses:.9,jacket:.8,boots:.75,belt:.7,tie:.65,shirt:.65,jeans:.7,leather:.7,sweater:.6,pants:.55,tshirt:.5,tanktop:.55,shorts:.5,sandals:.55,sneakers:.6};
+const COMFY={sneakers:.95,sandals:.85,tshirt:.9,shorts:.9,tanktop:.9,sweater:.8,jeans:.65,pants:.7,jacket:.75,boots:.65,blouse:.6,skirt:.6,dress:.55,shirt:.55,heels:.2,leather:.4,suit:.35,tie:.3,belt:.5,sunglasses:.7};
+const CALLER={coach:{"Coach Wang":"🧢","Mr. Lee":"👔"},friend:{"Mia":"💁‍♀️"}};
+
+/* ---------- audio ---------- */
+let muted=false; const cache={};
+function snd(src){ if(!cache[src]){cache[src]=new Audio(A(src)); cache[src].preload="auto";} return cache[src]; }
+function play(src,vol=1){ if(muted) return null; const a=snd(src); try{a.pause();a.currentTime=0;a.volume=vol;a.play().catch(()=>{});}catch(e){} return a; }
+function playFx(src,vol=.8){ if(muted) return; const a=new Audio(A(src)); a.volume=vol; a.play().catch(()=>{}); }
+let bgm={play:()=>Promise.resolve(),pause:()=>{},volume:.22};
+function initBgm(){ bgm=new Audio(A("sfx/bgm_bouncy_2.mp3")); bgm.loop=true; bgm.volume=.22; }
+function bgmVol(v){ bgm.volume=v; }
+function startBgm(){ if(!muted){ bgm.play().catch(()=>{}); } }
+$("#muteBtn").onclick=()=>{ muted=!muted; $("#muteBtn").textContent=muted?"🔇":"🔊";
+  if(muted){ bgm.pause(); Object.values(cache).forEach(a=>a.pause()); } else bgm.play().catch(()=>{}); };
+let voiceA=null;
+function voice(src,onend){ if(voiceA){voiceA.pause();}
+  bgmVol(.06); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
+  voiceA.onended=()=>{ bgmVol(.22); onend&&onend(); };
+  if(muted){ setTimeout(()=>{bgmVol(.22);onend&&onend();},300); return; }
+  voiceA.play().catch(()=>{ bgmVol(.22); onend&&onend(); });
+}
+function word(id){ playFx("audio/w_"+id+".mp3",1); }
+
+/* ---------- state ---------- */
+let name="", order=[], ri=0, picks=[], hinted=false, score=0, stars=0, history=[], listened=false, lastBar=[0,0,0];
+
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(id).classList.add("active"); }
+
+/* preload images */
+function preload(){ const L=["img/base.webp"]; Object.keys(IT).forEach(k=>L.push("img/it_"+k+".webp"));
+  RD.forEach(r=>L.push("img/bg"+r.id+".webp","img/win"+r.id+".webp","img/fail"+r.id+".webp"));
+  L.forEach(s=>{const i=new Image(); i.src=A(s);}); }
+
+/* ---------- pack loader ---------- */
+const NPACK=window.U6_NPACK||0; let loaded=0;
+function loadPacks(){ const btn=$("#btnPlay"); btn.disabled=true;
+  if(!NPACK){ ready(); return; }
+  (function next(i){ if(i>NPACK){ ready(); return; }
+    const sc=document.createElement("script"); sc.src="packs/p"+i+".js?v="+(window.U6_VER||1);
+    sc.onload=()=>{ loaded++; btn.textContent="Loading "+Math.round(loaded/NPACK*100)+"%"; next(i+1); };
+    sc.onerror=()=>{ setTimeout(()=>{ sc.remove(); next(i); },1200); };
+    document.body.appendChild(sc); })(1);
+}
+function toBlobs(){ const M=window.U6A||{}; Object.keys(M).forEach(k=>{ const d=M[k]; if(typeof d!=="string"||d.slice(0,5)!=="data:") return;
+  try{ const c=d.indexOf(","), mime=d.slice(5,d.indexOf(";")), bin=atob(d.slice(c+1)); const u=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); M[k]=URL.createObjectURL(new Blob([u],{type:mime})); }catch(e){} }); }
+function ready(){ toBlobs(); initBgm(); preload();
+  document.querySelector(".baseImg").src=A("img/base.webp");
+  document.querySelector(".titleBg").style.backgroundImage="url("+A("img/title.webp")+")";
+  const btn=$("#btnPlay"); btn.disabled=false; btn.textContent="▶ PLAY"; btn.classList.add("pulse"); }
+loadPacks();
+
+$("#btnPlay").onclick=()=>{ startBgm(); playFx("sfx/sfx_pop_1.mp3"); show("#sName"); setTimeout(()=>$("#nameInput").focus(),300); };
+$("#btnStart").onclick=()=>{ name=$("#nameInput").value.trim()||"Player"; playFx("sfx/sfx_pop_1.mp3"); startGame(); };
+$("#nameInput").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#btnStart").click(); });
+
+function startGame(){ order=RD.slice(); ri=0; score=0; stars=0; history=[]; $("#scoreNum").textContent=0; show("#sGame"); startRound(); }
+
+function startRound(){
+  const r=order[ri]; picks=[]; hinted=false; listened=false; lastBar=[0,0,0];
+  $("#stageBg").style.backgroundImage="url("+A("img/bg"+r.id+".webp")+")";
+  $("#roundTag").textContent=(ri+1)+"/"+order.length;
+  $("#eventTag").textContent=r.icon+" "+r.event;
+  $("#hintBox").classList.remove("show"); $("#hintBox").textContent=r.text;
+  renderGrid(r); renderWorn(); updateBars(true);
+  // listen overlay
+  const ic=(CALLER[r.voice]||{})[r.who]||"📱";
+  $("#callerIcon").textContent=ic; $("#callerName").textContent=r.who;
+  $("#evName").textContent=r.icon+" "+r.event+" · "+r.zh;
+  $("#btnDress").disabled=true; $("#listenOv").classList.add("show");
+  $("#listenOv .phone").classList.remove("pop"); void $("#listenOv .phone").offsetWidth; $("#listenOv .phone").classList.add("pop");
+  setTimeout(listen,450);
+}
+function listen(){ const r=order[ri]; $("#btnListen").classList.add("playing"); $("#wave").classList.add("on"); $("#btnReplay").classList.add("playing");
+  voice("audio/req"+r.id+".mp3",()=>{ $("#btnListen").classList.remove("playing"); $("#wave").classList.remove("on"); $("#btnReplay").classList.remove("playing"); listened=true; $("#btnDress").disabled=false; $("#btnDress").classList.add("pulse"); });
+  setTimeout(()=>{ $("#btnDress").disabled=false; },2500);
+}
+$("#btnListen").onclick=listen;
+$("#btnDress").onclick=()=>{ $("#btnDress").classList.remove("pulse"); playFx("sfx/sfx_pop_1.mp3"); $("#listenOv").classList.remove("show"); };
+$("#btnReplay").onclick=()=>{ listen(); };
+$("#btnHint").onclick=()=>{ hinted=true; $("#hintBox").classList.toggle("show"); playFx("sfx/sfx_pop_1.mp3",.6); };
+
+function renderGrid(r){
+  const g=$("#grid"); g.innerHTML="";
+  shuffle(r.options.slice()).forEach(id=>{
+    const c=document.createElement("button"); c.className="card"; c.dataset.id=id;
+    c.innerHTML='<span class="spk">🔈</span><img src="'+A('img/it_'+id+'.webp')+'" alt=""><div class="lbl">'+IT[id].en+'</div>';
+    c.onclick=()=>toggle(id,c); g.appendChild(c);
+  });
+}
+function toggle(id,card){
+  word(id); playFx("sfx/sfx_pop_1.mp3",.55);
+  card.classList.remove("wiggle"); void card.offsetWidth; card.classList.add("wiggle");
+  const i=picks.indexOf(id);
+  if(i>=0){ picks.splice(i,1); }
+  else {
+    const s=IT[id].slot;
+    picks=picks.filter(p=>{ const ps=IT[p].slot;
+      if(ps===s) return false;
+      if(s==="full" && (ps==="top"||ps==="bottom")) return false;
+      if((s==="top"||s==="bottom") && ps==="full") return false;
+      return true; });
+    picks.push(id);
+    const ch=$("#char"); ch.classList.remove("bounce"); void ch.offsetWidth; ch.classList.add("bounce");
+  }
+  document.querySelectorAll(".card").forEach(c=>c.classList.toggle("on",picks.includes(c.dataset.id)));
+  renderWorn(); updateBars(false);
+}
+function renderWorn(){
+  const L=$("#wornLayer"); const have=new Set(picks);
+  L.querySelectorAll(".worn").forEach(w=>{ if(!have.has(w.dataset.id)) w.remove(); });
+  picks.forEach(id=>{ if(L.querySelector('[data-id="'+id+'"]')) return; const p=POS[id];
+    const d=document.createElement("div"); d.className="worn"; d.dataset.id=id;
+    d.style.cssText="left:"+p[0]+"%;top:"+p[1]+"%;width:"+p[2]+"%;z-index:"+p[3]+(p[4]?";height:"+p[4]+"%":"");
+    if(p[4]) d.classList.add("fill");
+    d.innerHTML='<img src="'+A('img/it_'+id+'.webp')+'" alt="">'; L.appendChild(d); });
+  $("#wornChips").innerHTML=picks.map(id=>"<span>"+IT[id].en+"</span>").join("");
+  $("#btnGo").disabled=picks.length===0; $("#btnGo").classList.toggle("ready",picks.length>=order[ri].correct.length);
+}
+function evalPicks(){ const r=order[ri]; const ok=picks.filter(p=>r.correct.includes(p)).length; const bad=picks.length-ok;
+  const right=Math.max(0,(ok-bad)/r.correct.length); return {ok,bad,right,perfect:ok===r.correct.length&&bad===0}; }
+function updateBars(reset){
+  const e=evalPicks(); const n=picks.length;
+  const avg=(T)=>n?picks.reduce((s,p)=>s+T[p],0)/n:0;
+  let st=n?Math.min(1,avg(STYLE)*.55+e.right*.45):0, cf=n?Math.min(1,avg(COMFY)*.55+e.right*.45):0, rt=e.right;
+  const v=[st,cf,rt];
+  ["#bar1","#bar2","#bar3"].forEach((b,i)=>{ $(b).style.width=Math.round(v[i]*100)+"%";
+    if(!reset && v[i]>lastBar[i]+.01){ const bar=$(b).parentNode; bar.classList.remove("glow"); void bar.offsetWidth; bar.classList.add("glow"); } });
+  if(!reset && (v[2]>lastBar[2]+.01)) playFx("sfx/sfx_sparkle_1.mp3",.5);
+  lastBar=v;
+  const s=Math.round(rt*3); document.querySelectorAll("#liveStars b").forEach((b,i)=>b.classList.toggle("on",i<s));
+}
+
+$("#btnGo").onclick=()=>{
+  if(!picks.length) return; const r=order[ri]; const e=evalPicks();
+  $("#btnGo").disabled=true; playFx("sfx/sfx_pop_1.mp3"); play("audio/her_go.mp3");
+  const ch=$("#char"); ch.classList.remove("spin"); void ch.offsetWidth; ch.classList.add("spin");
+  setTimeout(()=>result(r,e),950);
+};
+function result(r,e){
+  const card=$("#resCard"); card.className="resCard"; const win=e.perfect;
+  const fl=document.createElement("div"); fl.className="flash"; $("#sGame").appendChild(fl); setTimeout(()=>fl.remove(),600);
+  $("#resImg").src=A("img/"+(win?"win":"fail")+r.id+".webp");
+  const missed=r.correct.filter(c=>!picks.includes(c)), wrong=picks.filter(p=>!r.correct.includes(p));
+  let st=0; if(win){ st=hinted?2:3; score++; }
+  stars+=st; history.push({r,picks:picks.slice(),win,missed,wrong,stars:st}); $("#scoreNum").textContent=score;
+  $("#stamp").className="stamp"; $("#stamp").textContent=win?"⭐":"❌";
+  if(win){
+    $("#resTitle").textContent=["PERFECT OUTFIT!","SO STYLISH!","AMAZING!","GREAT CHOICE!"][ri%4];
+    $("#resText").textContent=(hinted?"★★☆  ":"★★★  ")+"She is ready for the "+r.event.toLowerCase()+"!";
+    $("#should").innerHTML='<div class="shouldLbl">She is wearing:</div>'+r.correct.map(id=>sItem(id,false)).join("");
+    card.classList.add("win","in"); confetti();
+    playFx("sfx/sfx_crowd_cheer.mp3",.7); playFx("sfx/sfx_yay_1.mp3",.9);
+    setTimeout(()=>voice("audio/coach_great.mp3"),1300);
+  } else {
+    $("#resTitle").textContent="OH NO!";
+    $("#resText").textContent=r.fail;
+    $("#should").innerHTML='<div class="shouldLbl">She SHOULD wear: (tap to hear)</div>'+r.correct.map(id=>sItem(id,missed.includes(id))).join("");
+    card.classList.add("fail","shake");
+    playFx("sfx/sfx_fail_trombone.mp3",.75); setTimeout(()=>playFx("sfx/sfx_fail_cry_final.mp3",1),700);
+    setTimeout(()=>{ const s=$("#sGame"); s.classList.remove("shakeAll"); },800);
+  }
+  $("#transcript").innerHTML="🎧 <i>"+r.who+":</i> "+r.text;
+  $("#should").querySelectorAll(".sItem").forEach(el=>el.onclick=()=>word(el.dataset.id));
+  $("#resultOv").classList.add("show"); $("#stamp").classList.add("go");
+  $("#btnNext").textContent=(ri+1<order.length)?"NEXT ▶":"RESULTS 🏆";
+}
+function sItem(id,miss){ return '<div class="sItem'+(miss?' miss':'')+'" data-id="'+id+'"><img src="'+A('img/it_'+id+'.webp')+'" alt="">'+IT[id].en+'</div>'; }
+$("#btnNext").onclick=()=>{ playFx("sfx/sfx_pop_1.mp3"); if(voiceA) voiceA.pause(); bgmVol(.22);
+  $("#resultOv").classList.remove("show"); $("#confetti").innerHTML=""; ri++; if(ri<order.length) startRound(); else end(); };
+
+function confetti(){ const c=$("#confetti"); c.innerHTML=""; const col=["#ff5fa2","#ffd400","#3aa8ff","#5ee08a","#b56bff","#ff8a00"];
+  for(let i=0;i<70;i++){ const p=document.createElement("i"); p.style.left=Math.random()*100+"%"; p.style.background=col[i%col.length];
+    p.style.animationDuration=(1.6+Math.random()*1.8)+"s"; p.style.animationDelay=(Math.random()*.6)+"s";
+    p.style.transform="rotate("+(Math.random()*360)+"deg)"; c.appendChild(p);} }
+
+function end(){
+  show("#sEnd"); $("#endName").textContent="🎉 "+name;
+  $("#endScore").textContent=score;
+  const overall=score>=9?3:score>=6?2:score>=3?1:0;
+  $("#endStars").innerHTML=[0,1,2].map(i=>'<span class="'+(i<overall?'':'off')+'">★</span>').join("");
+  $("#endMsg").textContent=["Keep practicing! You can do it!","Good try! Review the words below.","Great job! Almost perfect!","Fashion star! Perfect listening!"][overall];
+  if(overall>=2){ playFx("sfx/sfx_crowd_cheer.mp3",.6); playFx("sfx/sfx_yay_1.mp3",.8); }
+  const miss={}, wrong={};
+  history.forEach(h=>{ if(!h.win){ h.missed.forEach(m=>miss[m]=1); h.wrong.forEach(w=>wrong[w]=1); } });
+  Object.keys(miss).forEach(k=>delete wrong[k]);
+  const rows=Object.keys(miss).map(id=>row(id,"You missed this")).concat(Object.keys(wrong).map(id=>row(id,"Wrong pick")));
+  $("#reviewTitle").textContent=rows.length?"Words to review":"No mistakes! 🌟";
+  $("#reviewList").innerHTML=rows.join("");
+  $("#allList").innerHTML=Object.keys(IT).map(id=>'<div class="aw"><img src="'+A('img/it_'+id+'.webp')+'" alt="">'+IT[id].en+'<small>'+IT[id].zh+'</small><button data-id="'+id+'">🔊</button></div>').join("");
+  document.querySelectorAll("#sEnd button[data-id]").forEach(b=>b.onclick=()=>word(b.dataset.id));
+  $("#sEnd").scrollTop=0;
+}
+function row(id,tag){ return '<div class="rvRow"><img src="'+A('img/it_'+id+'.webp')+'" alt=""><div class="w"><b>'+IT[id].en+'</b><span>'+IT[id].zh+'</span><div class="tag">'+tag+'</div></div><button data-id="'+id+'">🔊</button></div>'; }
+$("#btnAgain").onclick=()=>{ playFx("sfx/sfx_pop_1.mp3"); startGame(); };
+
+window.__wear=function(a){picks=a.slice();renderWorn();};
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) bgm.pause(); else if(!muted && !$("#sTitle").classList.contains("active")) bgm.play().catch(()=>{}); });
+})();
