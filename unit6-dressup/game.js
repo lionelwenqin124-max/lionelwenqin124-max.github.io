@@ -17,14 +17,18 @@ function snd(src){ if(!cache[src]){cache[src]=new Audio(A(src)); cache[src].prel
 function play(src,vol=1){ const a=snd(src); try{a.pause();a.currentTime=0;a.volume=vol;a.play().catch(()=>{});}catch(e){} return a; }
 function playFx(src,vol=.8){ const a=new Audio(A(src)); a.volume=vol; a.play().catch(()=>{}); }
 let bgm={play:()=>Promise.resolve(),pause:()=>{},volume:.22};
-function initBgm(){ bgm=new Audio(A("sfx/bgm_bouncy_2.mp3")); bgm.loop=true; bgm.volume=.22; }
-let BGV=.22; function bgmVol(v){ bgm.volume=v; }
-function startBgm(){ if(!muted){ bgm.play().catch(()=>{}); } }
+let actx=null, bgain=null;
+function initBgm(){ bgm=new Audio(A("sfx/bgm_bouncy_2.mp3")); bgm.loop=true; bgm.volume=.15; }
+function webAudio(){ if(actx) { if(actx.state==="suspended") actx.resume(); return; }
+  try{ const C=window.AudioContext||window.webkitAudioContext; actx=new C(); const srcN=actx.createMediaElementSource(bgm);
+    bgain=actx.createGain(); bgain.gain.value=bgm.volume; srcN.connect(bgain); bgain.connect(actx.destination); bgm.volume=1; }catch(e){ actx=null; bgain=null; } }
+let BGV=.15; function bgmVol(v){ if(bgain){ bgain.gain.setTargetAtTime(v,actx.currentTime,.08); } else bgm.volume=v; }
+function startBgm(){ webAudio(); bgmVol(BGV); if(!muted){ bgm.play().catch(()=>{}); } }
 $("#muteBtn").onclick=()=>{ muted=!muted; $("#muteBtn").textContent=muted?"🔕":"🎵";
   if(muted){ bgm.pause(); } else bgm.play().catch(()=>{}); };
 let voiceA=null;
 function voice(src,onend){ if(voiceA){voiceA.pause();}
-  bgmVol(.025); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
+  bgmVol(.008); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
   voiceA.onended=()=>{ bgmVol(BGV); onend&&onend(); };
   voiceA.play().catch(()=>{ bgmVol(BGV); onend&&onend(); });
 }
@@ -63,7 +67,7 @@ $("#btnPlay").onclick=()=>{ startBgm(); playFx("sfx/sfx_pop_1.mp3"); show("#sNam
 $("#btnStart").onclick=()=>{ name=$("#nameInput").value.trim()||"Player"; playFx("sfx/sfx_pop_1.mp3"); startGame(); };
 $("#nameInput").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#btnStart").click(); });
 
-function startGame(){ BGV=.07; bgmVol(BGV); order=RD.slice(); ri=0; score=0; stars=0; history=[]; $("#scoreNum").textContent=0; show("#sGame"); startRound(); }
+function startGame(){ webAudio(); BGV=.035; bgmVol(BGV); order=RD.slice(); ri=0; score=0; stars=0; history=[]; $("#scoreNum").textContent=0; show("#sGame"); startRound(); }
 
 function startRound(){
   const r=order[ri]; picks=[]; hinted=false; listened=false; lastBar=[0,0,0];
