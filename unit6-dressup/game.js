@@ -41,7 +41,7 @@ function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.r
 
 /* preload images */
 function preload(){ const L=["img/base.webp"]; Object.keys(IT).forEach(k=>L.push("img/it_"+k+".webp","img/wear_"+k+".webp")); Object.values(DEF).forEach(k=>L.push("img/wear_"+k+".webp"));
-  RD.forEach(r=>L.push("img/bg"+r.id+".webp","img/win"+r.id+".webp","img/fail"+r.id+".webp"));
+  RD.forEach(r=>L.push("img/bg"+r.id+".webp","img/cwin"+r.id+".webp","img/cfail"+r.id+".webp")); L.push("img/wear_face_sad.webp","img/wear_face_happy.webp");
   L.forEach(s=>{const i=new Image(); i.src=A(s);}); }
 
 /* ---------- pack loader ---------- */
@@ -161,7 +161,7 @@ $("#btnGo").onclick=()=>{
 function result(r,e){
   const card=$("#resCard"); card.className="resCard"; const win=e.perfect;
   const fl=document.createElement("div"); fl.className="flash"; $("#sGame").appendChild(fl); setTimeout(()=>fl.remove(),600);
-  $("#resImg").src=A("img/"+(win?"win":"fail")+r.id+".webp");
+  $("#resImg").src=A("img/c"+(win?"win":"fail")+r.id+".webp"); dressResult(win);
   const missed=r.correct.filter(c=>!picks.includes(c)), wrong=picks.filter(p=>!r.correct.includes(p));
   let st=0; if(win){ st=hinted?2:3; score++; }
   stars+=st; history.push({r,picks:picks.slice(),win,missed,wrong,stars:st}); $("#scoreNum").textContent=score;
@@ -175,7 +175,7 @@ function result(r,e){
     setTimeout(()=>voice("audio/coach_great.mp3"),1300);
   } else {
     $("#resTitle").textContent="OH NO!";
-    $("#resText").textContent=r.fail;
+    $("#resText").textContent=failText(r,missed,wrong);
     $("#should").innerHTML='<div class="shouldLbl">She SHOULD wear: (tap to hear)</div>'+r.correct.map(id=>sItem(id,missed.includes(id))).join("");
     card.classList.add("fail","shake");
     playFx("sfx/sfx_fail_trombone.mp3",.75); setTimeout(()=>playFx("sfx/sfx_fail_cry_final.mp3",1),700);
@@ -185,6 +185,49 @@ function result(r,e){
   $("#should").querySelectorAll(".sItem").forEach(el=>el.onclick=()=>word(el.dataset.id));
   $("#resultOv").classList.add("show"); $("#stamp").classList.add("go");
   $("#btnNext").textContent=(ri+1<order.length)?"NEXT ▶":"RESULTS 🏆";
+}
+/* ---------- outcome picture: her, wearing exactly the picks ---------- */
+function outfitLayers(){ const vis={}; picks.forEach(id=>{ vis[LSLOT(id)]=id; });
+  if(!vis.full){ if(!vis.top) vis.top=DEF.top; if(!vis.bottom) vis.bottom=DEF.bottom; }
+  if(!vis.shoes) vis.shoes=DEF.shoes; return vis; }
+function dressResult(win){
+  const C=$("#resChar"), vis=outfitLayers();
+  let h='<img src="'+A("img/base.webp")+'" alt="" style="z-index:0">';
+  h+='<img src="'+A("img/wear_face_"+(win?"happy":"sad")+".webp")+'" alt="" style="z-index:1">';
+  Object.entries(vis).forEach(([s,id])=>{ h+='<img src="'+A("img/wear_"+id+".webp")+'" alt="" style="z-index:'+(LZ[s]+1)+'">'; });
+  C.innerHTML=h;
+  const F=$("#resFx"); let f="";
+  const at=(e,cls,l,t,d,sz)=>'<span class="'+cls+'" style="left:'+l+'%;top:'+t+'%;animation-delay:'+d+'s'+(sz?';font-size:'+sz+'px':'')+'">'+e+'</span>';
+  if(win){ f+=at("✨","twk",30,14,0)+at("✨","twk",64,10,.4)+at("💖","pop",62,22,.3)+at("⭐","twk",28,40,.7,30)+at("✨","twk",68,46,.9,30)+at("😍","pop",33,5,.5,34); }
+  else { f+=at("💦","drop",58,9,.2,30)+at("💧","drop",61,14,.9,24)+at("😱","pop",30,4,.3,40)+at("❗","pop",22,22,.5,40)+at("💦","drop",38,13,.6,26)+at("😳","pop",68,24,.8,30); }
+  F.innerHTML=f;
+}
+const WEAR_TXT={tshirt:"a T-shirt",suit:"a suit",dress:"a dress",jeans:"jeans",heels:"high heels",pants:"pants",leather:"leather shoes",shirt:"a shirt",belt:"a belt",tie:"a tie",jacket:"a jacket",sweater:"a sweater",boots:"boots",blouse:"a blouse",sunglasses:"sunglasses",skirt:"a skirt",tanktop:"a tank top",shorts:"shorts",sandals:"sandals",sneakers:"sneakers"};
+const PLACE={1:"on a cold, windy basketball court",2:"at a hot, sunny beach",3:"on a rocky mountain trail",4:"in a hot gym",5:"in a running race",6:"at a birthday party",7:"at a wedding",8:"at a job interview",9:"at a dinner party at night",10:"on team photo day"};
+const CROWD={1:"The whole team stares!",2:"The beach goes quiet!",3:"The hikers gasp!",4:"The coach drops his whistle!",5:"The runners stop and stare!",6:"The party guests gasp!",7:"The wedding guests gasp!",8:"Mr. Lee spits out his coffee!",9:"The dinner guests gasp!",10:"The whole team stares!"};
+function listTxt(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
+function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+function reason(r,wrong){
+  const has=a=>wrong.find(w=>a.includes(w)); let x;
+  if(r.id===3&&has(["sandals","heels"])) return "Ouch! Sharp rocks! She trips on the trail!";
+  if([1,3].includes(r.id)&&(x=has(["tanktop","shorts","sandals","skirt","dress"]))) return "Brrr! "+cap(WEAR_TXT[x])+" in the cold? She is freezing!";
+  if([2,4,5].includes(r.id)&&(x=has(["sweater","jacket","jeans","boots","pants","suit"]))) return "So hot! "+cap(WEAR_TXT[x])+"? She is melting!";
+  if([1,3,4,5].includes(r.id)&&(x=has(["heels","leather"]))) return "She can't run or jump in "+WEAR_TXT[x]+"! Oops, she slips!";
+  if(r.id===9&&has(["sunglasses"])) return "Sunglasses at night? She can't see! Oh no, the spaghetti!";
+  if([6,7,8,9,10].includes(r.id)&&(x=has(["tshirt","shorts","tanktop","sneakers","sandals"]))) return cap(WEAR_TXT[x])+"? That's too sporty for this!";
+  if(r.id===6&&(x=has(["suit","tie","leather"]))) return cap(WEAR_TXT[x])+" at a party? Too serious!";
+  if([7,8,10].includes(r.id)&&has(["sunglasses"])) return "Sunglasses indoors? Everyone looks confused!";
+  if([8].includes(r.id)&&(x=has(["jeans","boots","dress","skirt","sweater","jacket"]))) return cap(WEAR_TXT[x])+"? That's not interview clothes!";
+  if(r.id===10&&wrong.length) return "Everyone else wears a shirt and a tie!";
+  return "";
+}
+function failText(r,missed,wrong){
+  const L=[]; const vis=outfitLayers();
+  if(wrong.length) L.push(cap(listTxt(wrong.map(w=>WEAR_TXT[w])))+" "+PLACE[r.id]+"? "+CROWD[r.id]);
+  const rs=reason(r,wrong); if(rs) L.push(rs);
+  if(vis.top===DEF.top&&vis.bottom===DEF.bottom) L.push(wrong.length?"And she is still in her comfy home clothes!":"She is still in her comfy home clothes "+PLACE[r.id]+"! "+CROWD[r.id]);
+  if(missed.length) L.push("She forgot "+listTxt(missed.map(m=>WEAR_TXT[m]))+".");
+  return L.join("\n");
 }
 function sItem(id,miss){ return '<div class="sItem'+(miss?' miss':'')+'" data-id="'+id+'"><img src="'+A('img/it_'+id+'.webp')+'" alt="">'+IT[id].en+'</div>'; }
 $("#btnNext").onclick=()=>{ playFx("sfx/sfx_pop_1.mp3"); if(voiceA) voiceA.pause(); bgmVol(BGV);
