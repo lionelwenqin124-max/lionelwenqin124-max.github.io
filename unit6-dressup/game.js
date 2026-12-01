@@ -14,19 +14,18 @@ const CALLER={coach:{"Coach Wang":"🧢","Mr. Lee":"👔"},friend:{"Mia":"💁�
 /* ---------- audio ---------- */
 let muted=false; const cache={};
 function snd(src){ if(!cache[src]){cache[src]=new Audio(A(src)); cache[src].preload="auto";} return cache[src]; }
-function play(src,vol=1){ if(muted) return null; const a=snd(src); try{a.pause();a.currentTime=0;a.volume=vol;a.play().catch(()=>{});}catch(e){} return a; }
-function playFx(src,vol=.8){ if(muted) return; const a=new Audio(A(src)); a.volume=vol; a.play().catch(()=>{}); }
+function play(src,vol=1){ const a=snd(src); try{a.pause();a.currentTime=0;a.volume=vol;a.play().catch(()=>{});}catch(e){} return a; }
+function playFx(src,vol=.8){ const a=new Audio(A(src)); a.volume=vol; a.play().catch(()=>{}); }
 let bgm={play:()=>Promise.resolve(),pause:()=>{},volume:.22};
 function initBgm(){ bgm=new Audio(A("sfx/bgm_bouncy_2.mp3")); bgm.loop=true; bgm.volume=.22; }
 let BGV=.22; function bgmVol(v){ bgm.volume=v; }
 function startBgm(){ if(!muted){ bgm.play().catch(()=>{}); } }
-$("#muteBtn").onclick=()=>{ muted=!muted; $("#muteBtn").textContent=muted?"🔇":"🔊";
-  if(muted){ bgm.pause(); Object.values(cache).forEach(a=>a.pause()); } else bgm.play().catch(()=>{}); };
+$("#muteBtn").onclick=()=>{ muted=!muted; $("#muteBtn").textContent=muted?"🔕":"🎵";
+  if(muted){ bgm.pause(); } else bgm.play().catch(()=>{}); };
 let voiceA=null;
 function voice(src,onend){ if(voiceA){voiceA.pause();}
   bgmVol(.025); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
   voiceA.onended=()=>{ bgmVol(BGV); onend&&onend(); };
-  if(muted){ setTimeout(()=>{bgmVol(BGV);onend&&onend();},300); return; }
   voiceA.play().catch(()=>{ bgmVol(BGV); onend&&onend(); });
 }
 function word(id){ playFx("audio/w_"+id+".mp3",1); }
