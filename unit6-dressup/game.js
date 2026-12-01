@@ -18,16 +18,16 @@ function play(src,vol=1){ if(muted) return null; const a=snd(src); try{a.pause()
 function playFx(src,vol=.8){ if(muted) return; const a=new Audio(A(src)); a.volume=vol; a.play().catch(()=>{}); }
 let bgm={play:()=>Promise.resolve(),pause:()=>{},volume:.22};
 function initBgm(){ bgm=new Audio(A("sfx/bgm_bouncy_2.mp3")); bgm.loop=true; bgm.volume=.22; }
-function bgmVol(v){ bgm.volume=v; }
+let BGV=.22; function bgmVol(v){ bgm.volume=v; }
 function startBgm(){ if(!muted){ bgm.play().catch(()=>{}); } }
 $("#muteBtn").onclick=()=>{ muted=!muted; $("#muteBtn").textContent=muted?"🔇":"🔊";
   if(muted){ bgm.pause(); Object.values(cache).forEach(a=>a.pause()); } else bgm.play().catch(()=>{}); };
 let voiceA=null;
 function voice(src,onend){ if(voiceA){voiceA.pause();}
-  bgmVol(.06); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
-  voiceA.onended=()=>{ bgmVol(.22); onend&&onend(); };
-  if(muted){ setTimeout(()=>{bgmVol(.22);onend&&onend();},300); return; }
-  voiceA.play().catch(()=>{ bgmVol(.22); onend&&onend(); });
+  bgmVol(.025); voiceA=snd(src); voiceA.currentTime=0; voiceA.volume=1;
+  voiceA.onended=()=>{ bgmVol(BGV); onend&&onend(); };
+  if(muted){ setTimeout(()=>{bgmVol(BGV);onend&&onend();},300); return; }
+  voiceA.play().catch(()=>{ bgmVol(BGV); onend&&onend(); });
 }
 function word(id){ playFx("audio/w_"+id+".mp3",1); }
 
@@ -64,7 +64,7 @@ $("#btnPlay").onclick=()=>{ startBgm(); playFx("sfx/sfx_pop_1.mp3"); show("#sNam
 $("#btnStart").onclick=()=>{ name=$("#nameInput").value.trim()||"Player"; playFx("sfx/sfx_pop_1.mp3"); startGame(); };
 $("#nameInput").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#btnStart").click(); });
 
-function startGame(){ order=RD.slice(); ri=0; score=0; stars=0; history=[]; $("#scoreNum").textContent=0; show("#sGame"); startRound(); }
+function startGame(){ BGV=.07; bgmVol(BGV); order=RD.slice(); ri=0; score=0; stars=0; history=[]; $("#scoreNum").textContent=0; show("#sGame"); startRound(); }
 
 function startRound(){
   const r=order[ri]; picks=[]; hinted=false; listened=false; lastBar=[0,0,0];
@@ -184,7 +184,7 @@ function result(r,e){
   $("#btnNext").textContent=(ri+1<order.length)?"NEXT ▶":"RESULTS 🏆";
 }
 function sItem(id,miss){ return '<div class="sItem'+(miss?' miss':'')+'" data-id="'+id+'"><img src="'+A('img/it_'+id+'.webp')+'" alt="">'+IT[id].en+'</div>'; }
-$("#btnNext").onclick=()=>{ playFx("sfx/sfx_pop_1.mp3"); if(voiceA) voiceA.pause(); bgmVol(.22);
+$("#btnNext").onclick=()=>{ playFx("sfx/sfx_pop_1.mp3"); if(voiceA) voiceA.pause(); bgmVol(BGV);
   $("#resultOv").classList.remove("show"); $("#confetti").innerHTML=""; ri++; if(ri<order.length) startRound(); else end(); };
 
 function confetti(){ const c=$("#confetti"); c.innerHTML=""; const col=["#ff5fa2","#ffd400","#3aa8ff","#5ee08a","#b56bff","#ff8a00"];
