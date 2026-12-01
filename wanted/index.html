@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1020">
+<title>Wanted! Listen &amp; Tag</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<div id="app">
+  <section id="sTitle" class="scr active">
+    <div class="tbg"></div>
+    <div class="tcard">
+      <div class="badge">★ CITY PATROL ★</div>
+      <h1>WANTED!</h1>
+      <h2>Listen &amp; Tag</h2>
+      <p class="zh">聽無線電描述，找出嫌犯，用漆彈標記他！</p>
+      <ul class="how">
+        <li>📻 Listen to the police radio.</li>
+        <li>👀 Swipe the street. Find the suspect.</li>
+        <li>🎯 Tap a person, then press <b>TAG</b>.</li>
+        <li>❤️ Wrong person = lose a life.</li>
+      </ul>
+      <button id="btnStart" class="big">START MISSION</button>
+      <div id="loadMsg" class="small"></div>
+    </div>
+  </section>
+
+  <section id="sGame" class="scr">
+    <header id="hud">
+      <div class="hl"><span id="rNum">1</span><small>/20</small></div>
+      <div id="hearts"></div>
+      <div id="stars"></div>
+      <button id="btnMute" aria-label="Music on/off">🎵</button>
+    </header>
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="banner"></div>
+      <div id="swipeHint">👆 Swipe ⟷</div>
+      <div id="mini"><div id="miniWin"></div></div>
+    </div>
+    <footer id="panel">
+      <div id="radio">
+        <div class="rtop"><span class="led"></span><span id="rLabel">DISPATCH</span><span id="wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div id="trans"></div>
+      </div>
+      <div class="btns">
+        <button id="btnReplay">🔁 Replay <span id="repLeft">2</span></button>
+        <button id="btnTag" disabled>🎯 TAG</button>
+        <button id="btnNext" class="hide">NEXT ▶</button>
+      </div>
+    </footer>
+  </section>
+
+  <section id="sEnd" class="scr">
+    <div class="tcard">
+      <div class="badge" id="endBadge">MISSION COMPLETE</div>
+      <h1 id="endTitle">Great work!</h1>
+      <div id="endScore"></div>
+      <div id="endStars"></div>
+      <div id="review"></div>
+      <button id="btnAgain" class="big">PLAY AGAIN</button>
+    </div>
+  </section>
+</div>
+<script src="data.js?v=1"></script>
+<script src="packs/index.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body></html>
