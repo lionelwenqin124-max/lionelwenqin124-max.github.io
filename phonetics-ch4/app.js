@@ -5,6 +5,7 @@ const main=$('#main'), P='phon4_';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const C=ipa=>D.consonants.find(c=>c.ipa===ipa);
+const figSrc=f=>(window.FIG8&&FIG8[f.id])||f.file;
 const PLACES=["bilabial","labiodental","interdental","alveolar","palatal","velar","glottal"];
 const PLACE_NAME={bilabial:"Bilabial",labiodental:"Labiodental",interdental:"Interdental",alveolar:"Alveolar",palatal:"Palatal",velar:"Velar",glottal:"Glottal","bilabial-velar":"Bilabial-Velar"};
 const MANNER_NAME={stop:"Stops",fricative:"Fricatives",affricate:"Affricates",nasal:"Nasals",liquid:"Liquids",glide:"Glides"};
@@ -416,7 +417,7 @@ function figs(a){
     return;
   }
   if(tab==='gallery'){
-    body.innerHTML=`<div class="fig-grid">${D.figs.map(f=>`<figure class="fig-card"><img src="${esc(f.file)}" alt="${esc(f.label)}"><figcaption class="ipa">${esc(f.label)}</figcaption></figure>`).join('')}</div>
+    body.innerHTML=`<div class="fig-grid">${D.figs.map(f=>`<figure class="fig-card"><img src="${figSrc(f)}" alt="${esc(f.label)}"><figcaption class="ipa">${esc(f.label)}</figcaption></figure>`).join('')}</div>
       <p class="ex-note">Cropped from the textbook photographs of Fig. 8 (pp. 39–41). Show-through from the reverse page is in the original photos.</p>`;
     return;
   }
@@ -429,7 +430,7 @@ function matchGame(body){
     const cur=items[i];
     const opts=shuffle([cur,...shuffle(D.figs.filter(f=>f.id!==cur.id)).slice(0,3)]);
     body.innerHTML=`<div class="card"><div class="progress"><span>${i+1} / ${items.length}</span><span>Score ${score}</span></div>
-      <div class="match-stage"><div class="match-pic"><img src="${esc(cur.file)}" alt="Sagittal section from Fig. 8, label hidden"></div>
+      <div class="match-stage"><div class="match-pic"><img src="${figSrc(cur)}" alt="Sagittal section from Fig. 8, label hidden"></div>
       <div><p class="q">Which articulation is this?</p><div class="answers">${opts.map((o,j)=>`<button class="ans k${j}" data-id="${esc(o.id)}"><span class="shape">${['▲','◆','●','■'][j]}</span><span class="ipa">${esc(o.label)}</span></button>`).join('')}</div>
       <div class="fb" id="fb"></div><div class="row" style="margin-top:12px"><button class="btn blue" id="nextBtn" hidden>Next →</button></div></div></div></div>`;
     $$('.ans',body).forEach(b=>b.onclick=()=>{
