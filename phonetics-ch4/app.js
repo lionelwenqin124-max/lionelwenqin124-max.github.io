@@ -412,7 +412,7 @@ function figs(a){
       <div class="card" style="margin-top:16px"><h3>Sibilants and syllabic consonants</h3>
         <p>Four continuants — /s, z, ʃ, ʒ/ — are characterized by hissing sounds and are known as <b>sibilants</b>. The affricates /tʃ, dʒ/, which contain /ʃ, ʒ/, are also regarded as sibilants.</p>
         <p>Of the sonorants, the nasals /m, n, ŋ/ and the lateral /l/ have a syllabic feature like vowels and are known as <b>syllabic consonants</b> when they are preceded by a consonant of the same place in an unstressed syllable. They are marked with a dot or a short vertical line underneath, e.g. little /lɪtl̩/.</p>
-        <p>/j, r, w/ after a vowel become off-glide vowels: /j/ → /ɪ/, /r/ → /ɝ/ or /ɚ/, /w/ → /u/, as in joy /dʒɔɪ/, stir /stɝ/, here /hɪɚ/, cow /kaʊ/.</p>
+        <p>/j, r, w/ after a vowel become off-glide vowels: /j/ → /ɪ/, /r/ → /ɝ/ or /ɚ/, /w/ → /ʊ/, as in joy /dʒɔɪ/, stir /stɝ/, here /hɪɚ/, cow /kaʊ/.</p>
       </div>`;
     return;
   }

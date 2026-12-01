@@ -14,8 +14,8 @@ chapter: {
      "六種發音方法：塞音（爆破音）、摩擦音、塞擦音、鼻音、流音（邊音 /l/ 與捲舌音 /r/）、滑音 /w, j, hw/。/w, j/ 又稱半母音，不能當音節核心。/hw/ 較具子音性，不是半母音。"],
     ["Singh classifies consonants as obstruents vs sonorants. Obstruents need considerable airstream obstruction: stops and affricates (complete closure — “stops” in this binary split) versus continuants (the fricatives, which can be prolonged). The sibilants are the hissing sounds /s, z, ʃ, ʒ/, and the affricates /tʃ, dʒ/ are also regarded as sibilants. Sonorants have little or no obstruction and a vowel-like quality: nasals, plus approximants (MacKay’s term for liquids + glides). Fig. 7 lists glides /w, j/ as semivowels and excludes /hw/ because it is not a semivowel.",
      "Singh 把子音分成阻音與響音。阻音包括塞音＋塞擦音，以及延續音（本書指摩擦音）。嘶音（sibilants）是 /s z ʃ ʒ/，塞擦音 /tʃ dʒ/ 也算嘶音。響音包括鼻音與近音（流音＋滑音）。圖7的滑音（半母音）只列 /w, j/，不含 /hw/。"],
-    ["Nasals /m, n, ŋ/ and the lateral /l/ can be syllabic consonants in unstressed syllables when they are preceded by a consonant of the same place. They are marked with a dot or a short vertical line underneath, e.g. little /lɪtl̩/, in which /l/ is the nucleus of the second syllable. When /j, r, w/ are syllabified by a preceding vowel they lose their identity as consonants and become off-glide vowels: /j/ → /ɪ/, /r/ → /ɝ/ or /ɚ/, /w/ → /u/, as in joy /dʒɔɪ/, stir /stɝ/, here /hɪɚ/, cow /kaʊ/.",
-     "鼻音與邊音在弱音節、且前面是同部位子音時，可以成為成音節子音（底下加點或短直線）。/j, r, w/ 接在母音後面時會變成滑離母音。"],
+    ["Nasals /m, n, ŋ/ and the lateral /l/ can be syllabic consonants in unstressed syllables when they are preceded by a consonant of the same place. They are marked with a dot or a short vertical line underneath, e.g. little /lɪtl̩/, in which /l/ is the nucleus of the second syllable. When /j, r, w/ are syllabified by a preceding vowel they lose their identity as consonants and become off-glide vowels: /j/ → /ɪ/, /r/ → /ɝ/ or /ɚ/, /w/ → /ʊ/, as in joy /dʒɔɪ/, stir /stɝ/, here /hɪɚ/, cow /kaʊ/.",
+     "鼻音與邊音在弱音節、且前面是同部位子音時，可以成為成音節子音（底下加點或短直線）。/j, r, w/ 接在母音後面時會變成滑離母音：/j/ → /ɪ/，/r/ → /ɝ/ 或 /ɚ/，/w/ → /ʊ/，如 cow /kaʊ/。"],
     ["By voicing, consonants are voiced or voiceless. In English the sonorants are voiced, but /w/ has a voiceless counterpart /hw/. The voicing contrast mostly distinguishes the obstruents. There are eight obstruent pairs and one sonorant pair that differ only in voicing; these nine pairs are called cognates (Table 5). In some American English dialects the /hw/–/w/ contrast is not made, so what, why, where, which are all pronounced with /w/: /wat/, /waɪ/, /wɛr/, /wɪtʃ/.",
      "清濁對比主要區分阻音。九組清濁配對稱為 cognates（同部位、同方法，只差清濁），包括八組阻音和一組響音 /hw/–/w/。有些美語方言不再區分 /hw/ 與 /w/。"],
     ["A consonant is named in the order voicing–place–manner, as in Table 6. Example: /p/ is a voiceless bilabial stop (plosive); /r/ is a voiced palatal liquid (retroflex); /w/ is a voiced bilabial-velar glide. Table 7 puts the same facts on a place × manner grid, with voiceless (Vl) and voiced (Vd) rows. Parentheses mark that /hw/ and /w/ also have a velar place.",
@@ -39,7 +39,7 @@ manners: [
   {id:"affricate", name:"Affricates", symbols:["tʃ","dʒ"], note:"An affricate is a stop plus a fricative: it starts with a stop closure and is released as a fricative. The combination is made almost simultaneously and is heard as a single sound."},
   {id:"nasal", name:"Nasals", symbols:["m","n","ŋ"], note:"The velopharyngeal valve is lowered and opened so the airstream can travel through the nasal cavity."},
   {id:"liquid", name:"Liquids", symbols:["l","r"], note:"Liquids are the lateral /l/ and the retroflex (rhotic) /r/. For the lateral, air passes around both sides of the tongue while the tip and the alveolar ridge form a midline closure. For the retroflex, there is greater lip rounding, the tongue tip is curled under the alveolar ridge and bunched near the palatal area, and an opening lets the air through. They are grouped as liquids because both are produced without obstruction and have a vowel-like quality."},
-  {id:"glide", name:"Glides", symbols:["w","j","hw"], note:"Glides are vowel-like consonants with a slightly narrower constriction than vowels, and a rapid gliding motion from one partially constricted position to a more open position for the following vowel. Palatal /j/ sounds like high front /i/; labial-velar /w/ sounds like high back /u/. /w, j/ are also known as semivowels (nonsyllabic vowels — they cannot form a syllable nucleus). /hw/ is more consonantal and occurs only at the beginning of a wh-word; it is not a semivowel."}
+  {id:"glide", name:"Glides", symbols:["w","j","hw"], note:"Glides are vowel-like consonants with a constriction somewhat narrower than that for vowels, and a rapid gliding motion from one partially constricted position to a more open position for the following vowel. Palatal /j/ sounds like high front /i/; labial-velar /w/ sounds like high back /u/. /w, j/ are also known as semivowels (nonsyllabic vowels — they cannot form a syllable nucleus). /hw/ is more consonantal and occurs only at the beginning of a wh-word; it is not a semivowel."}
 ],
 
 consonants: [
@@ -145,7 +145,7 @@ tf: [
   ["Fricatives are produced with a narrow constriction through which airstream escapes with a continuous, frictional noise.", true, "True. That is the definition of a fricative (a turbulent, frictional sound)."],
   ["Stops are produced with a complete closure of articulators and totally blocked airstream. Upon release of the stop closure, a short burst of popping noise is heard.", true, "True. That burst is why they are also called plosives."],
   ["The production of obstruents requires a considerable amount of airstream obstruction in the vocal tract.", true, "True. That is Singh’s definition of obstruents (stops, fricatives, and affricates)."],
-  ["The sonorants /j, r, w/ coming after vowels are syllabified to be off-glide vowels.", true, "True. /j/ becomes /ɪ/, /r/ becomes /ɝ/ or /ɚ/, and /w/ becomes /u/, as in joy, stir / here, and cow."],
+  ["The sonorants /j, r, w/ coming after vowels are syllabified to be off-glide vowels.", true, "True. /j/ becomes /ɪ/, /r/ becomes /ɝ/ or /ɚ/, and /w/ becomes /ʊ/, as in joy /dʒɔɪ/, stir /stɝ/, here /hɪɚ/, and cow /kaʊ/."],
   ["The nasals and the lateral occurring in weak syllables and preceded by consonants of the same place of articulation tend to become syllabic consonants which have syllabic feature like vowels.", true, "True. /m, n, ŋ, l/ can be the nucleus of an unstressed syllable, marked with a dot or short vertical line underneath."],
   ["The vowel-like consonants /j, w/ are called glides because they are characterized by a gliding motion from one partially constricted position to a more open position for the following vowel.", true, "True. That is why /j, w/ are called glides (and also semivowels)."]
 ],
@@ -162,7 +162,7 @@ fill: [
     "bilabial, alveolar, and velar (any order) — /m, n, ŋ/.", "any"],
   ["Fricatives and nasals are also known as ___ because they can be prolonged.",
     [["continuants","continuant","continuant consonants"]],
-    "continuants (they can be prolonged). In Fig. 7 this book uses “continuants” narrowly for the fricatives; the question also includes nasals because they too can be prolonged.", "ord"],
+    "continuants. This is a real inconsistency in the book: the fill-in on p.45 says “fricatives and nasals,” but p.37 and Fig. 7 define continuants as the fricatives only. The intended study-key answer is still “continuants,” the term the chapter explains with “can be continued or prolonged.”", "ord"],
   ["___ are characterized by the prominence of hissing sounds. They include the three pairs of sounds ___, ___; ___, ___; ___, ___.",
     [["sibilants","sibilant","the sibilants"],["s"],["z"],["ʃ","sh"],["ʒ","zh"],["tʃ","č","ch"],["dʒ","ǰ","dg","j"]],
     "Sibilants; the three pairs /s, z/, /ʃ, ʒ/, and /tʃ, dʒ/ (pairs in any order; within a pair, either order).", "sib"],
@@ -201,12 +201,12 @@ questions: [
   ["List the consonant phonemes that belong to the following places of articulation.",
    "(a) Alveolars: /t, d, s, z, n, l/. (b) Interdentals: /θ, ð/. (c) Bilabials: /p, b, m, w, hw/. (d) Velars: /k, g, ŋ, w, hw/. (e) Labiodentals: /f, v/. (f) Palatals: /ʃ, ʒ, tʃ, dʒ, j, r/. (g) Glottal: /h/. Note the book’s K.K. quirks: /r/ and /ʃ, ʒ/ are palatal; /w, hw/ appear under both bilabial and velar."],
   ["Name the consonants of the underlined letters of the following words as shown in the example (father: voiced, interdental, fricative).",
-   "Study key, in the order voicing–place–manner. (a) bri<u>dg</u>e /dʒ/ — voiced, palatal, affricate. (b) mea<u>s</u>ure /ʒ/ — voiced, palatal, fricative. (c) la<u>mb</u> /m/ — voiced, bilabial, nasal (the <i>b</i> is silent). (d) <u>w</u>eep /w/ — voiced, bilabial-velar, glide. (e) <u>wr</u>eath /r/ — voiced, palatal, liquid (retroflex) (the <i>w</i> is silent). (f) rou<u>gh</u> /f/ — voiceless, labiodental, fricative. (g) si<u>gn</u> /n/ — voiced, alveolar, nasal (the <i>g</i> is silent). (h) <u>p</u>ine /p/ — voiceless, bilabial, stop (plosive). (i) bu<u>sh</u> /ʃ/ — voiceless, palatal, fricative. (j) <u>g</u>uard /g/ — voiced, velar, stop (plosive)."]
+   "Study key, in the order voicing–place–manner. (a) bri<u>dge</u> /dʒ/ — voiced, palatal, affricate. (b) mea<u>s</u>ure /ʒ/ — voiced, palatal, fricative. (c) la<u>mb</u> /m/ — voiced, bilabial, nasal (the <i>b</i> is silent). (d) <u>w</u>eep /w/ — voiced, bilabial-velar, glide. (e) <u>wr</u>eath /r/ — voiced, palatal, liquid (retroflex) (the <i>w</i> is silent). (f) rou<u>gh</u> /f/ — voiceless, labiodental, fricative. (g) si<u>gn</u> /n/ — voiced, alveolar, nasal (the <i>g</i> is silent). (h) <u>p</u>ine /p/ — voiceless, bilabial, stop (plosive). (i) bu<u>sh</u> /ʃ/ — voiceless, palatal, fricative. (j) <u>g</u>uard /g/ — voiced, velar, stop (plosive)."]
 ],
 
 /* Q6 interactive items */
 q6: [
-  {word:"bridge", ul:[3,5], ipa:"dʒ", voice:"voiced", place:"palatal", manner:"affricate", tip:"dg spells /dʒ/."},
+  {word:"bridge", ul:[3,6], ipa:"dʒ", voice:"voiced", place:"palatal", manner:"affricate", tip:"dge spells /dʒ/."},
   {word:"measure", ul:[3,4], ipa:"ʒ", voice:"voiced", place:"palatal", manner:"fricative", tip:"The letter s in measure is /ʒ/."},
   {word:"lamb", ul:[2,4], ipa:"m", voice:"voiced", place:"bilabial", manner:"nasal", tip:"mb is /m/; the b is silent."},
   {word:"weep", ul:[0,1], ipa:"w", voice:"voiced", place:"bilabial-velar", manner:"glide", tip:"Initial w is the voiced bilabial-velar glide /w/."},
