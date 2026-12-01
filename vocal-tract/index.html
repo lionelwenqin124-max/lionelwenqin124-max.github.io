@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mouth Lab · Vocal-tract simulator · Phonetics Ch. 3–4</title>
+<meta name="description" content="A phone-friendly vocal-tract simulator for American English Phonetics (KK): drag the tongue around the vowel quadrangle, build consonants by voicing, place and manner, and test yourself.">
+<meta name="theme-color" content="#f4ecdc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👅</text></svg>">
+<link rel="stylesheet" href="style.css?v=1">
+<script>try{var t=localStorage.getItem('phon3_theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#panel">Skip to controls</a>
+<header class="top">
+  <a class="brand" href="#/vowels" aria-label="Mouth Lab home"><span class="mark" aria-hidden="true">ML</span><span class="bt">Mouth Lab <em>· Ch. 3–4</em></span></a>
+  <nav class="nav" aria-label="Modes">
+    <a href="#/vowels" data-tab="vowels">Vowels</a><a href="#/cons" data-tab="cons">Consonants</a><a href="#/free" data-tab="free">Free play</a><a href="#/chal" data-tab="chal">Challenge</a>
+  </nav>
+  <div class="tools">
+    <button class="pill" id="soundBtn" aria-pressed="false">🔈 <span>Tap for sound</span></button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  </div>
+</header>
+<main class="app">
+  <section class="stagecol" aria-label="Vocal tract">
+    <div class="stagecard">
+      <div id="stage"></div>
+      <div class="ro" aria-hidden="true"><div class="rsym ipa" id="roSym">ə</div><div class="rtxt"><div id="roTxt"></div><div id="roExtra" class="rx"></div></div></div>
+      <button class="lblbtn" id="lblBtn" aria-pressed="true" aria-label="Show part numbers">1·2·3</button>
+    </div>
+  </section>
+  <section id="panel" class="panelcol" tabindex="-1" aria-label="Controls"></section>
+    <details class="parts"><summary>Parts of the mouth</summary>
+      <ol><li>Lips</li><li>Teeth</li><li>Alveolar ridge</li><li>Hard palate</li><li>Soft palate (velum)</li><li>Nasal cavity</li><li>Pharynx</li><li>Glottis (vocal folds)</li><li>Tongue</li></ol>
+      <p>Top-right circle: the glottis seen from above — open for voiceless sounds, closed and buzzing when voiced.</p>
+    </details>
+</main>
+<nav class="tabbar" aria-label="Modes">
+  <a href="#/vowels" data-tab="vowels"><span aria-hidden="true">◇</span>Vowels</a>
+  <a href="#/cons" data-tab="cons"><span aria-hidden="true">✦</span>Consonants</a>
+  <a href="#/free" data-tab="free"><span aria-hidden="true">〰</span>Free play</a>
+  <a href="#/chal" data-tab="chal"><span aria-hidden="true">⚡</span>Challenge</a>
+</nav>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<footer class="foot"><p>Made for <b>Lionel</b> · TESOL, PCCU · Based on <i>American English Phonetics</i> (Cecilia Shu-huei Sun, Crane), Ch. 3 (vowels, Fig. 4 &amp; Table 3) and Ch. 4 (consonants, Tables 6–7), KK symbols. <span class="ipa">/a/</span> at low central follows Prof. Shan’s whiteboard. Sound is synthesised live in your browser (glottal pulse + noise through formant filters), so vowels are clear but consonants are rough approximations. No sound on iPhone? Turn off Silent mode. Inspired by <a href="https://dood.al/pinktrombone/">Pink Trombone</a> by Neil Thapen (MIT licence); this is independent code. <a href="../phonetics-ch3/">Ch. 3 lab</a> · <a href="../phonetics-ch4/">Ch. 4 lab</a> · <a href="../phonetics/">Ch. 1–2 lab</a></p></footer>
+<script src="data.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
