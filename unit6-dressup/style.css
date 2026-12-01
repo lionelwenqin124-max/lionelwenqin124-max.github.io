@@ -114,9 +114,10 @@ button{font-family:inherit;cursor:pointer;border:none}
 @keyframes zoomIn{0%{transform:scale(.2) rotate(-6deg);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes shake{0%,100%{transform:translate(0)}10%,50%,90%{transform:translate(-12px,4px) rotate(-1.5deg)}30%,70%{transform:translate(12px,-4px) rotate(1.5deg)}}
 .resImgWrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#000}
-.resImgWrap img{width:100%;height:100%;max-height:52vh;object-fit:cover;object-position:center 30%;display:block}
-.resCard.fail .resImgWrap img{animation:kenFail 3s ease-out}
-.resCard.win .resImgWrap img{animation:kenWin 3s ease-out}
+.resStage{position:relative;width:100%;height:52vh;overflow:hidden}
+.resStage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%;display:block}
+.resCard.fail .resStage>img{animation:kenFail 3s ease-out}
+.resCard.win .resStage>img{animation:kenWin 3s ease-out}
 @keyframes kenFail{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 @keyframes kenWin{0%{transform:scale(1.2) translateY(4%)}100%{transform:scale(1)}}
 .stamp{position:absolute;right:12px;top:12px;font-size:64px;font-weight:800;line-height:1;opacity:0}
@@ -174,3 +175,20 @@ button{font-family:inherit;cursor:pointer;border:none}
 .spk i{position:absolute;left:-8px;top:-10px;font-style:normal;font-size:18px;color:#fff7a8;text-shadow:0 0 6px #fff,0 0 10px #ffd400;animation:spkFly .75s ease-out forwards}
 @keyframes spkGlow{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.6);opacity:0}}
 @keyframes spkFly{0%{transform:translate(0,0) scale(.3);opacity:1}60%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg);opacity:0}}
+
+.resChar{position:absolute;left:50%;bottom:0;height:90%;aspect-ratio:1/3;transform:translateX(-50%);transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.resChar img{position:absolute;inset:0;width:100%;height:100%}
+.resCard.fail .resChar{animation:wobble .9s ease-in-out 3 .2s}
+.resCard.win .resChar{animation:hop .55s ease-out 3 .2s}
+@keyframes wobble{0%,100%{transform:translateX(-50%) rotate(0)}20%{transform:translateX(-53%) rotate(-3deg)}40%{transform:translateX(-47%) rotate(3deg)}60%{transform:translateX(-52%) rotate(-2deg)}80%{transform:translateX(-48%) rotate(2deg)}}
+@keyframes hop{0%,100%{transform:translateX(-50%) translateY(0) scale(1)}40%{transform:translateX(-50%) translateY(-6%) scale(1.02,.98)}70%{transform:translateX(-50%) translateY(0) scale(1.04,.96)}}
+.resFx{position:absolute;inset:0;pointer-events:none}
+.resFx span{position:absolute;font-size:38px;line-height:1;opacity:0;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+.resFx .drop{animation:dropFall 1.6s ease-in infinite}
+.resFx .pop{animation:fxPop .5s cubic-bezier(.2,1.8,.4,1) forwards, fxBob 1.4s ease-in-out .5s infinite}
+.resFx .twk{animation:fxTwk 1.2s ease-in-out infinite}
+@keyframes dropFall{0%{opacity:0;transform:translateY(-6px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(40px) scale(.9)}}
+@keyframes fxPop{0%{opacity:0;transform:scale(.2) rotate(-20deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes fxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes fxTwk{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}
+.resText{white-space:pre-line}
