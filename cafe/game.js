@@ -22,8 +22,8 @@ let S;
 try{ S=JSON.parse(localStorage.getItem(SAVEKEY)||"null"); }catch(e){ S=null; }
 const hadSave=!!(S&&S.v===1&&S.layout&&S.layout.length);
 if(!hadSave) S=fresh(); else { S.layout.forEach(o=>{ o.id=uid++; }); }
-S.lvl=S.lvl||0; setSize(S.lvl);
-function save(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify(S)); }catch(e){} }
+S.lvl=S.lvl||0; setSize(S.lvl); S.inv=S.inv||{};
+function save(){ try{ let out=S; if(typeof ghost!=="undefined"&&ghost&&ghost.orig&&!S.layout.includes(ghost.orig)) out={...S,layout:S.layout.concat([ghost.orig])}; localStorage.setItem(SAVEKEY,JSON.stringify(out)); }catch(e){} }
 const isWeekend=d=>{ const n=DAYN[(d-1)%7]; return n==="SAT"||n==="SUN"; };
 // ---------------- audio ----------------
 let actx=null, bgmG=null, voxG=null, sfxG=null, bgmSrc=null, musicOn=true, BGV=.06, voiceSrc=null, voiceCb=null;
@@ -163,13 +163,13 @@ function validate(L,it){ // returns null if ok, else reason
   if(cells(it).some(([x,z])=>x===DOOR.x&&z===DOOR.z)) return "Keep the door free 門口要淨空";
   const sc=serviceCell(L2); if(sc[0]<0||sc[1]<0||sc[0]>=W||sc[1]>=D) return "Counter needs space in front 櫃台前要有空間";
   const occ=occGrid(L2); if(occ[sc[1]][sc[0]]) return "Keep the counter front free 櫃台前要淨空";
-  if(!bfs(occ,[DOOR.x,DOOR.z],sc)) return "Customers can't reach the counter 客人走不到櫃台";
+  const qp=bfs(occ,[DOOR.x,DOOR.z],sc); if(!qp) return "Customers can't reach the counter 客人走不到櫃台";
+  if(qp.length<3) return "Counter too close to the door 櫃台離門太近，沒有排隊空間";
   return null;
 }
 let SEATS=[], QPATH=[];
 function analyze(){
-  OCC=occGrid(S.layout); const sc=serviceCell(); QPATH=bfs(OCC,[DOOR.x,DOOR.z],sc)||[[DOOR.x,DOOR.z],sc];
-  SEATS=[];
+  OCC=occGrid(S.layout); SEATS=[]; if(!counterOf()){ QPATH=[[DOOR.x,DOOR.z]]; return; } const sc=serviceCell(); QPATH=bfs(OCC,[DOOR.x,DOOR.z],sc)||[[DOOR.x,DOOR.z],sc];
   for(const it of S.layout){ const f=FURN[it.t]; if(!f.seat) continue;
     const pts=f.seat===2?[local2w(it,0,0),local2w(it,1,0)]:[center(it)];
     for(const [x,z] of pts){ const cx=Math.round(x), cz=Math.round(z); const [dx,dz]=DIRS[it.r&3];
@@ -181,6 +181,27 @@ function cozy(){ let s=0; for(const it of S.layout) s+=FURN[it.t].dec||0; return
 function cozyMax(){ return 5+(S.lvl||0); }
 function cozyLvl(){ return clamp(Math.floor(cozy()/7),0,cozyMax()); }
 const meshOf=new Map();
+function starterCounter(){ return {t:"counter",x:3,z:0,r:0}; }
+function repairLayout(){ // make sure exactly one valid counter exists
+  const cs=S.layout.filter(o=>o.t==="counter"); if(cs.length>1) S.layout=S.layout.filter(o=>o.t!=="counter"||o===cs[0]);
+  let c=counterOf(); if(c && !validate(S.layout,c)) return false;
+  if(c) S.layout=S.layout.filter(o=>o!==c);
+  const base={...starterCounter(),id:uid++};
+  let spot=!validate(S.layout,base)?base:null;
+  if(!spot){ for(let r=0;r<4&&!spot;r++) for(let z=0;z<D&&!spot;z++) for(let x=0;x<W&&!spot;x++){ const t={...base,x,z,r}; if(!validate(S.layout,t)) spot=t; } }
+  if(!spot){ // clear furniture from the default spot into storage
+    const fc=cells(base).concat([[3,2]]); S.layout=S.layout.filter(o=>{ if(FURN[o.t].floor) return true; const hit=cells(o).some(([x,z])=>fc.some(q=>q[0]===x&&q[1]===z)); if(hit) S.inv[o.t]=(S.inv[o.t]||0)+1; return !hit; });
+    spot=base; if(validate(S.layout,spot)){ S.layout.forEach(o=>{ if(!FURN[o.t].fixed&&!FURN[o.t].floor) S.inv[o.t]=(S.inv[o.t]||0)+1; }); S.layout=S.layout.filter(o=>FURN[o.t].floor); } }
+  S.layout.push(spot); save(); return true;
+}
+function resetLayout(){
+  if(!confirm("Reset the layout? Extra furniture goes to storage.\n重設擺設？多出來的家具會放進倉庫。")) return;
+  cancelGhost(true); const own={}; S.layout.forEach(o=>{ if(!FURN[o.t].fixed) own[o.t]=(own[o.t]||0)+1; }); for(const t in S.inv) own[t]=(own[t]||0)+S.inv[t];
+  const st=starter(); const need={}; st.forEach(o=>{ if(!FURN[o.t].fixed) need[o.t]=(need[o.t]||0)+1; });
+  S.inv={}; for(const t in own){ const left=own[t]-(need[t]||0); if(left>0) S.inv[t]=left; }
+  S.layout=st; dsel=null; buildFurn(); save(); drawShop(); refreshGhost(); sfx("place"); toast("Layout reset","擺設已重設");
+}
+function cancelGhost(silent){ if(ghost&&ghost.orig&&!S.layout.includes(ghost.orig)){ S.layout.push(ghost.orig); } ghost=null; buildFurn(); if(!silent) sfx("tap"); }
 function buildFurn(){
   furnG.clear(); meshOf.clear();
   for(const it of S.layout){ const g=D3.makeFurn(it.t,{color:it.c}); const [cx,cz]=center(it); g.position.set(cx,0,cz); g.rotation.y=(it.r&3)*Math.PI/2; g.userData.id=it.id; furnG.add(g); meshOf.set(it.id,g); }
@@ -189,7 +210,7 @@ function buildFurn(){
 // ---------------- characters ----------------
 const chars=new T.Group(); scene.add(chars);
 const barista=D3.makeChar({skin:"#F3B79B",shirt:"#ffffff",pants:"#1A2035",apron:"#3A5998",hat:"barista",hairStyle:"short",hair:"#2b1d14",face:"grin"}); chars.add(barista.root); barista.root.scale.setScalar(1.2);
-function placeBarista(){ const c=counterOf(); const [x,z]=local2w(c,0,0); barista.root.position.set(x,0,z); barista.root.rotation.y=(c.r&3)*Math.PI/2; }
+function placeBarista(){ const c=counterOf(); barista.root.visible=!!c&&mode!=="design"; if(!c) return; const [x,z]=local2w(c,0,0); barista.root.position.set(x,0,z); barista.root.rotation.y=(c.r&3)*Math.PI/2; }
 let custs=[], queue=[];
 function slotCell(k){ const i=QPATH.length-1-k; return QPATH[Math.max(0,i)]; }
 function maxQ(){ return Math.max(1,Math.min(5+(S.lvl||0),QPATH.length-1)); }
@@ -487,18 +508,20 @@ function finishRestock(ok){
 // ---------------- day flow ----------------
 function newDayLog(){ const we=isWeekend(S.day); return {earned:0,right:0,wrong:0,lost:0,stars:[],missed:[],items:[],restockOK:0,restockBad:0,phoneMiss:0,phoneAt:we?[10*60+15,16*60]:[10*60+40,15*60+30]}; }
 function clearCusts(){ for(const c of custs){ chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); } custs=[]; queue=[]; SEATS.forEach(s=>s.by=null); if(phone){ phone.el.remove(); phone=null; } hideHand(); }
-function enterDesign(){
+function enterDesign(){ if(typeof ghost!=="undefined"&&ghost) cancelGhost(true); if(!counterOf()) repairLayout();
   mode="design"; clearCusts(); gm=8*60; dayLog=newDayLog(); closeModal(); setInsets(); fit();
   $("#hud").classList.remove("hide"); $("#btnMusic").classList.remove("hide"); $("#designBar").classList.remove("hide"); $("#hint").classList.add("hide");
-  gridM.visible=true; setBGV(.07); dsel=null; ghost=null; drawShop(); drawAct(); updHUD();
+  gridM.visible=true; barista.root.visible=false; setBGV(.07); dsel=null; ghost=null; drawShop(); refreshGhost(); updHUD();
   const we=isWeekend(S.day);
   banner(`Day ${S.day} · ${DAYF[(S.day-1)%7]} ${DAYZ[(S.day-1)%7]}${we?" · Weekend 週末 (busy!)":""}`,we?"":"calm",3500);
   hint("Design your café! Tap furniture to move it.","設計你的咖啡廳：點家具移動，下方可買新家具");
   setTimeout(()=>{ if(mode==="design") $("#hint").classList.add("hide"); },5000);
 }
 function openCafe(){
-  if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
-  mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze();
+  if(ghost){ cancelGhost(true); dsel=null; refreshGhost(); }
+  const c=counterOf(); if(!c){ repairLayout(); buildFurn(); toast("The counter was restored","櫃台已放回，請再按一次開店"); return; }
+  const bad=validate(S.layout,c); if(bad){ toast("Can't open: "+bad.split(" ").slice(0,6).join(" "),"無法開店："+(bad.match(/[\u4e00-\u9fff].*$/)||[""])[0]); sfx("buzz"); return; }
+  mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze(); placeBarista(); barista.mode="idle"; barista.busy=0;
   gm=8*60; accSpawn=1; closing=false; ended=false; dayLog=newDayLog(); setBGV(.05); save(); updHUD();
   sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
 }
@@ -567,13 +590,14 @@ function refreshGhost(){
 $("#aRot").onclick=()=>{ sfx("tap");
   if(ghost){ ghost.it={...ghost.it,r:(ghost.it.r+1)&3}; refreshGhost(); return; }
   if(dsel){ const t={...dsel,r:(dsel.r+1)&3}; const e=validate(S.layout,t); if(e){ toast("No space to turn","沒有空間轉向"); sfx("buzz"); return; } Object.assign(dsel,t); buildFurn(); save(); sfx("place"); refreshGhost(); } };
-$("#aMove").onclick=()=>{ if(!dsel) return; const it=dsel; S.layout=S.layout.filter(o=>o!==it); buildFurn(); ghost={it:{...it},orig:it}; dsel=null; sfx("pop"); refreshGhost(); };
+$("#aMove").onclick=()=>{ if(!dsel||ghost) return; const it=dsel; ghost={it:{...it},orig:it}; S.layout=S.layout.filter(o=>o!==it); dsel=null; try{ buildFurn(); }catch(e){ console.error(e); cancelGhost(true); } sfx("pop"); refreshGhost(); };
 $("#aStore").onclick=()=>{ if(!dsel||FURN[dsel.t].fixed) return; S.inv[dsel.t]=(S.inv[dsel.t]||0)+1; S.layout=S.layout.filter(o=>o!==dsel); dsel=null; buildFurn(); save(); drawShop(); sfx("place"); refreshGhost(); };
 $("#aPlace").onclick=()=>{ if(!ghost) return; const e=validate(S.layout,ghost.it); if(e){ toast(e.split(" ")[0]==="Keep"?e:e); sfx("buzz"); return; }
   if(ghost.isNew){ if(ghost.fromInv) S.inv[ghost.it.t]--; else S.money-=FURN[ghost.it.t].price; }
   S.layout.push(ghost.it); const p=ghost.it; ghost=null; buildFurn(); save(); drawShop(); updHUD(); sfx("place"); sfx("sparkle"); const [cx,cz]=center(p); floater("✨",cx,1,cz); refreshGhost(); };
-$("#aCancel").onclick=()=>{ if(ghost&&ghost.orig){ S.layout.push(ghost.orig); buildFurn(); } ghost=null; dsel=null; sfx("tap"); refreshGhost(); };
+$("#aCancel").onclick=()=>{ cancelGhost(); dsel=null; refreshGhost(); };
 $("#btnOpen").onclick=()=>{ unlockAudio(); openCafe(); };
+$("#btnResetL").onclick=()=>{ unlockAudio(); resetLayout(); };
 // pointer → cell
 const ray=new T.Raycaster(), NDC=new T.Vector2(), PLANE=new T.Plane(new T.Vector3(0,1,0),0);
 function cellAt(ev){ NDC.set(ev.clientX/window.innerWidth*2-1,-(ev.clientY/window.innerHeight)*2+1); ray.setFromCamera(NDC,cam); const p=new T.Vector3(); if(!ray.ray.intersectPlane(PLANE,p)) return null; return [Math.round(p.x),Math.round(p.z)]; }
@@ -589,7 +613,7 @@ cv.addEventListener("pointerup",e=>{ const d=down; down=null; if(!d) return; if(
 let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now; if(document.hidden) return;
-  if(mode==="service"||mode==="summary") updService(dt); else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
+  if(mode==="service"||mode==="summary"){ try{ updService(dt); }catch(e){ if(!frame.err){ frame.err=1; console.error(e); } } } else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
   if(CITY) CITY.update(dt);
   if(grow){ grow.t+=dt/1.3; applyGrow(Math.min(1,grow.t)); if(grow.t>=1){ grow=null; room.scale.set(1,1,1); room.position.set(0,0,0); if(mode==="design") gridM.visible=true; for(const [x,z] of [[-.5,-.5],[W-.5,-.5],[-.5,D-.5],[W-.5,D-.5]]) floater("✨",x,1.2,z); } }
   if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
@@ -607,7 +631,7 @@ function makeThumbs(){
   TH=D3.thumbs(list);
 }
 async function boot(){
-  buildFurn(); setInsets(); fit(); requestAnimationFrame(frame);
+  if(!counterOf()||validate(S.layout,counterOf())) repairLayout(); buildFurn(); setInsets(); fit(); requestAnimationFrame(frame);
   // idle crowd for the title
   const fill=$("#loadfill");
   await (document.fonts&&document.fonts.load?document.fonts.load("700 20px Fredoka").catch(()=>{}):0);
@@ -622,6 +646,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();

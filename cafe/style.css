@@ -137,3 +137,5 @@ body.m-design #hint{bottom:calc(env(safe-area-inset-bottom) + 178px)}
 .card.exp{background:#FFE7A0;flex-basis:96px}
 .card.exp .ico{display:block;font-size:30px;line-height:52px;height:56px}
 .card.exp .lv{display:block;font-size:10.5px;color:#3A5998}
+#btnResetL{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 58px);background:#fff;font-size:14px;padding:4px 10px}
+#btnResetL small{font-size:11px}
