@@ -2,7 +2,7 @@
 "use strict";
 const T=THREE, D3=window.M3, DATA=window.CAFE_DATA, $=s=>document.querySelector(s);
 const SIZES=[[7,6],[8,7],[10,8],[11,9]], EXP_PRICE=[0,150,400,800];
-let W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.55; const GM_PER_SEC=780/330;
+let W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.55; const GM_PER_SEC=780/205;
 function setSize(l){ [W,D]=SIZES[l]; DOOR={x:1,z:D-1}; WALKZ=D+.55; }
 const DAYN=["FRI","SAT","SUN","MON","TUE","WED","THU"], DAYF=["Friday","Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday"], DAYZ=["星期五","星期六","星期日","星期一","星期二","星期三","星期四"];
 const MENU={}; DATA.menu.forEach(m=>MENU[m.id]=m); const GROC={}; DATA.groc.forEach(g=>GROC[g.id]=g);
@@ -76,6 +76,9 @@ const SFX={
   sparkle:()=>{ [1568,2093,2637,3136].forEach((f,i)=>tone(f,f,.25,"sine",.12,i*.06)); },
   angry:()=>{ tone(300,180,.2,"sawtooth",.12); tone(280,160,.25,"sawtooth",.1,.18); },
   fanfare:()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,f,i<3?.16:.6,"triangle",.3,i*.13)); },
+  whistle:()=>{ tone(1480,1960,.18,"sine",.4); tone(1960,1640,.22,"sine",.35,.16); tone(1760,2300,.18,"sine",.25,.34); },
+  rumble:()=>{ for(let i=0;i<8;i++) tone(70+i*8,40,.18,"sawtooth",.08,i*.05); noise(.4,.4,0,80); },
+  rain:()=>{ noise(.5,.12,0,4000); },
 };
 const sfx=n=>{ try{ SFX[n]&&SFX[n](); }catch(e){} };
 // ---------------- three setup ----------------
@@ -83,7 +86,7 @@ const cv=$("#cv"), renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();
 scene.add(new T.HemisphereLight(0xffffff,0xd9c6b2,2.1)); const sun=new T.DirectionalLight(0xffffff,1.5); sun.position.set(-4,10,6); scene.add(sun);
-const cam=new T.OrthographicCamera(-5,5,5,-5,.1,200);
+const cam=new T.OrthographicCamera(-5,5,5,-5,.1,200); const camHome=new T.Vector3();
 let insets={top:64,bottom:60};
 function fit(){
   const w=window.innerWidth, h=window.innerHeight; renderer.setSize(w,h,false);
@@ -94,6 +97,7 @@ function fit(){
   const aw=w-12, ah=Math.max(120,h-insets.top-insets.bottom), sc=Math.min(aw/(x1-x0),ah/(y1-y0));
   const acx=w/2, acy=insets.top+ah/2, bx=(x0+x1)/2, by=(y0+y1)/2;
   cam.left=bx-acx/sc; cam.right=cam.left+w/sc; cam.top=by+acy/sc; cam.bottom=cam.top-h/sc; cam.updateProjectionMatrix();
+  camHome.copy(cam.position);
 }
 window.addEventListener("resize",()=>{ setInsets(); fit(); });
 // ---------------- room ----------------
@@ -247,7 +251,7 @@ function moveAlong(c,dt){
   return true;
 }
 // ---------------- clock / day ----------------
-let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false, ending=false;
+let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false, ending=false, evUI=false, evRain=0, ev=null, evQueue=[], shake=0;
 function fmtTime(m){ m=Math.min(m,21*60); let h=Math.floor(m/60), mm=Math.floor(m%60); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(mm).padStart(2,"0")+" "+ap; }
 const RATE={8:2.6,9:1.4,10:.8,11:1.2,12:3.6,13:2.0,14:.8,15:1.0,16:.8,17:1.3,18:2.6,19:1.2,20:.7};
 function rushName(){ const h=gm/60; if(h<9.5) return ["Morning coffee rush ☕ 早晨咖啡潮","rush"]; if(h>=12&&h<13.5) return ["LUNCH RUSH! 午餐尖峰 🍔","rush"]; if(h>=18&&h<19.25) return ["Dinner time 晚餐時段 🌙","rush"]; return null; }
@@ -306,12 +310,13 @@ function separateAgents(){
   }
 }
 function updService(dt){
-  const k=(modalOpen?.45:1);
-  const sdt=dt*k*dbgK;
+  const paused=modalOpen||evUI||( !$("#endAsk").classList.contains("hide") );
+  const k=paused?0:1;
+  const sdt=dt*dbgK; // movement still runs; the clock itself pauses
   if(mode==="service"&&!ended){
-    gm+=sdt*GM_PER_SEC;
+    if(!paused) gm+=sdt*GM_PER_SEC;
     // spawning
-    if(gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
+    if(!paused && gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35); if(evRain>0) r*=2.2;
       accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
     else if(!closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
     if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } }
@@ -320,7 +325,8 @@ function updService(dt){
     if(phone && !phone.open){ phone.age+=sdt*GM_PER_SEC; phone.rt-=sdt; if(phone.rt<=0){ phone.rt=3.2; sfx("ring"); }
       if(phone.age>90){ missPhone(); } }
     // end of day
-    if((gm>=21*60 || ending) && !modalOpen && !phone && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
+    if((gm>=21*60 || ending) && !modalOpen && !phone && !evUI && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
+    if(!paused && !ending) tickEvents(sdt);
   }
   // customers
   for(const c of custs){
@@ -375,17 +381,33 @@ function makeTray(lines,togo){
   return g;
 }
 function splitLines(item,n){ const items=[]; item.o.forEach(l=>{ for(let i=0;i<l.q;i++) items.push({i:l.i,s:l.s,q:1}); }); const out=[]; for(let k=0;k<n;k++) out.push([]); items.forEach((it,i)=>out[i%n].push(it)); return out; }
-function serveCorrect(c){
-  const item=c.item, pay=price(item), tip=Math.round(pay*(.1+.05*cozyLvl())+2*(c.pat/c.patMax));
+function serveCorrect(c,opts){
+  opts=opts||{};
+  const item=c.item, pay=price(item);
+  let tip=Math.round(pay*(.1+.05*cozyLvl())+2*(c.pat/c.patMax));
+  if(opts.smallTip) tip=pay>0?1:0;
+  let bonus=0; if(c.critic){ bonus=25; S.money+=bonus; dayLog.earned+=bonus; S.ratings.push(5,5); dayLog.stars.push(5,5); toast("Great review! +$25","寫了好評！+$25","#9BFF9B"); sfx("fanfare"); evBanner("The food writer loved it!","美食評論家好評！","good",2500); }
   S.money+=pay+tip; dayLog.earned+=pay+tip; dayLog.right++; S.tot.right++; S.tot.earned+=pay+tip; updHUD();
-  const p=c.ch.root.position; floater(`+$${pay} <small>+$${tip} tip</small>`,p.x,1.7,p.z,"#9BFF9B"); sfx("cash");
+  const p=c.ch.root.position; floater(tip?`+$${pay} <small>+$${tip} tip</small>`:`+$${pay}`,p.x,1.7,p.z,"#9BFF9B"); sfx("cash");
   c.st="served"; c.timer=1.0; c.ch.mode="happy"; c.ch.setFace("happy"); barista.mode="cheer"; barista.busy=1.0; barista.setFace("happy"); setTimeout(()=>barista.setFace("grin"),1400);
   c.kids.forEach(k=>{ k.ch.setFace("happy"); });
   c.ok=1; leaveQueue(c);
   setTimeout(()=>{ if(!modalOpen) playVoice((c.g==="f"?"thx_iris":"thx_orion")); },350);
 }
+function servePartial(c,grade){
+  const pay=grade.pay||0;
+  S.money+=pay; dayLog.earned+=pay; dayLog.almost=(dayLog.almost||0)+1; S.tot.earned+=pay; updHUD();
+  const p=c.ch.root.position; floater(`+$${pay}`,p.x,1.7,p.z,"#FFD700"); sfx("cash");
+  const ratio=grade.m?grade.n/grade.m:0;
+  c.partStars=ratio>=.7?3:2;
+  if(c.critic){ S.ratings.push(c.partStars); dayLog.stars.push(c.partStars); toast("An okay review","評論普通","#FFD700"); evBanner("The food writer was not impressed.","評論家覺得普通。","warn",2500); }
+  c.st="served"; c.timer=1.0; c.ch.mode="idle"; c.ch.setFace("smile"); barista.mode="cheer"; barista.busy=.8;
+  c.kids.forEach(k=>{ k.ch.setFace("smile"); });
+  c.ok="almost"; leaveQueue(c);
+}
 function serveWrong(c){
   dayLog.wrong++; S.tot.wrong++; const p=c.ch.root.position;
+  if(c.critic){ S.ratings.push(1); dayLog.stars.push(1); toast("Bad review...","評論不太好…","#ffb3b3"); }
   floater("✗ Wrong order 點錯了",p.x,1.7,p.z,"#ffb3b3"); sfx("buzz");
   c.st="angry"; c.timer=1.3; c.ch.mode="angry"; c.ch.setFace("angry"); barista.mode="facepalm"; barista.busy=1.2; c.kids.forEach(k=>k.ch.setFace("sad"));
   leaveQueue(c); S.ratings.push(1); dayLog.stars.push(1);
@@ -409,6 +431,7 @@ function afterServe(c){
   const seats=(!togo)?pickSeats(group,c):null;
   const parts=splitLines(item,group.length);
   c.stars=5-(c.pat/c.patMax<.35?1:0);
+  if(c.partStars!=null) c.stars=Math.min(c.stars,c.partStars);
   if(!togo && !seats){ c.stars-=2; const p=c.ch.root.position; floater("No table! 沒位子 🪑",p.x,1.9,p.z,"#ffd27f"); }
   group.forEach((m,i)=>{
     m.ch.mode="walk";
@@ -497,10 +520,66 @@ function drawTray(){
   $("#mServe").disabled=!(keys.length&&cur.pl);
 }
 function answerOf(item){ const m={}; item.o.forEach(l=>{ m[l.i+"|"+l.s]=(m[l.i+"|"+l.s]||0)+l.q; }); return m; }
+function giveFreeReplay(){ cur.replays=(cur.replays||0)+1; const b=$("#mRep"), n=$("#mRepN"); if(n) n.textContent=cur.replays; if(b) b.disabled=false; }
+function showTryAgain(en,zh){
+  let el=$("#tryAgain");
+  if(!el){ el=document.createElement("div"); el.id="tryAgain"; const mh=mbox.querySelector(".mh"); if(mh&&mh.nextSibling) mbox.insertBefore(el,mh.nextSibling); else mbox.prepend(el); }
+  el.innerHTML=`<b>Try again! 再試一次</b><small>${esc(en||"")}${zh?" · "+esc(zh):""}</small>`;
+}
+function gradeBuild(item,got,pl){
+  const pool={}; for(const k of Object.keys(got||{})) if(got[k]>0) pool[k]=got[k];
+  const parts=[];
+  for(const line of item.o){
+    const exactKey=line.i+"|"+line.s, anyKeys=Object.keys(pool).filter(k=>k.split("|")[0]===line.i&&pool[k]>0);
+    const exact=pool[exactKey]||0, hasItem=anyKeys.length>0;
+    parts.push({kind:"item",id:line.i,ok:hasItem});
+    if(line.s) parts.push({kind:"size",id:line.i,ok:exact>0,want:line.s});
+    parts.push({kind:"qty",id:line.i,ok:exact===line.q,want:line.q,got:exact});
+    if(exact>=line.q){ pool[exactKey]=exact-line.q; }
+    else if(exact>0){ pool[exactKey]=0; }
+    else if(hasItem){ let need=line.q; for(const k of anyKeys){ const take=Math.min(need,pool[k]); pool[k]-=take; need-=take; } }
+  }
+  for(const k of Object.keys(pool)){ if(pool[k]>0){ const [i,s]=k.split("|"); parts.push({kind:"extra",ok:false,key:k,q:pool[k],label:lineName(i,s,pool[k])}); } }
+  parts.push({kind:"place",ok:pl===item.pl,want:item.pl,got:pl});
+  const n=parts.filter(p=>p.ok).length, m=parts.length, full=price(item);
+  let pay=0; if(n===m&&m>0) pay=full; else if(n>=1) pay=Math.max(Math.ceil(full*.5), Math.round(full*n/m));
+  return {n,m,parts,pay,perfect:n===m&&m>0,any:n>=1};
+}
+function retryHint(grade){
+  const w=grade.parts.filter(p=>!p.ok);
+  const items=w.filter(p=>p.kind==="item"||p.kind==="extra").length;
+  const sizes=w.some(p=>p.kind==="size"), qtys=w.some(p=>p.kind==="qty"), place=w.some(p=>p.kind==="place");
+  if(items===1) return ["1 item is wrong","有 1 項餐點不對"];
+  if(items>1) return [items+" items are wrong","有 "+items+" 項餐點不對"];
+  if(sizes) return ["Check the size (S or L)","請檢查是小杯還是大杯"];
+  if(qtys) return ["Check the quantity","請檢查數量"];
+  if(place) return ["Check for here or to go","請檢查內用或外帶"];
+  return ["Something is not quite right","有地方不太對"];
+}
+function shakeWrong(item,got,pl){
+  const want=answerOf(item);
+  const tray=$("#mTray"); if(tray) tray.querySelectorAll(".chip").forEach(ch=>{ const k=ch.dataset.k; ch.classList.toggle("ok",(want[k]||0)===(got[k]||0)&&(got[k]||0)>0); ch.classList.toggle("bad",(want[k]||0)!==(got[k]||0)); ch.classList.toggle("shake",(want[k]||0)!==(got[k]||0)); });
+  if(pl!==item.pl) mbox.querySelectorAll("[data-pl]").forEach(b=>b.classList.add("shake"));
+}
+function gradeFeedbackHTML(item,got,pl,grade){
+  const want=answerOf(item);
+  const keys=[...new Set([...Object.keys(want),...Object.keys(got||{})])].filter(k=>(want[k]||0)>0||(got[k]||0)>0);
+  let h=`<div class="sec"><span class="lab">Your order 你的餐點 · ${grade.n}/${grade.m} correct</span>`;
+  for(const k of keys){
+    const [i,sz]=k.split("|"), g=got[k]||0, w=want[k]||0, ok=g===w&&g>0;
+    if(ok) h+=`<span class="chip ok">${img(TH["f_"+i])}<span class="cl">${esc(lineName(i,sz,g))}<small>${esc(lineZh(i,sz))}</small></span></span>`;
+    else if(g>0) h+=`<span class="chip bad">${img(TH["f_"+i])}<span class="cl">${esc(lineName(i,sz,g))}<small>${esc(lineZh(i,sz))}${w? " · 正確："+esc(lineName(i,sz,w)): " · extra 多點了"}</small></span></span>`;
+    else h+=`<span class="chip bad">${img(TH["f_"+i])}<span class="cl">Missing 漏掉了<small>正確：${esc(lineName(i,sz,w))} ${esc(lineZh(i,sz))}</small></span></span>`;
+  }
+  const plOk=pl===item.pl, plLab=p=>p==="here"?"🍽️ For here 內用":p==="togo"?"🛍️ To go 外帶":"—";
+  h+=`<span class="chip ${plOk?"ok":"bad"}">${plLab(pl)}${plOk?"":" <small>正確："+plLab(item.pl)+"</small>"}</span></div>`;
+  return h;
+}
 function submitBuild(){
-  const want=answerOf(cur.item), got=cur.sel; let ok=cur.pl===cur.item.pl;
-  const ks=new Set([...Object.keys(want),...Object.keys(got)]); for(const k of ks) if((want[k]||0)!==(got[k]||0)) ok=false;
-  finish(ok, ()=>chipsHTML(got)+placeHTML(cur.pl));
+  const got={...cur.sel}, grade=gradeBuild(cur.item,got,cur.pl);
+  if(grade.perfect){ finish(true,()=>chipsHTML(got)+placeHTML(cur.pl),grade); return; }
+  if(!cur.tried){ cur.tried=1; giveFreeReplay(); shakeWrong(cur.item,got,cur.pl); const [en,zh]=retryHint(grade); showTryAgain(en,zh); sfx("buzz"); return; }
+  finish(false,()=>gradeFeedbackHTML(cur.item,got,cur.pl,grade),grade);
 }
 function chipsHTML(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>{ const [i,s]=k.split("|"); return `<span class="chip">${img(TH["f_"+i])}<span class="cl">${esc(lineName(i,s,m[k]))}<small>${esc(lineZh(i,s))}</small></span></span>`; }).join(" ")||"—"; }
 function placeHTML(pl){ return pl?` <span class="chip">${pl==="here"?"🍽️ For here 內用":"🛍️ To go 外帶"}</span>`:""; }
@@ -510,22 +589,28 @@ function openMcq(){
    <div class="q">${esc(it.q)}<small>${esc(it.qzh)}</small></div>
    ${order.map(i=>`<button class="opt" data-o="${i}">${esc(it.opts[i])}</button>`).join("")}`);
   bindReplay();
-  mbox.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ const i=+b.dataset.o; cur.picked=i; finish(i===it.ans, ()=>esc(it.opts[i])); });
+  mbox.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ const i=+b.dataset.o; if(i===it.ans){ cur.picked=i; finish(true,()=>esc(it.opts[i])); return; } if(!cur.tried){ cur.tried=1; b.disabled=true; b.classList.add("used"); giveFreeReplay(); showTryAgain("Pick another answer","再選一次"); sfx("buzz"); return; } cur.picked=i; finish(false,()=>esc(it.opts[i])); });
 }
 function markKW(text,kw){ let h=esc(text); const list=kw.map(k=>k[0]).sort((a,b)=>b.length-a.length);
   for(const k of list){ const re=new RegExp("(?![^<]*>)("+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i"); h=h.replace(re,"<mark>$1</mark>"); } return h; }
-function finish(ok, yourHTML){
-  const c=cur.c, it=cur.item; stopVoice(); dayLog.items.push({id:it.id,ok});
-  if(ok){ closeModal(); toast(pickA(["Perfect!","Great job!","Awesome!","Nice!"]),"完全正確 ✓","#9BFF9B"); sfx("ding"); serveCorrect(c); return; }
+function finish(ok, yourHTML, grade){
+  const c=cur.c, it=cur.item, retried=!!cur.tried; stopVoice();
+  if(ok){ dayLog.items.push({id:it.id,ok:1,retry:retried}); closeModal();
+    if(retried){ toast("Got it!","這次對了 ✓","#9BFF9B"); sfx("ding"); serveCorrect(c,{smallTip:true}); }
+    else { toast(pickA(["Perfect!","Great job!","Awesome!","Nice!"]),"完全正確 ✓","#9BFF9B"); sfx("ding"); serveCorrect(c); }
+    return; }
+  dayLog.items.push({id:it.id,ok:0,almost:!!(grade&&grade.any),n:grade&&grade.n,m:grade&&grade.m});
   it.kw.forEach(([en,zh])=>{ if(!dayLog.missed.some(w=>w[0]===en)) dayLog.missed.push([en,zh]); });
-  const right= it.type==="mcq"? esc(it.opts[it.ans]) : chipsHTML(answerOf(it))+placeHTML(it.pl);
-  sfx("buzz");
-  openModal(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Oops! 不對喔</h2>
-    <div class="sec"><span class="lab">Correct answer 正確答案</span>${right}</div>
-    <div class="sec bad"><span class="lab">Your answer 你的答案</span>${yourHTML()}</div>
+  sfx("buzz"); $("#toast").classList.remove("on");
+  const almost=grade&&grade.any;
+  const title=almost?`Almost! 差一點！ +$${grade.pay} <small>(${grade.n}/${grade.m} correct)</small>`:`Oops! 不對喔`;
+  const body=almost? yourHTML() : `<div class="sec"><span class="lab">Correct answer 正確答案</span>${it.type==="mcq"?esc(it.opts[it.ans]):chipsHTML(answerOf(it))+placeHTML(it.pl)}</div>
+    <div class="sec bad"><span class="lab">Your answer 你的答案</span>${yourHTML()}</div>`;
+  openModal(`<div class="fb"><h2 class="ol" style="color:${almost?"#c98900":"#ffb3b3"}">${title}</h2>
+    ${body}
     <div class="sec"><span class="lab">What the customer said 客人說的話</span>“${markKW(it.t,it.kw)}”<div class="zh">${esc(it.zh)}</div></div>
     <div class="btns"><button class="big" id="fbL" style="background:#7fd1ff">🔊 Listen<small>再聽一次</small></button><button class="big" id="fbOK">OK<small>了解</small></button></div></div>`);
-  $("#fbL").onclick=()=>playVoice(it.id); $("#fbOK").onclick=()=>{ stopVoice(); closeModal(); serveWrong(c); };
+  $("#fbL").onclick=()=>playVoice(it.id); $("#fbOK").onclick=()=>{ stopVoice(); closeModal(); if(almost) servePartial(c,grade); else serveWrong(c); };
   modalOpen=true; cur={c,item:it,fb:1};
 }
 // ---------------- modal: restock ----------------
@@ -537,7 +622,12 @@ function openRestock(){
     <div class="grid" id="gGrid">${cards}</div><button class="big serve" id="gGo" disabled>Order ✓ <small>送出訂單</small></button>`);
   bindReplay();
   $("#gGrid").onclick=e=>{ const b=e.target.closest("button[data-g]"); if(!b) return; const id=b.dataset.g; cur.sel[id]=clamp((cur.sel[id]||0)+(+b.dataset.d),0,5); $("#gq_"+id).textContent=cur.sel[id]; b.closest(".mi").classList.toggle("has",cur.sel[id]>0); sfx("tap"); $("#gGo").disabled=!Object.values(cur.sel).some(v=>v>0); };
-  $("#gGo").onclick=()=>{ const want=cur.item.g; let ok=true; for(const g of DATA.groc){ if((want[g.id]||0)!==(cur.sel[g.id]||0)) ok=false; } finishRestock(ok); };
+  $("#gGo").onclick=()=>{ const want=cur.item.g; let ok=true; for(const g of DATA.groc){ if((want[g.id]||0)!==(cur.sel[g.id]||0)) ok=false; }
+    if(ok){ finishRestock(true); return; }
+    if(!cur.tried){ cur.tried=1; giveFreeReplay();
+      for(const g of DATA.groc){ const el=mbox.querySelector(`.mi[data-g="${g.id}"]`); if(el&&(want[g.id]||0)!==(cur.sel[g.id]||0)) el.classList.add("shake","bad"); }
+      showTryAgain("Check the items and amounts","請檢查品項和數量"); sfx("buzz"); return; }
+    finishRestock(false); };
 }
 function grocList(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>`<span class="chip">${img(TH["g_"+k])}<span class="cl">${m[k]}× ${esc(GROC[k].en)}<small>${esc(GROC[k].zh)}</small></span></span>`).join(" ")||"—"; }
 function finishRestock(ok){
@@ -553,7 +643,7 @@ function finishRestock(ok){
   cur={item:it,fb:1}; $("#fbL").onclick=()=>playVoice(it.id); $("#fbOK").onclick=()=>{ stopVoice(); closeModal(); };
 }
 // ---------------- day flow ----------------
-function newDayLog(){ const we=isWeekend(S.day); return {earned:0,right:0,wrong:0,lost:0,stars:[],missed:[],items:[],restockOK:0,restockBad:0,phoneMiss:0,phoneAt:we?[10*60+15,16*60]:[10*60+40,15*60+30]}; }
+function newDayLog(){ const we=isWeekend(S.day); return {earned:0,right:0,wrong:0,almost:0,lost:0,stars:[],missed:[],items:[],restockOK:0,restockBad:0,phoneMiss:0,evOk:0,evBad:0,phoneAt:we?[10*60+15,16*60]:[10*60+40,15*60+30]}; }
 function clearCusts(){ for(const c of custs){ chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); } custs=[]; queue=[]; SEATS.forEach(s=>s.by=null); if(phone){ phone.el.remove(); phone=null; } hideHand(); }
 function enterDesign(){ if(typeof ghost!=="undefined"&&ghost) cancelGhost(true); if(!counterOf()) repairLayout();
   mode="design"; clearCusts(); gm=8*60; dayLog=newDayLog(); closeModal(); setInsets(); fit();
@@ -561,7 +651,7 @@ function enterDesign(){ if(typeof ghost!=="undefined"&&ghost) cancelGhost(true);
   gridM.visible=true; barista.root.visible=false; setBGV(.07); dsel=null; ghost=null; drawShop(); refreshGhost(); updHUD();
   const we=isWeekend(S.day);
   banner(`Day ${S.day} · ${DAYF[(S.day-1)%7]} ${DAYZ[(S.day-1)%7]}${we?" · Weekend 週末 (busy!)":""}`,we?"":"calm",3500);
-  hint("Design your café! Tap furniture to move it.","設計你的咖啡廳：點家具移動，下方可買新家具");
+  hint("Drag furniture to a new tile, or tap it for options.","拖曳家具到新位置，或點一下打開選單");
   setTimeout(()=>{ if(mode==="design") $("#hint").classList.add("hide"); },5000);
 }
 function openCafe(){
@@ -569,7 +659,7 @@ function openCafe(){
   const c=counterOf(); if(!c){ repairLayout(); buildFurn(); toast("The counter was restored","櫃台已放回，請再按一次開店"); return; }
   const bad=validate(S.layout,c); if(bad){ toast("Can't open: "+bad.split(" ").slice(0,6).join(" "),"無法開店："+(bad.match(/[\u4e00-\u9fff].*$/)||[""])[0]); sfx("buzz"); return; }
   mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze(); placeBarista(); barista.mode="idle"; barista.busy=0;
-  gm=8*60; accSpawn=1; closing=false; ended=false; ending=false; dayLog=newDayLog(); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
+  gm=8*60; accSpawn=1; closing=false; ended=false; ending=false; dayLog=newDayLog(); planEvents(); clearEvent(true); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
   sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
 }
 function politeLeave(c){
@@ -593,11 +683,12 @@ function endDay(){
   if(ended) return; ended=true; mode="summary"; const early=!!ending; ending=false; S.day++; save(); sfx("fanfare"); $("#hint").classList.add("hide"); banner("","",1); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end");
   const L=dayLog, st=L.stars.length?(L.stars.reduce((a,b)=>a+b,0)/L.stars.length):0;
   const words=L.missed.map(([en,zh])=>`<div><span>${esc(en)}</span><span>${esc(zh)}</span></div>`).join("")||"<div><span>No missed words! 全對 🎉</span></div>";
+  const evLine=(L.evOk||L.evBad)?`<div class="stat">${L.evOk||0}/${(L.evOk||0)+(L.evBad||0)}<small>Events 事件</small></div>`:"";
   openModal(`<div class="sum"><h2 class="ol">${DAYF[(S.day-2)%7]} is over!<small>今天營業結束${early?" · Closed early 提早打烊":""}</small></h2>
     <div class="stats"><div class="stat">$${L.earned}<small>Earned today 今日收入</small></div><div class="stat">$${S.money}<small>Total money 總金額</small></div>
-    <div class="stat" style="color:#1f8a3a">✓ ${L.right}<small>Right orders 正確</small></div><div class="stat" style="color:#CD5C5C">✗ ${L.wrong}<small>Wrong orders 錯誤</small></div>
+    <div class="stat" style="color:#1f8a3a">✓ ${L.right}<small>Right orders 正確</small></div><div class="stat" style="color:#CD5C5C">✗ ${L.wrong}<small>Wrong orders 錯誤</small></div>${L.almost?`<div class="stat" style="color:#c98900">~ ${L.almost}<small>Almost 差一點</small></div>`:""}
     <div class="stat">${st?"★ "+st.toFixed(1):"–"}<small>Rating 評價</small></div><div class="stat">${L.lost}<small>Left angry 等太久離開</small></div>
-    <div class="stat">📦 ${L.restockOK}/${L.restockOK+L.restockBad}<small>Restock right 進貨正確</small></div><div class="stat">${cozyLvl()}/${cozyMax()}<small>Cozy level 舒適度</small></div></div>
+    <div class="stat">📦 ${L.restockOK}/${L.restockOK+L.restockBad}<small>Restock right 進貨正確</small></div><div class="stat">${cozyLvl()}/${cozyMax()}<small>Cozy level 舒適度</small></div>${evLine}</div>
     <div class="words"><b>Words to review 複習單字</b>${words}</div>
     <div class="btns"><button class="big" id="sNext">Next day ▶<small>下一天：${DAYF[(S.day-1)%7]}</small></button></div></div>`);
   $("#sNext").onclick=()=>{ sfx("pop"); enterDesign(); };
@@ -690,11 +781,13 @@ function refreshGhost(){
 $("#aRot").onclick=()=>{ sfx("tap");
   if(ghost){ ghost.it={...ghost.it,r:(ghost.it.r+1)&3}; refreshGhost(); return; }
   if(dsel){ const t={...dsel,r:(dsel.r+1)&3}; const e=validate(S.layout,t); if(e){ toast("No space to turn","沒有空間轉向"); sfx("buzz"); return; } Object.assign(dsel,t); buildFurn(); save(); sfx("place"); refreshGhost(); } };
-$("#aMove").onclick=()=>{ if(!dsel||ghost) return; const it=dsel; ghost={it:{...it},orig:it}; S.layout=S.layout.filter(o=>o!==it); dsel=null; try{ buildFurn(); }catch(e){ console.error(e); cancelGhost(true); } sfx("pop"); refreshGhost(); };
-$("#aStore").onclick=()=>{ if(!dsel||FURN[dsel.t].fixed) return; S.inv[dsel.t]=(S.inv[dsel.t]||0)+1; S.layout=S.layout.filter(o=>o!==dsel); dsel=null; buildFurn(); save(); drawShop(); sfx("place"); refreshGhost(); };
-$("#aPlace").onclick=()=>{ if(!ghost) return; const e=validate(S.layout,ghost.it); if(e){ toast(e.split(" ")[0]==="Keep"?e:e); sfx("buzz"); return; }
+function beginMove(it){ if(!it||ghost) return false; ghost={it:{...it},orig:it}; S.layout=S.layout.filter(o=>o!==it); dsel=null; try{ buildFurn(); }catch(e){ console.error(e); cancelGhost(true); return false; } sfx("pop"); refreshGhost(); return true; }
+function commitGhost(){ if(!ghost) return false; const e=validate(S.layout,ghost.it); if(e){ toast(e); sfx("buzz"); return false; }
   if(ghost.isNew){ if(ghost.fromInv) S.inv[ghost.it.t]--; else S.money-=FURN[ghost.it.t].price; }
-  S.layout.push(ghost.it); const p=ghost.it; ghost=null; buildFurn(); save(); drawShop(); updHUD(); sfx("place"); sfx("sparkle"); const [cx,cz]=center(p); floater("✨",cx,1,cz); refreshGhost(); };
+  S.layout.push(ghost.it); const p=ghost.it; ghost=null; buildFurn(); save(); drawShop(); updHUD(); sfx("place"); sfx("sparkle"); const [cx,cz]=center(p); floater("✨",cx,1,cz); refreshGhost(); return true; }
+$("#aMove").onclick=()=>{ if(!dsel||ghost) return; beginMove(dsel); };
+$("#aStore").onclick=()=>{ if(!dsel||FURN[dsel.t].fixed) return; S.inv[dsel.t]=(S.inv[dsel.t]||0)+1; S.layout=S.layout.filter(o=>o!==dsel); dsel=null; buildFurn(); save(); drawShop(); sfx("place"); refreshGhost(); };
+$("#aPlace").onclick=()=>{ commitGhost(); };
 $("#aCancel").onclick=()=>{ cancelGhost(); dsel=null; refreshGhost(); };
 $("#btnOpen").onclick=()=>{ unlockAudio(); openCafe(); };
 $("#btnEnd").onclick=e=>{ e.stopPropagation(); if(!canEndEarly()) return; unlockAudio(); sfx("pop"); $("#endAsk").classList.remove("hide"); };
@@ -707,11 +800,28 @@ function cellAt(ev){ NDC.set(ev.clientX/window.innerWidth*2-1,-(ev.clientY/windo
 function furnAt(ev){ NDC.set(ev.clientX/window.innerWidth*2-1,-(ev.clientY/window.innerHeight)*2+1); ray.setFromCamera(NDC,cam); const hits=ray.intersectObjects(furnG.children,true); for(const h of hits){ let o=h.object; while(o&&o.parent!==furnG) o=o.parent; if(o) return S.layout.find(it=>it.id===o.userData.id); } return null; }
 let down=null;
 function moveGhostTo(cell){ if(!ghost||!cell) return; const [fw,fd]=fp(ghost.it); const nx=clamp(cell[0]-Math.floor((fw-1)/2),0,W-fw), nz=clamp(cell[1]-Math.floor((fd-1)/2),0,D-fd); if(nx!==ghost.it.x||nz!==ghost.it.z){ ghost.it={...ghost.it,x:nx,z:nz}; refreshGhost(); } }
-cv.addEventListener("pointerdown",e=>{ unlockAudio(); down={x:e.clientX,y:e.clientY,drag:false}; if(mode==="design"&&ghost){ const c=cellAt(e); if(c&&cells(ghost.it).some(q=>q[0]===c[0]&&q[1]===c[1])) down.drag=true; } });
-cv.addEventListener("pointermove",e=>{ if(!down||mode!=="design"||!ghost) return; if(down.drag||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){ down.drag=true; moveGhostTo(cellAt(e)); } });
-cv.addEventListener("pointerup",e=>{ const d=down; down=null; if(!d) return; if(mode!=="design") return;
-  if(ghost){ if(!d.drag) moveGhostTo(cellAt(e)); return; }
-  const it=furnAt(e); if(it){ dsel=it; sfx("tap"); refreshGhost(); const g=meshOf.get(it.id); if(g){ g.position.y=.25; setTimeout(()=>g.position.y=0,140); } } else { dsel=null; refreshGhost(); } });
+cv.addEventListener("pointerdown",e=>{ unlockAudio(); down={x:e.clientX,y:e.clientY,drag:false,item:null,auto:false};
+  if(mode!=="design") return;
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+  if(ghost){ const c=cellAt(e); if(c&&cells(ghost.it).some(q=>q[0]===c[0]&&q[1]===c[1])) down.drag=true; return; }
+  down.item=furnAt(e);
+});
+cv.addEventListener("pointermove",e=>{ if(!down||mode!=="design") return; e.preventDefault();
+  const dist=Math.hypot(e.clientX-down.x,e.clientY-down.y);
+  if(ghost){ if(down.drag||dist>8){ down.drag=true; moveGhostTo(cellAt(e)); } return; }
+  if(down.item && dist>12){ if(beginMove(down.item)){ down.auto=true; down.drag=true; moveGhostTo(cellAt(e)); } down.item=null; }
+});
+function endDesignPointer(e,cancel){
+  const d=down; down=null; try{ if(e&&e.pointerId!=null) cv.releasePointerCapture(e.pointerId); }catch(err){}
+  if(mode!=="design"||!d) return;
+  if(ghost && d.auto){ if(cancel||!commitGhost()){ cancelGhost(); dsel=null; refreshGhost(); if(!cancel) sfx("buzz"); } return; }
+  if(ghost){ if(!d.drag && e) moveGhostTo(cellAt(e)); return; }
+  if(cancel) return;
+  const it=furnAt(e); if(it){ dsel=it; sfx("tap"); refreshGhost(); const g=meshOf.get(it.id); if(g){ g.position.y=.25; setTimeout(()=>g.position.y=0,140); } } else { dsel=null; refreshGhost(); }
+}
+cv.addEventListener("pointerup",e=>endDesignPointer(e,false));
+cv.addEventListener("pointercancel",e=>endDesignPointer(e,true));
 // ---------------- loop ----------------
 let last=performance.now();
 function frame(now){
@@ -722,7 +832,9 @@ function frame(now){
   if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
   if(mode==="service"){ const r=rushName(); const key=r?r[0]:""; if(key!==banCur&&gm<21*60){ banCur=key; if(r) banner(r[0],r[1]); else $("#banner").classList.add("hide"); } if(Math.floor(now/250)!==frame.lt){ frame.lt=Math.floor(now/250); updHUD(); } }
   const [hh,mh]=room.userData.clock; const tm=mode==="service"?gm:8*60; mh.rotation.z=-(tm%60)/60*Math.PI*2; hh.rotation.z=-((tm/60)%12)/12*Math.PI*2;
-  updOverlays(); renderer.render(scene,cam);
+  updOverlays();
+  if(shake>0){ shake=Math.max(0,shake-dt); const a=Math.min(.4,shake*.22); cam.position.copy(camHome); cam.position.x+=R(-a,a); cam.position.y+=R(-a,a*.4); cam.position.z+=R(-a,a); } else { cam.position.copy(camHome); }
+  renderer.render(scene,cam);
 }
 // ---------------- boot ----------------
 function loadPacks(group,onp){ const list=(window.PK&&window.PK[group])||[]; let i=0;
@@ -733,7 +845,166 @@ function makeThumbs(){
   for(const g of ["f","m"]){ const c=D3.makeChar({...D3.randomLook(g,false),face:"grin",skin:"#F3B79B"}); const h=c.head; h.position.set(0,0,0); list.push(["face_"+g,h]); }
   TH=D3.thumbs(list);
 }
+/* events */
+
+// ---------------- events ----------------
+const EV_KINDS=["quake","dash","dispute","difficult","power","critic","rain","spill"];
+const DASH=[
+  {id:"ev_dash1",v:"orion",t:"Stop! He's wearing a red cap and a yellow shirt. He's running to the door!",zh:"停下！他戴紅色帽子、穿黃色上衣，正向門口跑！",kw:[["red cap","紅色帽子"],["yellow shirt","黃色上衣"],["to the door","向門口"]],
+   who:[{ok:1,g:"m",hat:"cap",hatC:"#CD5C5C",shirt:"#FFD700",pants:"#1A2035",hairStyle:"short"},{ok:0,g:"m",hat:"cap",hatC:"#3A5998",shirt:"#CD5C5C",pants:"#3A5998",hairStyle:"short"},{ok:0,g:"m",hat:"beanie",hatC:"#CD5C5C",shirt:"#3A5998",pants:"#1A2035",hairStyle:"spiky"}]},
+  {id:"ev_dash2",v:"iris",t:"Stop! She's wearing a blue jacket and a pink hat. She's next to the bus stop!",zh:"停下！她穿藍色外套、戴粉紅帽子，在公車站旁邊！",kw:[["blue jacket","藍色外套"],["pink hat","粉紅帽子"],["next to the bus stop","在公車站旁邊"]],
+   who:[{ok:1,g:"f",hat:"beanie",hatC:"#FFB6C1",shirt:"#3A5998",pants:"#1A2035",hairStyle:"pony"},{ok:0,g:"f",hat:"beanie",hatC:"#3A5998",shirt:"#FFB6C1",pants:"#1A2035",hairStyle:"long"},{ok:0,g:"f",hat:"beret",hatC:"#FFB6C1",shirt:"#CD5C5C",pants:"#3A5998",hairStyle:"bob"}]},
+  {id:"ev_dash3",v:"orion",t:"Stop! He's wearing a green hoodie and black glasses. He's near the tree!",zh:"停下！他穿綠色帽T、戴黑色眼鏡，在樹附近！",kw:[["green hoodie","綠色帽T"],["black glasses","黑色眼鏡"],["near the tree","在樹附近"]],
+   who:[{ok:1,g:"m",hat:"",shirt:"#5BBE8A",pants:"#1A2035",hairStyle:"short",glasses:1},{ok:0,g:"m",hat:"",shirt:"#5BBE8A",pants:"#3A5998",hairStyle:"spiky",glasses:0},{ok:0,g:"m",hat:"cap",hatC:"#1A2035",shirt:"#CD5C5C",pants:"#1A2035",hairStyle:"short",glasses:1}]}
+];
+const DIFF=[
+  {id:"ev_diff1",v:"orion",t:"This isn't what I ordered! I asked for a Greek salad, not a burger!",zh:"這不是我點的！我要的是希臘沙拉，不是漢堡！",kw:[["isn't what I ordered","不是我點的"],["Greek salad","希臘沙拉"]],q:"What should you do?",qzh:"你該怎麼做？",opts:["Remake it: bring a Greek salad.","Tell him to leave.","Give him a burger anyway."],ans:0,ok:"Remake 重做"},
+  {id:"ev_diff2",v:"iris",t:"Excuse me, my coffee is cold. Can you help me?",zh:"不好意思，我的咖啡是冷的。可以幫我嗎？",kw:[["coffee is cold","咖啡是冷的"]],q:"What should you do?",qzh:"你該怎麼做？",opts:["Remake the coffee, hot.","Tell her to wait outside.","Ask her to pay again."],ans:0,ok:"Remake 重做"},
+  {id:"ev_diff3",v:"orion",t:"There's no sugar in my tea, and I asked for a large one!",zh:"我的茶沒有糖，而且我要的是大杯！",kw:[["no sugar","沒有糖"],["large","大杯"]],q:"What should you do?",qzh:"你該怎麼做？",opts:["Make a large tea with sugar.","Give him a small coffee.","Ignore him."],ans:0,ok:"Remake 重做"}
+];
+function evBanner(en,zh,cls,ms){ const b=$("#evBan"); if(!en){ b.classList.add("hide"); return; } $("#banner").classList.add("hide"); b.innerHTML=esc(en)+"<small>"+esc(zh)+"</small>"; b.className=cls||""; b.classList.remove("hide"); clearTimeout(evBanner.t); if(ms) evBanner.t=setTimeout(()=>b.classList.add("hide"),ms); }
+function evOpenBox(html){ $("#evInner").innerHTML=html; $("#evBox").classList.remove("hide"); evUI=true; }
+function evCloseBox(){ $("#evBox").classList.add("hide"); evUI=false; }
+function evMcq(audioId, title, titleZh, q, qzh, opts, ans, kw, text, zh, ondone){
+  const order=[0,1,2].sort(()=>rnd()-.5);
+  evOpenBox(`<div class="mh"><div class="tt">${esc(title)}<small>${esc(titleZh)}</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
+    <div class="q">${esc(q)}<small>${esc(qzh)}</small></div>
+    ${order.map(i=>`<button class="opt" data-o="${i}">${esc(opts[i])}</button>`).join("")}`);
+  const play=()=>{ const b=$("#evRep"); if(b) b.classList.add("playing"); playVoice(audioId,()=>{ const x=$("#evRep"); x&&x.classList.remove("playing"); }); };
+  $("#evRep").onclick=()=>{ unlockAudio(); play(); }; play();
+  $("#evInner").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.o===ans; stopVoice(); evCloseBox();
+    if(!ok){
+      evOpenBox(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Not quite 不太對</h2>
+        <div class="sec"><span class="lab">Correct 正確</span>${esc(opts[ans])}</div>
+        <div class="sec"><span class="lab">What they said 他們說的話</span>“${markKW(text,kw||[])}”<div class="zh">${esc(zh||"")}</div></div>
+        <button class="big" id="evOK">OK<small>了解</small></button></div>`);
+      evUI=true; $("#evOK").onclick=()=>{ evCloseBox(); ondone(false); };
+    } else ondone(true);
+  });
+}
+function evPay(ok, money, en, zh){
+  if(money){ S.money=Math.max(0,S.money+money); if(dayLog) dayLog.earned+=money; }
+  if(dayLog){ if(ok) dayLog.evOk=(dayLog.evOk||0)+1; else dayLog.evBad=(dayLog.evBad||0)+1; }
+  if(ok){ sfx("ding"); toast(en,zh,"#9BFF9B"); playVoice(rnd()<.5?"ev_ok_iris":"ev_ok_orion"); }
+  else { sfx("buzz"); toast(en,zh,"#ffb3b3"); }
+  updHUD();
+}
+function planEvents(){
+  evQueue=[]; const kinds=EV_KINDS.slice().sort(()=>rnd()-.5);
+  const n=1+Math.floor(rnd()*3), start=(S.day===1)?9*60+10:8.5*60, endT=19.2*60;
+  const times=[]; let tries=0;
+  while(times.length<n && tries++<50){ const t=start+rnd()*(endT-start); if(times.every(u=>Math.abs(u-t)>100)) times.push(t); }
+  times.sort((a,b)=>a-b);
+  evQueue=times.map((t,i)=>({t,type:kinds[i%kinds.length]}));
+}
+function tickEvents(dt){
+  if(evRain>0) evRain-=dt*GM_PER_SEC;
+  if(ev && ev.ttl){ ev.ttl-=dt; if(ev.ttl<=0 && ev.live){ if(ev.type==="spill") evFailSpill(); else if(ev.type==="dash") evPickDash({_ok:0,mode:"idle",setFace:()=>{}}); return; } }
+  if(ev||evUI||modalOpen||phone||ending) return;
+  if(S.day===1 && (gm<9*60 || !S.seen.hand)) return;
+  const n=evQueue.find(e=>gm>=e.t);
+  if(n){ evQueue=evQueue.filter(e=>e!==n); startEvent(n.type); }
+}
+function clearEvent(silent){
+  evCloseBox(); evBanner("","","",1); $("#evBan").classList.add("hide");
+  $("#shade").classList.add("hide"); $("#rainFX").classList.add("hide");
+  const mop=$("#evMop"); if(mop) mop.remove();
+  if(ev&&ev.chars) ev.chars.forEach(ch=>{ try{ chars.remove(ch.root);}catch(e){} });
+  if(ev&&ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh);
+  ev=null; evUI=false; if(!silent){}
+}
+function startEvent(type){
+  if(ending||ended||mode!=="service") return;
+  clearEvent(true); ev={type,ttl:0,live:1};
+  unlockAudio();
+  const go={
+    quake(){ evBanner("Earthquake!","地震！","warn",4000); shake=2.6; sfx("rumble");
+      evMcq("ev_quake","Earthquake 地震","聽一聽，選正確的安全做法","What should you do?","你該怎麼做？",
+        ["Get under a table.","Run outside now.","Stand by the window."],0,
+        [["earthquake","地震"],["under a table","桌子下面"]],
+        "It's an earthquake! Everyone, get under a table!","地震了！大家都躲到桌子下面！",
+        ok=>{ evPay(ok,ok?15:-5, ok?"Safe! +$15":"Be careful next time −$5", ok?"安全！+$15":"下次要小心 −$5"); ev=null; }); },
+    dash(){ const d=pickA(DASH); evBanner("Dine-and-dash!","有人吃霸王餐！","warn",3500); ev.dash=d;
+      const spots=[[DOOR.x-1.4,WALKZ],[DOOR.x+.9,WALKZ+.15],[DOOR.x+2.6,WALKZ]]; ev.chars=[];
+      d.who.forEach((w,i)=>{ const look={hat:w.hat||undefined,hatC:w.hatC,shirt:w.shirt,pants:w.pants,hairStyle:w.hairStyle,glasses:w.glasses,face:"wow"};
+        const ch=D3.makeChar(look); ch.root.scale.setScalar(1.15); ch.root.position.set(spots[i][0],0,spots[i][1]); ch.root.rotation.y=Math.PI; ch.mode="walk"; ch.t=i; chars.add(ch.root); ev.chars.push(ch); ch._ok=!!w.ok; ch._i=i; });
+      evOpenBox(`<div class="mh"><div class="tt">Who ran away?<small>聽描述，點選對的人</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
+        <p class="q" style="font-size:16px">Tap the person in the scene.<small>點畫面裡的那個人</small></p>`);
+      evUI=true; const play=()=>playVoice(d.id); $("#evRep").onclick=()=>{unlockAudio();play();}; play();
+      ev.pick=evPickDash; ev.ttl=28; },
+    dispute(){ evBanner("A dispute!","客人在吵架！","warn",3500);
+      evMcq("ev_disp","Dispute 客人吵架","兩位客人在搶位子","What is the polite reply?","哪個回答比較有禮貌？",
+        ["I'm sorry. Let me find another table for you.","Go away. You are wrong.","I don't care."],0,
+        [["table by the window","靠窗的位子"],["I was here first","我先到的"]],
+        "That's my table by the window! I was here first!","那是我靠窗的位子！我先到的！",
+        ok=>{ evPay(ok,ok?10:-6, ok?"Nice and polite +$10":"They left unhappy −$6", ok?"很有禮貌 +$10":"客人不開心離開了 −$6"); ev=null; }); },
+    difficult(){ const d=pickA(DIFF); evBanner("Difficult customer","奧客！","warn",3500);
+      evMcq(d.id,"Difficult customer 奧客","聽投訴，選正確的處理方式",d.q,d.qzh,d.opts,d.ans,d.kw,d.t,d.zh,
+        ok=>{ evPay(ok,ok?12:-8, ok?"Problem solved +$12":"The customer is still upset −$8", ok?"問題解決了 +$12":"客人還是不滿意 −$8"); ev=null; }); },
+    power(){ evBanner("Power cut!","停電了！","warn",3500); $("#shade").classList.remove("hide"); sfx("buzz");
+      evMcq("ev_power","Power cut 停電","聽一聽，選正確的做法","What should you tell the customers?","你該跟客人說什麼？",
+        ["Please stay in your seats.","Run to the street.","Open the fridge."],0,
+        [["lights are out","燈滅了"],["stay in your seats","留在座位上"]],
+        "The lights are out! Please stay in your seats.","燈滅了！請留在座位上。",
+        ok=>{ evPay(ok,ok?8:0, ok?"Calm and safe +$8":"The lights come back on", ok?"冷靜安全 +$8":"燈又亮了"); $("#shade").classList.add("hide"); ev=null; }); },
+    critic(){ evBanner("A food writer is here!","美食評論家來了！","good",4000);
+      const item={id:"ev_critic",v:"iris",lv:2,kids:0,t:"Hello. I'm a food writer. I'd like a vegetable pasta and a small tea, for here.",zh:"你好，我是美食專欄作家。我要一份蔬菜義大利麵和一杯小杯紅茶，內用。",o:[{i:"pasta",s:"",q:1},{i:"tea",s:"S",q:1}],pl:"here",kw:[["food writer","美食專欄作家"],["vegetable pasta","蔬菜義大利麵"],["small tea","小杯紅茶"]],type:"build"};
+      const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; c.slot=Math.max(0,queue.length-1); if(!queue.includes(c)) queue.unshift(c); reslot();
+      c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
+      ev=null; /* event is the customer herself */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
+    rain(){ evBanner("A rain shower!","下雨了！","rain",3500); $("#rainFX").classList.remove("hide"); sfx("rain"); evRain=2.2*60;
+      evMcq("ev_rain","Rain shower 下雨","客人想進來避雨","What should you say?","你該說什麼？",
+        ["Yes, please come in and sit down.","Sorry, we are closed.","Wait outside in the rain."],0,
+        [["raining","下雨"],["sit inside","坐裡面"]],
+        "It's raining outside! Can we sit inside, please?","外面在下雨！我們可以進來坐嗎？",
+        ok=>{ evPay(ok,ok?8:0, ok?"More customers! +$8":"They stand in the rain", ok?"更多客人進來了！+$8":"他們還在雨裡");
+          if(!ok) evRain=0.8*60; setTimeout(()=>$("#rainFX").classList.add("hide"), 12000); ev=null; }); },
+    spill(){ evBanner("A spill!","打翻了！","warn",3000); sfx("pop");
+      playVoice("ev_spill");
+      const sc=serviceCell(), x=(sc[0]+2)%W, z=Math.min(D-2,sc[1]+1);
+      const g=new T.Group(); const pud=new T.Mesh(new T.CircleGeometry(.45,16), new T.MeshBasicMaterial({color:0xFF9F43,transparent:true,opacity:.75,depthWrite:false}));
+      pud.rotation.x=-Math.PI/2; pud.position.set(x,.03,z); g.add(pud); scene.add(g); ev.mesh=g; ev.ttl=16;
+      const btn=document.createElement("button"); btn.id="evMop"; btn.innerHTML="Mop it up<small style='display:block;font-size:12px'>擦掉</small>";
+      btn.onclick=()=>{ if(!ev||ev.type!=="spill") return; unlockAudio(); ev.live=0; evPay(true,6,"All clean! +$6","擦乾淨了！+$6"); if(ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh); btn.remove(); ev=null; evBanner("","","",1); };
+      document.body.appendChild(btn);
+    }
+  };
+  (go[type]||go.spill)();
+}
+function evFailSpill(){ if(!ev||ev.type!=="spill") return; ev.live=0; evPay(false,-5,"Someone slipped! −$5","有人滑倒了！−$5"); if(ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh); const b=$("#evMop"); if(b)b.remove(); ev=null; }
+function evPickDash(ch){
+  if(!ev||ev.type!=="dash"||!ev.live) return;
+  ev.live=0; ev.ttl=0; const ok=!!ch._ok; stopVoice(); evCloseBox(); sfx("whistle");
+  ev.chars.forEach(c=>{ c.mode=c===ch?(ok?"happy":"angry"):"idle"; if(c===ch&&ok) c.setFace("sad"); });
+  if(ok){ evPay(true,12,"Got them! They paid +$12","抓到了！補付+$12"); evBanner("They came back and paid.","他們回來付錢了。","good",2500); }
+  else { evPay(false,-10,"Wrong person. They got away −$10","認錯人，跑掉了 −$10"); evBanner("They got away.","人跑掉了。","warn",2500);
+    evOpenBox(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Wrong person 認錯人了</h2>
+      <div class="sec"><span class="lab">What they said 描述</span>“${markKW(ev.dash.t,ev.dash.kw)}”<div class="zh">${esc(ev.dash.zh)}</div></div>
+      <button class="big" id="evOK">OK<small>了解</small></button></div>`); evUI=true; $("#evOK").onclick=()=>evCloseBox(); }
+  setTimeout(()=>{ if(ev&&ev.chars){ ev.chars.forEach(c=>{ try{chars.remove(c.root);}catch(e){} }); ev=null; } }, 1800);
+}
+// click dash characters
+cv.addEventListener("pointerdown",e=>{
+  if(!ev||ev.type!=="dash"||!ev.live||!ev.chars) return;
+  NDC.set(e.clientX/window.innerWidth*2-1,-(e.clientY/window.innerHeight)*2+1); ray.setFromCamera(NDC,cam);
+  const hits=ray.intersectObjects(ev.chars.map(c=>c.root),true);
+  if(hits.length){ let o=hits[0].object; while(o&&!ev.chars.some(c=>c.root===o)) o=o.parent; const ch=ev.chars.find(c=>c.root===o); if(ch) evPickDash(ch); }
+},true);
+
+function bootTestPanel(){
+  if(!/[?&]test=1(?:&|$)/.test(location.search)) return;
+  const el=$("#evTest"); el.classList.remove("hide");
+  el.innerHTML=EV_KINDS.map(k=>`<button data-e="${k}">${k}</button>`).join("")+`<button data-e="time">1:30</button>`;
+  el.onclick=e=>{ const b=e.target.closest("button"); if(!b) return; unlockAudio();
+    if(b.dataset.e==="time"){ if(mode!=="service"){ /* ignore */ } gm=13.5*60; updHUD(); return; }
+    if(mode!=="service"){ toast("Open the café first","請先開門營業"); return; }
+    startEvent(b.dataset.e); };
+}
+
+
 async function boot(){
+  bootTestPanel();
   if(!counterOf()||validate(S.layout,counterOf())) repairLayout(); buildFurn(); setInsets(); fit(); requestAnimationFrame(frame);
   // idle crowd for the title
   const fill=$("#loadfill");
@@ -748,7 +1019,7 @@ $("#btnStart").onclick=()=>{ unlockAudio(); startMusic(); sfx("pop"); $("#title"
 $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furniture will reset.\n重新開始？金錢與家具會重設。")) return; S=fresh(); save(); setSize(0); buildRoom(); buildGrid(); if(CITY){ CITY.dispose(); CITY=window.buildCity(scene,W,D); } fit(); buildFurn(); $("#btnReset").classList.add("hide"); $("#btnStart").textContent="Start 開始"; };
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
-window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
