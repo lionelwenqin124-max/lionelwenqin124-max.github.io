@@ -805,7 +805,7 @@ function serveCorrect(c,opts){
   c.ch.mode="happy"; c.ch.setFace("happy"); barista.mode="cheer"; barista.busy=1.0; barista.setFace("happy"); setTimeout(()=>barista.setFace("grin"),1400);
   c.kids.forEach(k=>{ k.ch.setFace("happy"); });
   c.ok=1; leaveQueue(c); finishServe(c);
-  setTimeout(()=>{ if(!modalOpen) playVoice((c.g==="f"?"thx_iris":"thx_orion")); },350);
+  setTimeout(()=>{ if(!modalOpen&&!c.reviewed) playVoice((c.g==="f"?"thx_iris":"thx_orion")); },350);
 }
 function servePartial(c,grade){
   const pay=grade.pay||0;
@@ -840,11 +840,43 @@ function pickSeats(group,c){
     chosen.push(rest[0]); }
   return chosen; }
 function afterServe(c){ finishServe(c); }
+function pickReview(c){
+  const all=DATA.reviews||[];
+  if(!all.length) return null;
+  const voice=c.g==="f"?"iris":"orion";
+  const byV=all.filter(r=>r.v===voice);
+  const pool=byV.length?byV:all;
+  const s=c.stars||5;
+  const mood=s>=4?"pos":s<=2?"neg":"mix";
+  const fit=pool.filter(r=>r.mood===mood);
+  return pickA(fit.length?fit:pool);
+}
+function showReview(c,r){
+  if(!c||!c.ch||!r) return;
+  const p=c.ch.root.position;
+  const e=document.createElement("div");
+  e.className="flo rev ol";
+  e.innerHTML="<b>"+esc(r.t)+"</b>"+(r.zh?"<small>"+esc(r.zh)+"</small>":"");
+  const [sx,sy]=scr(p.x,1.95,p.z);
+  e.style.left=sx+"px"; e.style.top=sy+"px";
+  ov.appendChild(e);
+  setTimeout(()=>e.remove(),4200);
+}
+function giveReview(c){
+  if(!c||c.kid||c.reviewed||c.critic||!c.ok) return;
+  const r=pickReview(c);
+  if(!r) return;
+  c.reviewed=1; c.review=r;
+  if(r.bonus&&r.mood==="pos") c.stars=Math.min(5,(c.stars||5)+1);
+  showReview(c,r);
+  setTimeout(()=>{ if(!ended&&!modalOpen) playVoice(r.id); },450);
+}
 function finishServe(c){
   if(!c||c.dead||c.st==="gone"||c.st==="fadeOut") return;
   const item=c.item, group=[c,...(c.kids||[])], togo=!item||item.pl==="togo";
   c.stars=5-(c.pat/c.patMax<.35?1:0);
   if(c.partStars!=null) c.stars=Math.min(c.stars,c.partStars);
+  if(!c.kid&&!c.critic) giveReview(c);
   const seats=(!togo)?pickSeats(group,c):null;
   const canSit=seats&&seats.every(seatOffQueue);
   if(canSit){
@@ -883,7 +915,7 @@ function sitDown(m){
       const top=st.table.t==="rtable"?.78:.78;
       m.tray.position.set(tx+ox/L*.22,top,tz+oz/L*.22); m.tray.rotation.y=Math.atan2(dx,dz); scene.add(m.tray); }
     else { m.tray=null; startFadeOut(m,1.2,null,"happy"); return; } }
-  if(rnd()<.35 && !modalOpen && !voiceSrc && !m.kid) setTimeout(()=>{ if(!modalOpen&&!voiceSrc) playVoice(m.g==="f"?"yum_iris":"yum_orion"); },1500);
+  if(rnd()<.35 && !modalOpen && !voiceSrc && !m.kid && !m.reviewed) setTimeout(()=>{ if(!modalOpen&&!voiceSrc&&!m.reviewed) playVoice(m.g==="f"?"yum_iris":"yum_orion"); },1500);
 }
 function standUp(m){
   if(m.tray&&m.tray.parent) m.tray.parent.remove(m.tray); m.tray=null; m.ch.setFace("smile"); m.ch.root.position.y=0;

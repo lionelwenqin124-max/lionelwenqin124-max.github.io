@@ -29,6 +29,9 @@ button{font-family:inherit;font-weight:700;border:0;cursor:pointer;color:inherit
 .pat i{display:block;height:100%;background:#3c3;transition:width .2s}
 .flo{position:absolute;left:0;top:0;font-size:22px;white-space:nowrap;transform:translate(-50%,-50%);animation:flo 1.6s ease-out forwards}
 @keyframes flo{0%{opacity:0;margin-top:0}15%{opacity:1}100%{opacity:0;margin-top:-60px}}
+.flo.rev{white-space:normal;max-width:240px;text-align:center;font-size:15px;line-height:1.25;animation:none;background:#fffce8;border:2px solid #1A2035;border-radius:14px;padding:8px 10px;box-shadow:2px 3px 0 #1A2035;z-index:8;opacity:1}
+.flo.rev small{display:block;opacity:.85;font-size:12px;margin-top:3px;font-weight:600}
+
 .hand{position:absolute;left:0;top:0;font-size:34px;margin:-14px 0 0 6px;animation:tap .7s ease-in-out infinite alternate}
 @keyframes tap{from{transform:translate(0,0)}to{transform:translate(-6px,-8px)}}
 /* design bar */
