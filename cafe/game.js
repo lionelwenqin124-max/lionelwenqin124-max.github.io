@@ -268,9 +268,11 @@ const MIN_SEP=0.9, DOOR_R=0.85, SIDE_SP=1.05, MAX_WAIT=7, LANEZ=()=>WALKZ+1.2;
 function liveAgents(){ return custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating"); }
 function atSlot(c,cell){ if(!cell) return false; const p=c.ch.root.position; return Math.hypot(p.x-cell[0],p.z-cell[1])<0.22; }
 function inDoor(c){ const p=c.ch.root.position; return Math.hypot(p.x-DOOR.x,p.z-DOOR.z)<DOOR_R; }
+function allowPass(c){ return !!c && (c.passThru||0)>0; }
 function doorBusy(self){
   for(const o of liveAgents()){
     if(self&&(o===self||sameParty(o,self))) continue;
+    if(allowPass(o)) continue; // passing through, don't freeze the door
     if(inDoor(o)) return true;
   }
   return false;
@@ -313,9 +315,10 @@ function tryAdmit(){
 }
 function assignSlots(){
   queue.forEach((c,k)=>{
-    c.slot=k;
+    const slotChanged=c.slot!==k;
     if(c.st==="order"&&k!==0){ c.st="queue"; removeEl(c,"bub"); removeEl(c,"pat"); }
-    if(c.st==="queue"||c.st==="order"||c.st==="enter"){ c.needPath=false; c.pts=[]; }
+    c.slot=k;
+    if(slotChanged && (c.st==="queue"||c.st==="order"||c.st==="enter")){ c.needPath=false; c.pts=[]; }
     (c.kids||[]).forEach(kid=>{ kid.slot=-1; if(kid.st!=="toSeat"&&kid.st!=="eating"&&kid.st!=="leaving"&&kid.st!=="gone") kid.st="follow"; });
   });
 }
@@ -356,28 +359,30 @@ function nextBlocked(c){
   return false;
 }
 function sepMin(A,B){ return sameParty(A,B)?0.88:((A.kid&&B.kid)?0.82:MIN_SEP); }
-function cappedStep(c,tx,tz,sp){
+function cappedStep(c,tx,tz,sp,soft){
   const p=c.ch.root.position;
   const dx=tx-p.x, dz=tz-p.z, dist=Math.hypot(dx,dz);
   if(dist<1e-5) return 0;
   const ux=dx/dist, uz=dz/dist;
   let step=Math.min(sp,dist);
-  for(const o of liveAgents()){
-    if(o===c||sameParty(o,c)) continue;
-    const ox=o.ch.root.position.x, oz=o.ch.root.position.z;
-    const sep=sepMin(c,o);
-    const fx=p.x-ox, fz=p.z-oz;
-    const a=1, b=2*(fx*ux+fz*uz), cc=fx*fx+fz*fz-sep*sep;
-    const disc=b*b-4*a*cc;
-    if(disc>=0){
-      const t=(-b-Math.sqrt(disc))/2;
-      if(t>=-0.02 && t<step) step=Math.max(0,t-0.012);
-    }else if(Math.hypot(fx,fz)<sep){ step=0; }
-  }
-  // don't enter a busy door mid-step
-  if(!inDoor(c)&&doorBusy(c)){
-    const nx=p.x+ux*step, nz=p.z+uz*step;
-    if(Math.hypot(nx-DOOR.x,nz-DOOR.z)<DOOR_R) step=0;
+  if(!soft){
+    for(const o of liveAgents()){
+      if(o===c||sameParty(o,c)||allowPass(o)) continue;
+      const ox=o.ch.root.position.x, oz=o.ch.root.position.z;
+      const sep=sepMin(c,o);
+      const fx=p.x-ox, fz=p.z-oz;
+      const a=1, b=2*(fx*ux+fz*uz), cc=fx*fx+fz*fz-sep*sep;
+      const disc=b*b-4*a*cc;
+      if(disc>=0){
+        const tt=(-b-Math.sqrt(disc))/2;
+        if(tt>=-0.02 && tt<step) step=Math.max(0,tt-0.012);
+      }else if(Math.hypot(fx,fz)<sep){ step=0; }
+    }
+    // don't enter a busy door mid-step
+    if(!inDoor(c)&&doorBusy(c)){
+      const nx=p.x+ux*step, nz=p.z+uz*step;
+      if(Math.hypot(nx-DOOR.x,nz-DOOR.z)<DOOR_R) step=0;
+    }
   }
   if(step<=1e-4) return 0;
   p.x+=ux*step; p.z+=uz*step;
@@ -447,13 +452,30 @@ function exitRoute(c){
 }
 function moveAlong(c,dt){
   const p=c.ch.root.position; if(!c.pts.length) return false;
+  c._moved=0;
   const lined=c.st==="enter"||c.st==="queue"||c.st==="order"||c.st==="waitOut";
-  if(lined && nextBlocked(c)) return true; // wait for a free tile; leavers/seaters slide around with cappedStep
+  const soft=allowPass(c);
+  // wait briefly if the next tile is taken; after ~1.5s, pass through instead of freezing
+  if(lined && nextBlocked(c) && !soft){
+    c.blockT=(c.blockT||0)+dt;
+    if(c.blockT>1.5){ c.passThru=1.2; }
+    else return true;
+  }
   const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.2:2.0)*dt;
   if(d<=0.04){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; return !!c.pts.length || d>0; }
-  const stepped=cappedStep(c,t.x,t.z,sp);
+  let stepped=cappedStep(c,t.x,t.z,sp,allowPass(c));
   if(d>.001){ c.ch.root.rotation.y=Math.atan2(dx,dz); }
-  // arrived?
+  if(c.passThru>0){ c.passThru-=dt; if(c.passThru<=0) c.passThru=0; }
+  if(stepped>0.008){ c.blockT=0; c._moved=1; }
+  else if(d>0.05){
+    c.blockT=(c.blockT||0)+dt;
+    if(c.blockT>1.5){
+      c.passThru=1.2;
+      const sp2=Math.min(sp,d);
+      p.x+=dx/d*sp2; p.z+=dz/d*sp2;
+      stepped=sp2; c._moved=1;
+    }
+  }
   const nd=Math.hypot(t.x-p.x,t.z-p.z);
   if(nd<=0.05 && stepped>0){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; }
   return true;
@@ -519,6 +541,10 @@ function separateAgents(){
       let dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz);
       const min=sepMin(A,B);
       if(d<0.03){ dx=.4; dz=.25; d=Math.hypot(dx,dz); }
+      if(allowPass(A)||allowPass(B)){
+        if(d<0.22){ const push=(0.22-d)*0.3; a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push; }
+        continue;
+      }
       if(d>=min-0.001) continue;
       const queued=s=>s==="queue"||s==="order"||s==="enter"||s==="asking"||s==="served"||s==="waitOut";
       if(sameParty(A,B)){
@@ -546,6 +572,30 @@ function separateAgents(){
   }
 }
 const ovStat={frames:0,overlapFrames:0,maxPairs:0,minD:99,busy:0};
+const stuckStat={maxStill:0,bad:[],checked:0};
+function isParked(c){
+  if(c.st==="eating"||c.st==="order"||c.st==="asking"||c.st==="served"||c.st==="angry") return true;
+  if(c.st==="waitOut"){ const s=c.waitSpot; if(!s) return true; const p=c.ch.root.position; return Math.hypot(p.x-s.x,p.z-s.z)<0.25; }
+  if((c.st==="queue"||c.st==="enter") && c.slot>=0){ const dest=slotCell(c.slot); return dest && atSlot(c,dest); }
+  if(c.kid&&c.st==="follow"&&c.leader&&isParked(c.leader)) return true;
+  return false;
+}
+function trackStill(dt){
+  if(!(dt>0)) return;
+  for(const c of custs){
+    if(c.dead||c.st==="gone") continue;
+    stuckStat.checked++;
+    if(isParked(c)){ c._still=0; c._lp={x:c.ch.root.position.x,z:c.ch.root.position.z}; continue; }
+    const p=c.ch.root.position, lp=c._lp||{x:p.x,z:p.z};
+    const moved=Math.hypot(p.x-lp.x,p.z-lp.z);
+    if(moved>0.045) c._still=0;
+    else c._still=(c._still||0)+dt;
+    c._lp={x:p.x,z:p.z};
+    if(c._still>stuckStat.maxStill) stuckStat.maxStill=c._still;
+    if(c._still>3 && !c._stuckLogged){ c._stuckLogged=1; stuckStat.bad.push({st:c.st,slot:c.slot,kid:!!c.kid,still:+c._still.toFixed(2),x:+p.x.toFixed(2),z:+p.z.toFixed(2)}); }
+  }
+}
+function resetStuck(){ stuckStat.maxStill=0; stuckStat.bad=[]; stuckStat.checked=0; for(const c of custs){ c._still=0; c._stuckLogged=0; } }
 function tickOverlap(){
   const list=liveAgents();
   let pairs=0, minD=Infinity;
@@ -564,9 +614,9 @@ function tickOverlap(){
 }
 function resetOverlap(){ ovStat.frames=0; ovStat.overlapFrames=0; ovStat.maxPairs=0; ovStat.minD=99; ovStat.busy=0; ovStat.lastPairs=0; ovStat.lastMin=99; ovStat.lastN=0; }
 function updService(dt){
-  const paused=modalOpen||evUI||( !$("#endAsk").classList.contains("hide") );
+  const paused=modalOpen||(evUI&&ev&&ev.type!=="dash"&&ev.type!=="spill")||( !$("#endAsk").classList.contains("hide") );
   const k=paused?0:1;
-  const sdt=dt*dbgK; // movement still runs; the clock itself pauses
+  const sdt=paused?0:dt*dbgK; // MCQ overlay: clock and everyone pause together; dash/spill keep the café flowing
   if(mode==="service"&&!ended){
     if(!paused) gm+=sdt*GM_PER_SEC;
     // spawning
@@ -579,32 +629,36 @@ function updService(dt){
     if(phone && !phone.open){ phone.age+=sdt*GM_PER_SEC; phone.rt-=sdt; if(phone.rt<=0){ phone.rt=3.2; sfx("ring"); }
       if(phone.age>90){ missPhone(); } }
     // end of day
-    if((gm>=21*60 || ending) && !modalOpen && !phone && !evUI && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
-    if(!paused && !ending) tickEvents(sdt);
+    if((gm>=21*60 || ending) && !modalOpen && !phone && !evUI && !(ev&&ev.live) && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
+    if(!ending) tickEvents(dt); // real-time so skip / timeout always fire, even if the clock is paused
     if(!paused) tryAdmit();
   }
-  // customers
-  for(const c of custs){
+  // customers — when the clock is paused (MCQ overlay), everyone pauses together
+  if(!paused) for(const c of custs){
     const ch=c.ch, p=ch.root.position;
     if(c.kid&&c.st==="follow"){ updateFollow(c,sdt); }
     else if(c.st==="waitOut"){
       const s=c.waitSpot||sidewalkSpot(Math.max(0,waitOut.filter(x=> (x.side||1)===(c.side||1)).indexOf(c)), c.side||1);
       const d=Math.hypot(p.x-s.x,p.z-s.z);
-      if(d>0.12){ if(!c.pts.length) c.pts=[{x:s.x,z:s.z}]; if(nextBlocked(c)) ch.mode="idle"; else { const mv=moveAlong(c,sdt); ch.mode=mv?"walk":"idle"; } }
+      if(d>0.12){ if(!c.pts.length) c.pts=[{x:s.x,z:s.z}]; const mv=moveAlong(c,sdt); ch.mode=(mv&&c._moved)?"walk":"idle"; }
       else { p.x=s.x; p.z=s.z; c.pts=[]; ch.mode="idle"; ch.root.rotation.y=Math.atan2(DOOR.x-p.x,DOOR.z-p.z); }
     }
     else if(c.st==="enter"||c.st==="queue"||c.st==="order"){
       const dest=slotCell(c.slot);
       if(dest && (!c.pts.length) && !atSlot(c,dest)) goToSlot(c);
-      if(c.pts.length && nextBlocked(c)){ ch.mode="idle"; }
-      else {
+      if(c.pts.length){
         const moving=moveAlong(c,sdt);
         if(!moving){
           if(dest) snapToSlot(c);
           const front=!c.kid && c.slot===0 && dest && atSlot(c,dest);
           c.st=front?"order":"queue"; ch.mode="idle";
           if(front){ const cc=counterOf(); if(cc) ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; }
-        } else ch.mode="walk";
+        } else ch.mode=c._moved?"walk":"idle";
+      } else if(dest && atSlot(c,dest)){
+        snapToSlot(c);
+        const front=!c.kid && c.slot===0;
+        c.st=front?"order":"queue"; ch.mode="idle";
+        if(front){ const cc=counterOf(); if(cc) ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; }
       }
       if(c.st==="order"&&!c.kid&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); if(c.grace==null) c.grace=1.25; }
       // Patience starts only at the front, after the ! appears. No bar while walking or waiting in line.
@@ -628,8 +682,7 @@ function updService(dt){
     else if(c.st==="leaving"){ if(!moveAlong(c,sdt)){ if(c.st!=="gone") exitRoute(c); } ch.mode="walk"; }
     D3.animChar(ch,dt);
   }
-  separateAgents();
-  tickOverlap();
+  if(!paused){ separateAgents(); tickOverlap(); trackStill(sdt); }
   // remove gone
   for(const c of custs) if(c.st==="gone"&&!c.dead){ c.dead=1; chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); }
   if(custs.length>40) custs=custs.filter(c=>!c.dead);
@@ -1216,8 +1269,11 @@ cv.addEventListener("pointercancel",e=>endDesignPointer(e,true));
 // ---------------- loop ----------------
 let last=performance.now();
 function frame(now){
-  requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now; if(document.hidden) return;
+  requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now;
+  if(ev&&ev.live) try{ evTickTimers(dt); }catch(e){}
+  if(document.hidden) return;
   if(mode==="service"||mode==="summary"){ try{ updService(dt); }catch(e){ if(!frame.err){ frame.err=1; console.error(e); } } } else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
+  if(ev&&ev.type==="dash") try{ updateDash(dt); }catch(e){}
   if(CITY) CITY.update(dt);
   if(grow){ grow.t+=dt/1.3; applyGrow(Math.min(1,grow.t)); if(grow.t>=1){ grow=null; room.scale.set(1,1,1); room.position.set(0,0,0); if(mode==="design") gridM.visible=true; for(const [x,z] of [[-.5,-.5],[W-.5,-.5],[-.5,D-.5],[W-.5,D-.5]]) floater("✨",x,1.2,z); } }
   if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
@@ -1254,23 +1310,126 @@ const DIFF=[
   {id:"ev_diff3",v:"orion",t:"There's no sugar in my tea, and I asked for a large one!",zh:"我的茶沒有糖，而且我要的是大杯！",kw:[["no sugar","沒有糖"],["large","大杯"]],q:"What should you do?",qzh:"你該怎麼做？",opts:["Make a large tea with sugar.","Give him a small coffee.","Ignore him."],ans:0,ok:"Remake 重做"}
 ];
 function evBanner(en,zh,cls,ms){ const b=$("#evBan"); if(!en){ b.classList.add("hide"); return; } $("#banner").classList.add("hide"); b.innerHTML=esc(en)+"<small>"+esc(zh)+"</small>"; b.className=cls||""; b.classList.remove("hide"); clearTimeout(evBanner.t); if(ms) evBanner.t=setTimeout(()=>b.classList.add("hide"),ms); }
-function evOpenBox(html){ $("#evInner").innerHTML=html; $("#evBox").classList.remove("hide"); evUI=true; }
+function evOpenBox(html){ $("#evInner").innerHTML=html; $("#evBox").classList.remove("hide"); evUI=true; evArmEscape(); }
 function evCloseBox(){ $("#evBox").classList.add("hide"); evUI=false; }
+function evClearTO(){
+  if(!ev) return;
+  if(ev._to){ clearTimeout(ev._to); ev._to=null; }
+  if(ev._sk){ clearTimeout(ev._sk); ev._sk=null; }
+}
+function evArmEscape(){
+  if(!ev) return;
+  ev.live=1;
+  if(ev.t0==null) ev.t0=performance.now();
+  ev.age=(performance.now()-ev.t0)/1000;
+  ev.skipAt=ev.skipAt||8;
+  if(!ev.ttl) ev.ttl=20;
+  evClearTO();
+  const leftSkip=Math.max(0,(ev.skipAt||8)*1000-(performance.now()-ev.t0));
+  const leftEnd=Math.max(0,(ev.ttl||20)*1000-(performance.now()-ev.t0));
+  ev._sk=setTimeout(()=>{ if(ev&&ev.live) evShowSkip(); }, leftSkip);
+  ev._to=setTimeout(()=>{ if(ev&&ev.live) evSkip(); }, leftEnd);
+}
+function evShowSkip(){
+  if(!ev||ev.skipShown) return;
+  ev.skipShown=1;
+  const dashSkip=$("#evDashSkip");
+  if(dashSkip && ev.type==="dash") dashSkip.classList.remove("hide");
+  if(evUI && $("#evInner") && !$("#evSkip")){
+    const b=document.createElement("button"); b.id="evSkip"; b.type="button"; b.textContent="Skip 略過";
+    b.onclick=()=>{ unlockAudio(); evSkip(); };
+    $("#evInner").appendChild(b);
+  }
+  if(ev.type==="spill"){
+    const wrap=$("#evMopWrap")||document.body;
+    if(!$("#evSkip")){
+      const b=document.createElement("button"); b.id="evSkip"; b.type="button"; b.textContent="Skip 略過";
+      b.onclick=()=>{ unlockAudio(); evSkip(); };
+      wrap.appendChild(b);
+    }
+  }
+}
+function hideDashUI(){
+  const d=$("#evDash"); if(d) d.classList.add("hide");
+  const s=$("#evDashSkip"); if(s) s.classList.add("hide");
+  const h=$("#dashHits"); if(h) h.innerHTML="";
+}
+function evSkip(){
+  if(!ev||!ev.live) return;
+  ev.live=0; ev.pending=null;
+  try{ stopVoice(); }catch(e){}
+  toast("Skipped 略過","這題先跳過");
+  clearEvent(true);
+}
+function evTickTimers(dt){
+  if(!ev||!ev.live) return;
+  if(ev.t0==null) ev.t0=performance.now();
+  ev.age=(performance.now()-ev.t0)/1000;
+  if(ev.age>=(ev.skipAt||8)) evShowSkip();
+  if(ev.ttl && ev.age>=ev.ttl) evSkip();
+}
+function showDashBar(d){
+  const el=$("#evDash"), tx=$("#evDashTx");
+  if(!el||!tx) return;
+  tx.innerHTML="Who ran away? Tap the person.<small>"+esc(d.zh||"聽描述，點選對的人")+"</small>";
+  el.classList.remove("hide");
+  const sk=$("#evDashSkip"); if(sk){ sk.classList.add("hide"); sk.onclick=()=>{ unlockAudio(); evSkip(); }; }
+  const rp=$("#evDashRep"); if(rp) rp.onclick=()=>{ unlockAudio(); playVoice(d.id); };
+  buildDashHits();
+}
+function buildDashHits(){
+  const h=$("#dashHits"); if(!h||!ev||!ev.chars) return;
+  h.innerHTML="";
+  ev.chars.forEach((ch,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="dashHit"; b.dataset.i=String(i); b.setAttribute("aria-label","Suspect "+(i+1));
+    b.onclick=e=>{ e.stopPropagation(); if(ev&&ev.live) evPickDash(ch); };
+    h.appendChild(b); ch._btn=b;
+  });
+}
+function updateDash(dt){
+  if(!ev||ev.type!=="dash"||!ev.chars) return;
+  ev.chars.forEach(ch=>{
+    const p=ch.root.position;
+    if(ev.live){
+      p.x+=(ch._dir||1)*(ch._spd||0.4)*dt;
+      if(p.x>=(ch._xMax||W+0.6)){ p.x=ch._xMax; ch._dir=-1; }
+      if(p.x<=(ch._xMin|| -0.8)){ p.x=ch._xMin; ch._dir=1; }
+      ch.root.rotation.y=Math.atan2(ch._dir,0);
+      p.z=(ch._z0!=null?ch._z0:WALKZ+0.85);
+      ch.mode="walk";
+      if(ch._ring&&ch._ring.material) ch._ring.material.opacity=0.65+0.35*Math.abs(Math.sin((performance.now()/280)+ch._i));
+    }
+    try{ D3.animChar(ch,dt); }catch(e){}
+    if(ch._btn){
+      let [sx,sy]=scr(p.x,0.95,p.z);
+      const bar=$("#evDash");
+      const topPad=(bar&&!bar.classList.contains("hide")?bar.getBoundingClientRect().bottom:8)+48;
+      sx=clamp(sx,46,window.innerWidth-46);
+      sy=clamp(sy,topPad,window.innerHeight-70);
+      ch._btn.style.left=sx+"px"; ch._btn.style.top=sy+"px";
+    }
+  });
+}
 function evMcq(audioId, title, titleZh, q, qzh, opts, ans, kw, text, zh, ondone){
   const order=[0,1,2].sort(()=>rnd()-.5);
+  ev.pending=ondone;
+  ev.age=0; ev.t0=performance.now(); ev.skipShown=0; ev.ttl=20; ev.skipAt=8;
   evOpenBox(`<div class="mh"><div class="tt">${esc(title)}<small>${esc(titleZh)}</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
     <div class="q">${esc(q)}<small>${esc(qzh)}</small></div>
     ${order.map(i=>`<button class="opt" data-o="${i}">${esc(opts[i])}</button>`).join("")}`);
   const play=()=>{ const b=$("#evRep"); if(b) b.classList.add("playing"); playVoice(audioId,()=>{ const x=$("#evRep"); x&&x.classList.remove("playing"); }); };
   $("#evRep").onclick=()=>{ unlockAudio(); play(); }; play();
   $("#evInner").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-    const ok=+b.dataset.o===ans; stopVoice(); evCloseBox();
+    const ok=+b.dataset.o===ans; stopVoice(); evCloseBox(); ev.pending=null;
     if(!ok){
+      ev.pending=()=>ondone(false);
+      ev.age=0; ev.t0=performance.now(); ev.skipShown=0; ev.ttl=20; ev.skipAt=8;
       evOpenBox(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Not quite 不太對</h2>
         <div class="sec"><span class="lab">Correct 正確</span>${esc(opts[ans])}</div>
         <div class="sec"><span class="lab">What they said 他們說的話</span>“${markKW(text,kw||[])}”<div class="zh">${esc(zh||"")}</div></div>
         <button class="big" id="evOK">OK<small>了解</small></button></div>`);
-      evUI=true; $("#evOK").onclick=()=>{ evCloseBox(); ondone(false); };
+      evUI=true; $("#evOK").onclick=()=>{ ev.pending=null; evCloseBox(); ondone(false); };
     } else ondone(true);
   });
 }
@@ -1291,16 +1450,20 @@ function planEvents(){
 }
 function tickEvents(dt){
   if(evRain>0) evRain-=dt*GM_PER_SEC;
-  if(ev && ev.ttl){ ev.ttl-=dt; if(ev.ttl<=0 && ev.live){ if(ev.type==="spill") evFailSpill(); else if(ev.type==="dash") evPickDash({_ok:0,mode:"idle",setFace:()=>{}}); return; } }
+  evTickTimers(dt);
   if(ev||evUI||modalOpen||phone||ending) return;
   if(S.day===1 && (gm<9*60 || !S.seen.hand)) return;
   const n=evQueue.find(e=>gm>=e.t);
   if(n){ evQueue=evQueue.filter(e=>e!==n); startEvent(n.type); }
 }
 function clearEvent(silent){
+  evClearTO();
   evCloseBox(); evBanner("","","",1); $("#evBan").classList.add("hide");
   $("#shade").classList.add("hide"); $("#rainFX").classList.add("hide");
+  hideDashUI();
   const mop=$("#evMop"); if(mop) mop.remove();
+  const wrap=$("#evMopWrap"); if(wrap) wrap.remove();
+  const sk=$("#evSkip"); if(sk) sk.remove();
   if(ev&&ev.chars) ev.chars.forEach(ch=>{ try{ chars.remove(ch.root);}catch(e){} });
   if(ev&&ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh);
   ev=null; evUI=false; if(!silent){}
@@ -1316,14 +1479,23 @@ function startEvent(type){
         [["earthquake","地震"],["under a table","桌子下面"]],
         "It's an earthquake! Everyone, get under a table!","地震了！大家都躲到桌子下面！",
         ok=>{ evPay(ok,ok?15:-5, ok?"Safe! +$15":"Be careful next time −$5", ok?"安全！+$15":"下次要小心 −$5"); ev=null; }); },
-    dash(){ const d=pickA(DASH); evBanner("Dine-and-dash!","有人吃霸王餐！","warn",3500); ev.dash=d;
-      const spots=[[DOOR.x-1.4,WALKZ],[DOOR.x+.9,WALKZ+.15],[DOOR.x+2.6,WALKZ]]; ev.chars=[];
-      d.who.forEach((w,i)=>{ const look={hat:w.hat||undefined,hatC:w.hatC,shirt:w.shirt,pants:w.pants,hairStyle:w.hairStyle,glasses:w.glasses,face:"wow"};
-        const ch=D3.makeChar(look); ch.root.scale.setScalar(1.15); ch.root.position.set(spots[i][0],0,spots[i][1]); ch.root.rotation.y=Math.PI; ch.mode="walk"; ch.t=i; chars.add(ch.root); ev.chars.push(ch); ch._ok=!!w.ok; ch._i=i; });
-      evOpenBox(`<div class="mh"><div class="tt">Who ran away?<small>聽描述，點選對的人</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
-        <p class="q" style="font-size:16px">Tap the person in the scene.<small>點畫面裡的那個人</small></p>`);
-      evUI=true; const play=()=>playVoice(d.id); $("#evRep").onclick=()=>{unlockAudio();play();}; play();
-      ev.pick=evPickDash; ev.ttl=28; },
+    dash(){ const d=pickA(DASH); evBanner("Dine-and-dash!","有人吃霸王餐！","warn",3500); ev.dash=d; ev.chars=[]; evUI=false;
+      ev.ttl=20; ev.skipAt=8; ev.age=0; ev.t0=performance.now(); ev.skipShown=0; ev.live=1;
+      const looks=d.who.slice();
+      if(looks.length<4){ const b=looks[looks.length-1]||{g:"m"}; looks.push({ok:0,g:b.g||"m",hat:b.hat==="cap"?"beanie":"cap",hatC:"#FFD700",shirt:"#FFF4C2",pants:"#5BBE8A",hairStyle:(b.g==="f"?"bob":"spiky"),glasses:0}); }
+      const z0=WALKZ+0.85, n=looks.length;
+      looks.forEach((w,i)=>{
+        const look={g:w.g,hat:w.hat||undefined,hatC:w.hatC,shirt:w.shirt,pants:w.pants,hairStyle:w.hairStyle,glasses:w.glasses,face:"wow"};
+        const ch=D3.makeChar(look); ch.root.scale.setScalar(1.2);
+        const x0=0.15+i*((W-0.3)/Math.max(1,n-1));
+        ch.root.position.set(x0,0,z0); ch.mode="walk"; ch.t=i; chars.add(ch.root); ev.chars.push(ch);
+        ch._ok=!!w.ok; ch._i=i; ch._dir=(i%2)?1:-1; ch._spd=0.32+i*0.05; ch._xMin=-0.15; ch._xMax=W+0.15; ch._z0=z0;
+        const ring=new T.Mesh(new T.TorusGeometry(0.58,0.06,8,24), new T.MeshBasicMaterial({color:0xFFD700,transparent:true,opacity:0.95,depthWrite:false}));
+        ring.rotation.x=-Math.PI/2; ring.position.y=0.05; ch.root.add(ring); ch._ring=ring;
+        const hit=new T.Mesh(new T.CylinderGeometry(0.75,0.75,2.0,12), new T.MeshBasicMaterial({visible:false,transparent:true,opacity:0}));
+        hit.position.y=1.0; hit.userData.dashHit=1; ch.root.add(hit); ch._hit=hit;
+      });
+      showDashBar(d); evArmEscape(); playVoice(d.id); },
     dispute(){ evBanner("A dispute!","客人在吵架！","warn",3500);
       evMcq("ev_disp","Dispute 客人吵架","兩位客人在搶位子","What is the polite reply?","哪個回答比較有禮貌？",
         ["I'm sorry. Let me find another table for you.","Go away. You are wrong.","I don't care."],0,
@@ -1341,9 +1513,11 @@ function startEvent(type){
         ok=>{ evPay(ok,ok?8:0, ok?"Calm and safe +$8":"The lights come back on", ok?"冷靜安全 +$8":"燈又亮了"); $("#shade").classList.add("hide"); ev=null; }); },
     critic(){ evBanner("A food writer is here!","美食評論家來了！","good",4000);
       const item={id:"ev_critic",v:"iris",lv:2,kids:0,t:"Hello. I'm a food writer. I'd like a vegetable pasta and a small tea, for here.",zh:"你好，我是美食專欄作家。我要一份蔬菜義大利麵和一杯小杯紅茶，內用。",o:[{i:"pasta",s:"",q:1},{i:"tea",s:"S",q:1}],pl:"here",kw:[["food writer","美食專欄作家"],["vegetable pasta","蔬菜義大利麵"],["small tea","小杯紅茶"]],type:"build"};
-      const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; if(!queue.includes(c)) queue.unshift(c); assignSlots(); c.st="enter"; c.pts=[]; goToSlot(c); if(indoorCount()>maxQ() && queue.length>1){ const last=queue.pop(); parkOutside(last); assignSlots(); }
-      c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
-      ev=null; /* event is the customer herself */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
+      try{
+        const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; if(!queue.includes(c)) queue.unshift(c); assignSlots(); c.st="enter"; c.pts=[]; goToSlot(c); if(indoorCount()>maxQ() && queue.length>1){ const last=queue.pop(); parkOutside(last); assignSlots(); }
+        c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
+      }catch(e){ console.error(e); }
+      ev=null; /* event is the customer herself — never a lock */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
     rain(){ evBanner("A rain shower!","下雨了！","rain",3500); $("#rainFX").classList.remove("hide"); sfx("rain"); evRain=2.2*60;
       evMcq("ev_rain","Rain shower 下雨","客人想進來避雨","What should you say?","你該說什麼？",
         ["Yes, please come in and sit down.","Sorry, we are closed.","Wait outside in the rain."],0,
@@ -1352,28 +1526,27 @@ function startEvent(type){
         ok=>{ evPay(ok,ok?8:0, ok?"More customers! +$8":"They stand in the rain", ok?"更多客人進來了！+$8":"他們還在雨裡");
           if(!ok) evRain=0.8*60; setTimeout(()=>$("#rainFX").classList.add("hide"), 12000); ev=null; }); },
     spill(){ evBanner("A spill!","打翻了！","warn",3000); sfx("pop");
-      playVoice("ev_spill");
+      playVoice("ev_spill"); evUI=false; ev.ttl=20; ev.skipAt=8; ev.age=0; ev.t0=performance.now(); ev.skipShown=0; ev.live=1;
       const sc=serviceCell(), x=(sc[0]+2)%W, z=Math.min(D-2,sc[1]+1);
       const g=new T.Group(); const pud=new T.Mesh(new T.CircleGeometry(.45,16), new T.MeshBasicMaterial({color:0xFF9F43,transparent:true,opacity:.75,depthWrite:false}));
-      pud.rotation.x=-Math.PI/2; pud.position.set(x,.03,z); g.add(pud); scene.add(g); ev.mesh=g; ev.ttl=16;
+      pud.rotation.x=-Math.PI/2; pud.position.set(x,.03,z); g.add(pud); scene.add(g); ev.mesh=g;
+      const wrap=document.createElement("div"); wrap.id="evMopWrap";
       const btn=document.createElement("button"); btn.id="evMop"; btn.innerHTML="Mop it up<small style='display:block;font-size:12px'>擦掉</small>";
-      btn.onclick=()=>{ if(!ev||ev.type!=="spill") return; unlockAudio(); ev.live=0; evPay(true,6,"All clean! +$6","擦乾淨了！+$6"); if(ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh); btn.remove(); ev=null; evBanner("","","",1); };
-      document.body.appendChild(btn);
+      btn.onclick=()=>{ if(!ev||ev.type!=="spill"||!ev.live) return; unlockAudio(); ev.live=0; evPay(true,6,"All clean! +$6","擦乾淨了！+$6"); clearEvent(true); };
+      wrap.appendChild(btn); document.body.appendChild(wrap); evArmEscape();
     }
   };
   (go[type]||go.spill)();
 }
-function evFailSpill(){ if(!ev||ev.type!=="spill") return; ev.live=0; evPay(false,-5,"Someone slipped! −$5","有人滑倒了！−$5"); if(ev.mesh&&ev.mesh.parent) ev.mesh.parent.remove(ev.mesh); const b=$("#evMop"); if(b)b.remove(); ev=null; }
+function evFailSpill(){ evSkip(); }
 function evPickDash(ch){
   if(!ev||ev.type!=="dash"||!ev.live) return;
-  ev.live=0; ev.ttl=0; const ok=!!ch._ok; stopVoice(); evCloseBox(); sfx("whistle");
-  ev.chars.forEach(c=>{ c.mode=c===ch?(ok?"happy":"angry"):"idle"; if(c===ch&&ok) c.setFace("sad"); });
+  ev.live=0; ev.ttl=0; const ok=!!ch._ok; stopVoice(); hideDashUI(); evCloseBox(); sfx("whistle");
+  ev.chars.forEach(c=>{ c.mode=c===ch?(ok?"happy":"angry"):"idle"; if(c===ch&&c.setFace) c.setFace(ok?"sad":"angry"); });
   if(ok){ evPay(true,12,"Got them! They paid +$12","抓到了！補付+$12"); evBanner("They came back and paid.","他們回來付錢了。","good",2500); }
-  else { evPay(false,-10,"Wrong person. They got away −$10","認錯人，跑掉了 −$10"); evBanner("They got away.","人跑掉了。","warn",2500);
-    evOpenBox(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Wrong person 認錯人了</h2>
-      <div class="sec"><span class="lab">What they said 描述</span>“${markKW(ev.dash.t,ev.dash.kw)}”<div class="zh">${esc(ev.dash.zh)}</div></div>
-      <button class="big" id="evOK">OK<small>了解</small></button></div>`); evUI=true; $("#evOK").onclick=()=>evCloseBox(); }
-  setTimeout(()=>{ if(ev&&ev.chars){ ev.chars.forEach(c=>{ try{chars.remove(c.root);}catch(e){} }); ev=null; } }, 1800);
+  else { evPay(false,-10,"Wrong person. They got away −$10","認錯人，跑掉了 −$10"); evBanner("They got away.","人跑掉了。","warn",2500); }
+  const keep=ev;
+  setTimeout(()=>{ if(ev===keep) clearEvent(true); }, 1400);
 }
 // click dash characters
 cv.addEventListener("pointerdown",e=>{
@@ -1411,6 +1584,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ ghost:()=>ghost&&{t:ghost.it.t,c:ghost.it.c,x:ghost.it.x,z:ghost.it.z,r:ghost.it.r,isNew:!!ghost.isNew,fromInv:!!ghost.fromInv,shopDrag:!!ghost.shopDrag,ok:!validate(S.layout,ghost.it)}, act:()=>[...document.querySelectorAll("#actBar .act")].filter(b=>!b.classList.contains("hide")).map(b=>({id:b.id,text:b.innerText.replace(/\s+/g," ").trim(),disabled:!!b.disabled})), buyAsk:()=>{const e=document.getElementById("buyAsk"); if(!e) return false; const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&!!e.innerHTML&&!e.classList.contains("hide");},  st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, ov:()=>({...ovStat,minD:ovStat.minD===99?99:+ovStat.minD.toFixed(3),lastMin:+(ovStat.lastMin||99).toFixed(3)}), resetOv:()=>{resetOverlap();}, forceLeaveFront:()=>{ const c=queue[0]; if(!c) return false; leaveQueue(c); c.st="leaving"; exitRoute(c); (c.kids||[]).forEach(k=>{k.st="follow";k.pts=[];}); return true; }, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, ov:()=>({...ovStat,minD:ovStat.minD===99?99:+ovStat.minD.toFixed(3),lastMin:+(ovStat.lastMin||99).toFixed(3)}), resetOv:()=>{resetOverlap();}, stuck:()=>({maxStill:+(stuckStat.maxStill||0).toFixed(2),bad:stuckStat.bad.slice(),checked:stuckStat.checked}), resetStuck:()=>{resetStuck();}, clearPhones:()=>{ if(phone&&phone.el) try{phone.el.remove();}catch(e){} phone=null; if(dayLog) dayLog.phoneAt=[]; }, resetCrowd:()=>{ for(const c of custs){ try{ chars.remove(c.ch.root);}catch(e){} try{removeEl(c,'bub');removeEl(c,'pat');}catch(e){} if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); if(c.seat) c.seat.by=null; } custs=[]; queue=[]; waitOut=[]; cur=null; accSpawn=.3; resetStuck(); resetOverlap(); }, evLog:()=>({evOk:dayLog&&dayLog.evOk||0,evBad:dayLog&&dayLog.evBad||0,phoneMiss:dayLog&&dayLog.phoneMiss||0,earned:dayLog&&dayLog.earned}), evSkip:()=>{if(typeof evSkip==='function') evSkip();}, evUI:()=>!!evUI, evAge:()=>ev&&+(ev.age||0).toFixed(2), evLive:()=>!!(ev&&ev.live), evChars:()=>ev&&ev.chars&&ev.chars.map(c=>({ok:!!c._ok,x:+c.root.position.x.toFixed(2),z:+c.root.position.z.toFixed(2)})), forceLeaveFront:()=>{ const c=queue[0]; if(!c) return false; leaveQueue(c); c.st="leaving"; exitRoute(c); (c.kids||[]).forEach(k=>{k.st="follow";k.pts=[];}); return true; }, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
