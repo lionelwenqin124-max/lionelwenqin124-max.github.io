@@ -19,7 +19,7 @@ readD:['11 段原文＋真人語速法語朗讀（正常／慢速）、逐行翻
 learnD:['每段大意、重點單字（有發音）、文法重點','Résumés, vocabulaire avec audio, points de grammaire','Paragraph summaries, key vocabulary with audio, grammar points'],
 practiceD:['學習單全部題目：A1、A2 兩回、配對、填空、文法、B1 寫作，Kahoot 計分','Toutes les fiches : A1, A2 (×2), association, texte à trous, grammaire, B1 — style Kahoot','All worksheet exercises: A1, A2 ×2, matching, gap-fill, grammar, B1 writing — Kahoot-style'],
 oralD:['像十二月口試：隨機抽 3 段 → 朗讀 → 老師用法語問 3–5 題','Comme l\'examen de décembre : 3 paragraphes au hasard → lecture → 3 à 5 questions','Like the December test: 3 random paragraphs → read aloud → 3–5 questions in French'],
-intro:['製琴師、一棵樹和一把有魔力的大提琴。下週有不計分的 test blanc，十二月口試：老師抽約 3 段，你朗讀後回答關於這幾段或整個故事的問題。','Un luthier, un arbre et un violoncelle magique. Test blanc (non noté) la semaine prochaine ; à l\'oral de décembre, le professeur choisit environ 3 paragraphes : tu les lis, puis tu réponds à ses questions.','A luthier, a tree and a magic cello. Ungraded test blanc next week; in the December oral the teacher picks about 3 paragraphs: you read them aloud, then answer questions about them or the whole story.'],
+intro:['製琴師、一棵樹和一把有魔力的大提琴。12 月 2 日的 test blanc 已考完，請先做「考後複習」針對聽寫和翻譯錯題。十二月口試：老師抽約 3 段，你朗讀後回答關於這幾段或整個故事的問題。','Un luthier, un arbre et un violoncelle magique. Le test blanc du 2 décembre est passé : commence par la « Révision du test blanc » (dictée et traduction). À l\'oral de décembre, le professeur choisit environ 3 paragraphes : tu les lis, puis tu réponds à ses questions.','A luthier, a tree and a magic cello. The 2 December test blanc is done — start with the Test blanc review (dictation and translation). In the December oral the teacher picks about 3 paragraphs: you read them aloud, then answer questions about them or the whole story.'],
 bestOral:['模擬口試最高分','Meilleur oral blanc','Best mock oral'],parasRead:['已聽過的段落','Paragraphes écoutés','Paragraphs listened to'],stars:['練習最高分總和','Total des records','Sum of practice records'],
 modes:['學習模式','Modes','Modes'],listen:['聽','Écouter','Listen'],slow:['慢速','Lent','Slow'],stop:['停止','Stop','Stop'],trans:['翻譯','Traduction','Translation'],
 allTrans:['顯示全部翻譯','Toutes les traductions','Show all translations'],tapWord:['點有底線的單字看解釋','Touche un mot souligné pour le lexique','Tap an underlined word for its meaning'],
@@ -45,10 +45,21 @@ oralIntro:['隨機抽出 3 段（像老師抽段落）。每段：朗讀 → 可
 score:['分數','Score','Score'],best:['最高分','Record','Best'],done:['完成！','Terminé !','Done!'],review:['檢討','Révision','Review'],
 words:['字','mots','words'],compare:['和範文比較','Comparer au modèle','Compare with the model'],yourText:['寫下你的短文…','Écris ton texte…','Write your text…'],
 ok:['答對了！','Bravo !','Correct!'],bad:['答錯了','Raté !','Wrong'],time:['時間到！','Temps écoulé !','Time\'s up!'],partial:['部分正確','Presque !','Partly right'],good:['很好！','Très bien !','Well done!'],
-errors:['錯誤','erreur(s)','mistake(s)'],testInfo:['Test blanc：下週（不計分）· 十二月：口試','Test blanc : semaine prochaine (non noté) · Décembre : oral','Test blanc: next week (ungraded) · December: oral test'],
+errors:['錯誤','erreur(s)','mistake(s)'],testInfo:['Test blanc：12/2 已考完 → 先做「考後複習」· 十二月：口試','Test blanc : passé le 2 déc. → fais la « Révision du test blanc » · Décembre : oral','Test blanc: taken on 2 Dec → start with the « Test blanc review » · December: oral test'],
 keyNote:['⚠️ 講義答案註記','⚠️ Note sur le corrigé','⚠️ Note on the answer key'],noSR:['這個瀏覽器不支援語音辨識，請用打字（iPhone 請用 Safari）。','Reconnaissance vocale indisponible : écris ta réponse.','Speech recognition isn\'t available here — please type (on iPhone use Safari).'],
 noRec:['這個瀏覽器無法錄音。','Enregistrement impossible sur ce navigateur.','Recording isn\'t supported in this browser.'],micDenied:['沒有麥克風權限。','Micro refusé.','Microphone permission denied.'],
 tapPair:['先點左邊的字，再點右邊的意思','Touche un mot, puis sa définition','Tap a word, then its definition'],tapFill:['點下面的字填進空格（點空格可取消）','Touche un mot pour remplir le trou (touche un trou pour l\'effacer)','Tap a word to fill the next blank (tap a blank to clear it)'],
+blanc:['考後複習：test blanc','Révision du test blanc','Test blanc review'],blancD:['依 12/2 test blanc 的考卷與你的錯誤設計：聽寫、易錯單字、同義詞配對、翻譯，以及 50 分模擬考。錯的題目會更常出現。','D\'après le test blanc du 2 décembre et tes erreurs : dictée, mots piégés, synonymes, traduction et un test blanc sur 50. Les erreurs reviennent plus souvent.','Built from the 2 Dec test blanc and your mistakes: dictation, trap words, synonyms, translation and a mock test out of 50. Wrong items come back more often.'],
+tbDictee:['聽寫填空','Dictée (trous)','Dictation (blanks)'],tbDicteeD:['考卷原句 5 題・正常／慢速音訊・可重聽・檢查重音','Les 5 phrases du test · audio normal / lent · réécoute · accents vérifiés','The 5 test sentences · normal / slow audio · replay · accents checked'],
+tbPieges:['易錯單字','Mots piégés','Trap words'],tbPiegesD:['你考卷上拼錯的每個字：聽音、拼寫、中英文意思、發音→拼寫小技巧','Chaque mot que tu as mal écrit : audio, orthographe, sens, astuce son → écriture','Every word you misspelled: audio, spelling, meaning, sound-to-spelling tip'],
+tbSyn:['同義詞搶答','Synonymes (Kahoot)','Synonyms (Kahoot)'],tbSynD:['第二部分 10 題・限時・每輪重新洗牌','Partie II · 10 questions · chrono · ordre mélangé','Part II · 10 items · timed · reshuffled each round'],
+tbTrad:['翻譯練習','Traduction','Translation'],tbTradD:['選意思或自己寫・看範例翻譯（英／中）・逐字拆解・句塊排序','Choisis ou écris le sens · traduction modèle EN / 中文 · mot à mot · remettre les morceaux dans l\'ordre','Choose or write the meaning · model translation EN / 中文 · word-by-word · chunk ordering'],
+tbMock:['重考一次（50 分）','Refaire le test (/50)','Retake the test (/50)'],tbMockD:['和考卷同格式：聽寫 20・同義詞 20・翻譯 10','Même format : dictée 20 · synonymes 20 · traduction 10','Same format: dictation 20 · synonyms 20 · translation 10'],
+tbVariant:['變化版（新句子）','Variante (autres phrases)','Variant (new sentences)'],
+tbReplay:['重聽','Réécouter','Replay'],tbFull:['整句聽寫','Dictée de phrase entière','Full-sentence dictation'],tbHints:['提示：顯示字首','Indices : premières lettres','Hints: first letters'],
+tbSent:['句','Phrase','Sentence'],tbAccentMiss:['重音漏了','accent manquant','accent missing'],tbYourMistake:['你考卷上寫的','Sur ta copie','On your paper'],tbTip:['發音 → 拼寫','Son → orthographe','Sound → spelling'],
+tbChoose:['選出正確意思','Choisis le bon sens','Choose the right meaning'],tbWrite:['自己翻譯','Traduis toi-même','Translate it yourself'],tbChunk:['把句塊排回正確順序','Remets les morceaux dans l\'ordre','Put the chunks back in order'],
+tbBest50:['模擬考最高分','Meilleur score /50','Best mock /50'],tbProgress:['已拼對的單字','Mots réussis','Words spelled right'],tbDue:['要再複習','À revoir','To review again'],tbOutOf:['滿分','Sur','Out of'],tbScore50:['依考卷配分：I 20%、II 20%、III 10%（共 50 分）','Barème du test : I 20 %, II 20 %, III 10 % (total 50)','Test weighting: I 20%, II 20%, III 10% (total 50)'],
 q:['題','Q','Q'],wsTag:['📄 老師學習單題目','📄 Questions de la fiche du professeur','📄 Teacher\'s worksheet questions'],extra:['➕ 額外練習（不是學習單）','➕ Exercices en plus (hors fiche)','➕ Extra practice (not from the worksheet)'],vsText:['📖 和課文對照','📖 Comparaison avec le texte','📖 Checked against the story text'],pGramX:['額外文法題','Grammaire en plus','Extra grammar'],pGramXd:['ne…que、部分冠詞、被動、passé simple…','ne…que, partitifs, passif, passé simple…','ne…que, partitives, passive, passé simple…'],ws:['學習單','Fiche','Worksheet'],of:['／','/','/'],found:['找到','trouvés','found'],
 };
 const IDX={zh:0,fr:1,en:2};
@@ -150,12 +161,12 @@ html[data-lulang=fr] .lu .tz::before,html[data-lulang=fr] .lu-sheet .tz::before{
 .lu-blank.ok{border-color:#26890c;background:var(--okbg)}.lu-blank.bad{border-color:#e21b3c;background:var(--badbg)}.lu-bank{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lu-bank button{border:2px solid var(--wood);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}.lu-bank button:disabled{opacity:.3}
 .lu-big{font-size:2.2rem;width:84px;height:84px;border-radius:50%;border:none;background:var(--wood);color:#fff;cursor:pointer;box-shadow:var(--sh)}.lu-big.playing{animation:luPulse 1s infinite}
 .lu-tag{display:inline-block;background:var(--surface2);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}.lu-flag{background:#fff4d6;color:#7a5200;border-radius:10px;padding:8px 10px;font-size:.9rem;margin-top:8px}
-[data-theme=dark] .lu-flag{background:#3a2f12;color:#ffd98a}.lu audio{width:100%;margin-top:4px}.lu .done-screen{text-align:center}.lu-steps{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.lu-steps i{width:28px;height:6px;border-radius:4px;background:var(--line)}.lu-steps i.on{background:var(--wood)}
+[data-theme=dark] .lu-flag{background:#3a2f12;color:#ffd98a}.lu audio{width:100%;margin-top:4px}.lu .done-screen{text-align:center}.lu-subnav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:-4px 0 6px;scrollbar-width:none}.lu-subnav::-webkit-scrollbar{display:none}.lu-subnav a{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);font-weight:700;font-size:.86rem;text-decoration:none;color:var(--text)}.lu-subnav a.on{background:var(--wood);border-color:var(--wood);color:#fff}.lu-subnav a[href$="/blanc"]{border-color:#c45c26}.lu-steps{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.lu-steps i{width:28px;height:6px;border-radius:4px;background:var(--line)}.lu-steps i.on{background:var(--wood)}
 @media(max-width:560px){.lu-head h1{font-size:1.45rem}.lu-top{top:57px}.lu-lang button{padding:6px 8px;font-size:.78rem}.lu-stats .stat span{font-size:.72rem}}
 `;document.head.appendChild(c)}
 /* ---------- shared bits ---------- */
 const crumbs=t=>`<div class="crumbs"><a href="#/">Accueil</a> › <a href="#/luthier">🎻 Luthier</a>${t?' › '+t:''}</div>`;
-const top=t=>`<div class="lu-top">${crumbs(t)}${langBar()}</div>`;
+const top=t=>`<div class="lu-top">${crumbs(t)}${langBar()}</div><nav class="lu-subnav" aria-label="Luthier">${[['blanc','📝'],['read','📖'],['learn','🧠'],['practice','🎮'],['oral','🎤']].map(([k,e])=>`<a href="#/luthier/${k}" class="${(location.hash.split('/')[2]||'')===k?'on':''}">${e} ${U(k)}</a>`).join('')}</nav>`;
 const pLabel=p=>`<span class="lu-num">§${p.n}</span>`;
 const toTop=el=>{if(!el)return;const y=el.getBoundingClientRect().top+window.scrollY-120;if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})};
 const lineHTML=seg=>seg.map(s=>s.length>1?`<button type="button" class="lu-g" data-g="${s[1]}">${esc(s[0])}</button>`:esc(s[0])).join('');
@@ -243,12 +254,12 @@ ${p.seg.map((s,i)=>`<div class="lu-line"><div class="lu-fr" lang="fr">${lineHTML
 ${p.note.length?`<details class="lu-note"><summary>📝 ${U('note')}</summary>${p.note.map(n=>`<p>${esc(n)}</p>`).join('')}</details>`:''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-trp]');if(!b)return;const c=b.closest('.lu-para');c.classList.toggle('showtr');b.classList.toggle('on',c.classList.contains('showtr'));if(c.classList.contains('showtr'))markRead(+b.dataset.trp)});
 /* ---------- HOME ---------- */
-const MODES=[['read','📖','readD'],['learn','🧠','learnD'],['practice','🎮','practiceD'],['oral','🎤','oralD']];
+const MODES=[['blanc','📝','blancD'],['read','📖','readD'],['learn','🧠','learnD'],['practice','🎮','practiceD'],['oral','🎤','oralD']];
 function home(){const ob=st.get('oralBest',null);const recs=st.get('best',{});const sum=Object.values(recs).reduce((a,b)=>a+b,0);
  return `${top()}<div class="lu-head"><span class="eyebrow">Compréhension écrite & orale · 文本理解</span><h1>Le luthier de Venise 🎻</h1><p>${U('intro')}</p><span class="lu-pill">🗓️ ${U('testInfo')}</span></div>
 <div class="lu-stats"><div class="stat"><b>${ob==null?'—':ob+'%'}</b><span>${U('bestOral')}</span></div><div class="stat"><b>${READ.length}/${P.length}</b><span>${U('parasRead')}</span></div><div class="stat"><b>${sum}</b><span>${U('stars')}</span></div></div>
 <div class="section-title"><div><h2>${U('modes')}</h2></div></div>
-<div class="lu-grid">${MODES.map(([k,e,d])=>`<a class="card${k==='oral'?' lu-card-key':''}" href="#/luthier/${k}"><div class="emo" style="--c:#8b5a2b">${e}</div><h3>${U(k)}</h3><p>${U(d)}</p></a>`).join('')}</div>
+<div class="lu-grid">${MODES.map(([k,e,d])=>`<a class="card${k==='oral'?' lu-card-key':k==='blanc'?' lu-card-hot':''}" href="#/luthier/${k}"><div class="emo" style="--c:#8b5a2b">${e}</div><h3>${U(k)}</h3><p>${U(d)}</p></a>`).join('')}</div>
 <div class="section-title"><div><h2>📜 ${P.length} paragraphes</h2></div></div>
 <div class="lu-grid">${P.map(p=>`<a class="card" href="#/luthier/read/${p.n}"><b>${pLabel(p)} ${p.emo} ${esc(p.t.fr)}</b>${T(p.t.zh,p.t.en)}<p class="lu-small">${U('page')} ${p.pg}${READ.includes(p.n)?' · ✅':''}</p></a>`).join('')}</div>
 <p style="text-align:center;margin-top:16px"><label class="lu-small"><input type="checkbox" id="luSfx" ${sfxOn?'checked':''}> 🔔 SFX</label></p>`}
@@ -416,9 +427,420 @@ function bindOral(){loadG('p');loadG('o');const el=$('#luO');
   $('#luAg').onclick=()=>{OR=drawOral(st.get('oralN',4));stepper()}};
  $('#luNew').onclick=()=>{OR=drawOral(st.get('oralN',4));stepper()};
  if(OR&&OR.step>0&&OR.step<3+OR.qs.length)stepper();else startScreen()}
+/* ---------- RÉVISION DU TEST BLANC (2 déc. 2026) ---------- */
+const TB_DICT=[
+{n:1,pat:"Il y avait une {0} de Venise une boutique de {1}, dont une porte s'ouvrait sur un canal très {2}.",
+ fr:"Il y avait une ruelle de Venise une boutique de luthier, dont une porte s'ouvrait sur un canal très animé.",
+ note:{zh:"課文是 « Il y avait dans une ruelle… »（有 dans）。考卷上這句少了 dans，開頭也印成有點像 « Il y a avait »。聽寫以「ruelle / luthier / animé」為準。",en:"The story says « Il y avait dans une ruelle… » (with dans). The paper omits dans, and the printed opening looks a little like « Il y a avait ». The blanks to learn are ruelle / luthier / animé."},
+ b:[{a:"ruelle",miss:"pluie",zh:"小巷、巷弄",en:"narrow street, alley",tip:{zh:"ru- 像 rue（街道），再加上 -elle。不是 pluie（雨）。開頭是法語的 r，不是 p。",en:"ru- as in rue (street), plus -elle. Not pluie (rain). It starts with a French r, not p."}},
+    {a:"luthier",miss:null,zh:"製琴師（弦樂器工匠）",en:"luthier, maker of string instruments",tip:{zh:"lu-thi-er，th 發 t 的音。",en:"lu-thi-er: th is pronounced like t."}},
+    {a:"animé",miss:null,zh:"熱鬧的、繁忙的",en:"busy, lively",tip:{zh:"結尾是 é（過去分詞／形容詞），不要忘了重音。",en:"It ends with é (adjective / past participle) — don't drop the accent."}}]},
+{n:2,pat:"Des {0} d'hirondelles, de moineaux et de tourterelles venaient {1} sur elles. Il {2} alors du jardin une musique plus {3} que celle qui enchantait les {4} et les théâtres de Venise.",
+ fr:"Des kyrielles d'hirondelles, de moineaux et de tourterelles venaient se poser sur elles. Il s'élevait alors du jardin une musique plus ensorcelante que celle qui enchantait les bals et les théâtres de Venise.",
+ b:[{a:"kyrielles",miss:"quirelle",zh:"一長串、一大群",en:"a long string / flocks of",tip:{zh:"ky- 發音像 ki（kilo 的 ki），但寫成 ky，不是 qui。複數有 s：kyrielles。",en:"ky- sounds like ki (as in kilo) but is written ky, not qui. Plural takes s: kyrielles."}},
+    {a:"se poser",miss:"s'posse",zh:"停落、棲息",en:"to land, to perch",tip:{zh:"兩個字：se + poser。se 後面若是子音開頭的動詞，不加撇號（只有母音前才寫 s'，例如 s'élevait）。",en:"Two words: se + poser. No apostrophe before a verb starting with a consonant (s' is only used before a vowel, as in s'élevait)."}},
+    {a:"s'élevait",miss:"s'élève",zh:"升起、傳出來（未完成過去式）",en:"rose, could be heard (imperfect)",tip:{zh:"s'élever 的 imparfait：s'élevait（-ait）。s'élève 是現在式，考試要的是過去進行／描述的 -ait。",en:"Imperfect of s'élever: s'élevait (-ait). s'élève is the present tense; the test wants the descriptive past -ait."}},
+    {a:"ensorcelante",miss:"ensorcellante",zh:"迷人的、蠱惑的",en:"enchanting, spellbinding",tip:{zh:"動詞 ensorceler → 形容詞 ensorcelante，只有一個 l，不要寫成 ensorcellante。",en:"From ensorceler → ensorcelante, with a single l, not ensorcellante."}},
+    {a:"bals",miss:"parles",zh:"舞會（複數）",en:"balls, formal dances",tip:{zh:"一個 bal（舞會），複數 bals。不要和 parles（你說話）搞混；這裡沒有 r。",en:"un bal (a ball), plural bals. Don't mix it up with parles (you speak); there is no r here."}}]},
+{n:3,pat:"Au beau milieu du carnaval, entra chez lui un jeune artiste {0}, {1}, {2}, {3} de rubans et de dentelles.",
+ fr:"Au beau milieu du carnaval, entra chez lui un jeune artiste poudré, masqué, emperruqué, couvert de rubans et de dentelles.",
+ note:{zh:"考卷把 carnaval 印成 canaval。課文與正確拼法是 carnaval。",en:"The paper prints canaval. The story, and the correct spelling, is carnaval."},
+ b:[{a:"poudré",miss:"pudrey",zh:"（臉上）撲了粉的",en:"powdered (white face powder)",tip:{zh:"ou 像 vous 的 ou，結尾是 é：pou-dré。不是 pudrey。",en:"ou as in vous, and it ends with é: pou-dré. Not pudrey."}},
+    {a:"masqué",miss:"masque",zh:"戴著面具的",en:"masked",tip:{zh:"masque 是名詞「面具」；這裡是形容詞／過去分詞 masqué，結尾要有 é。",en:"masque is the noun (a mask). Here it is the adjective / past participle masqué, which needs the final é."}},
+    {a:"emperruqué",miss:"emperorque",zh:"戴著（撲粉）假髮的",en:"wearing a (powdered) wig",tip:{zh:"來自 perruque（假髮），有兩個 r，結尾 é：em-perru-qué。不是 emperorque。",en:"From perruque (wig), with two r's, ending in é: em-perru-qué. Not emperorque."}},
+    {a:"couvert",miss:null,zh:"覆蓋著、一身…的",en:"covered (in)",tip:{zh:"couvrir 的過去分詞：cou-vert。",en:"Past participle of couvrir: cou-vert."}}]},
+{n:4,pat:"On ne pouvait que le reconnaître, tant était grande sa {0}. De belles femmes l'{1}, ainsi que de {2} amis.",
+ fr:"On ne pouvait que le reconnaître, tant était grande sa renommée. De belles femmes l'accompagnaient, ainsi que de nombreux amis.",
+ b:[{a:"renommée",miss:"renomé",zh:"名聲、名氣",en:"fame, renown",tip:{zh:"兩個 n、兩個 m，陰性結尾 ée：re-nom-mée。不是 renomé。",en:"Two n's, two m's, and the feminine ending ée: re-nom-mée. Not renomé."}},
+    {a:"accompagnaient",alt:["accompagnait"],miss:"compagne",zh:"陪伴（她們／他們陪伴他）",en:"accompanied (him)",flag:"amonc_acc",tip:{zh:"accompagner 的imparfait。主詞是複數（de belles femmes… ainsi que de nombreux amis），所以正確是 accompagnaient。compagne 是另一個詞，指「女伴」。",en:"Imperfect of accompagner. The subject is plural (de belles femmes… ainsi que de nombreux amis), so the correct form is accompagnaient. compagne is a different word, meaning a female companion."}},
+    {a:"nombreux",miss:"rompu",zh:"許多的",en:"many, numerous",tip:{zh:"nom-breux（eux 像 « deux » 的結尾）。不是 rompu（斷掉的）。",en:"nom-breux (eux as at the end of deux). Not rompu (broken)."}}]},
+{n:5,pat:"L'instrument était {0}. Il ne produisait que des sons {1}, {2}, {3}, et {4}.",
+ fr:"L'instrument était rebelle. Il ne produisait que des sons gémissants, tourmentés, brutaux, et grinçants.",
+ b:[{a:"rebelle",miss:"h'belle",zh:"不服從的、不聽話的",en:"rebellious, unwilling",tip:{zh:"re-belle，開頭的 r 要發出來，不是 h'belle。兩個 l，結尾 e。",en:"re-belle: the opening r is pronounced, not h'belle. Two l's, and a final e."}},
+    {a:"gémissants",miss:"jenison",zh:"呻吟的、嗚咽的",en:"groaning, moaning",tip:{zh:"gé- 像 géant 的 gé（軟 g + é），不是 je。gé-mis-sants。",en:"gé- as in géant (soft g + é), not je. gé-mis-sants."}},
+    {a:"tourmentés",miss:"durmonte",zh:"痛苦的、折磨人的",en:"tormented, anguished",tip:{zh:"tour-men-tés，開頭是 tour（像 tourner），結尾 és。不是 durmonte。",en:"tour-men-tés, starting with tour (as in tourner), ending in és. Not durmonte."}},
+    {a:"brutaux",miss:"h'iudaus",zh:"粗暴的（複數）",en:"brutal (plural)",tip:{zh:"單數 brutal，複數 brutaux（-al → -aux，像 cheval / chevaux）。沒有 h。",en:"Singular brutal, plural brutaux (-al → -aux, like cheval / chevaux). No h."}},
+    {a:"grinçants",miss:"quandson",zh:"刺耳的、吱嘎作響的",en:"squeaking, grating",tip:{zh:"gn 像 montagne、agneau 的 ny 音；ç（cédille）讓 c 在 a 前面仍發 s：grin-çant。複數 s。不是 quandson。",en:"gn has the ny sound of montagne or agneau; the cedilla (ç) keeps c soft (s) before a: grin-çant. Plural s. Not quandson."}}]}
+];
+const TB_ACC_FLAG={zh:"⚠️ 老師的解答寫 « accompagnait »（單數），但主詞是複數（de belles femmes… ainsi que de nombreux amis），文法上應為 « accompagnaient »。課文也是 l'accompagnaient。兩種都算對，但請記住複數才是正確的。",en:"⚠️ The key writes « accompagnait » (singular), but the subject is plural (de belles femmes… ainsi que de nombreux amis), so it should be « accompagnaient ». The story also has l'accompagnaient. Both are marked right here, but the plural is the correct form."};
+const TB_SYN=[
+{w:"loua",d:"féliciter",sent:"Et tout ce monde dans l'atelier loua le travail du luthier.",zh:"稱讚、讚賞",en:"praised / to congratulate"},
+{w:"en délire",d:"en folie",sent:"La ville en délire.",zh:"狂歡、瘋狂的狀態",en:"in a frenzy, wild with excitement"},
+{w:"dura",d:"continuer",sent:"L'ouvrage dura bien des saisons.",zh:"持續、延續",en:"lasted / to go on"},
+{w:"le bout",d:"la fin",sent:"L'arbre atteint le bout de son âge.",zh:"盡頭、末端",en:"the end"},
+{w:"contempler",d:"regarder avec admiration",sent:"L'artisan aimait à contempler cet arbre.",zh:"凝視、欣賞地看",en:"to gaze at, to look at with admiration"},
+{w:"agiles",d:"souples",sent:"Sous les doigts les plus agiles mus par un cœur talentueux.",zh:"靈活的、敏捷的",en:"agile, supple, nimble"},
+{w:"affronta",d:"défier",sent:"L'homme affronta le violoncelle.",zh:"面對、挑戰",en:"faced / to defy, to confront"},
+{w:"se rendit à",d:"aller",sent:"Un jour, le vieil homme se rendit à l'endroit de sa maison.",zh:"前往、走到",en:"went to / to go (to)"},
+{w:"une essence",d:"une nature",sent:"Celui-ci était magique et d'une essence inusitée.",zh:"本質、本性",en:"a nature, an essence"},
+{w:"éveilla",d:"réveiller",sent:"Les théâtres de Venise éveilla le vieil artisan.",zh:"喚醒",en:"woke / to wake (someone)"}
+];
+const TB_TRAD=[
+{n:1,fr:"Quand revint la belle saison, l'arbre ne se couvrit plus de feuilles. Ses branches demeurèrent immobiles et les oiseaux oublièrent de s'y poser.",
+ zh:"當美好的季節（春天）再來時，這棵樹不再長出葉子。它的枝幹一動也不動，鳥兒也忘了停在上面。",
+ en:"When the fine season (spring) returned, the tree no longer covered itself with leaves. Its branches remained motionless and the birds forgot to perch on them.",
+ miss:{zh:"你當時理解成「季節結束／樹死了、壽命到了」。revint la belle saison 是春天回來，不是季節結束；樹是不再長葉、枝幹不動，不是直接說它死了（那是前一句的冬天）。",en:"On the day you read this as 'the end of the season / the tree has reached the end of its lifetime / the branches are dead'. revint la belle saison means spring came back, not that the season ended; the tree no longer grows leaves and the branches stay still — the death of the tree is in the previous winter sentence."},
+ kw:[["revint","revient","revenir"],["belle saison","printemps","spring"],["ne se couvrit plus","no longer","不再","feuilles","leaves","葉子"],["demeurèrent","demeurer","remained","immobiles","motionless","不動"],["oublièrent","oubli","forgot"],["s'y poser","poser","perch","land","停"]],
+ chunks:["Quand revint","la belle saison,","l'arbre ne se couvrit plus de feuilles.","Ses branches demeurèrent immobiles","et les oiseaux oublièrent de s'y poser."],
+ words:[{w:"revint",zh:"revenir 的 passé simple（il/elle），「回來了」",en:"passé simple of revenir (il/elle): came back"},
+  {w:"la belle saison",zh:"美好的季節，這裡指春天",en:"the fine season, here meaning spring"},
+  {w:"ne se couvrit plus",zh:"se couvrir 的 passé simple + ne…plus：不再覆蓋自己（不再長葉）",en:"passé simple of se couvrir with ne…plus: no longer covered itself (with leaves)"},
+  {w:"demeurèrent",zh:"demeurer 的 passé simple，「保持、仍然是」",en:"passé simple of demeurer: remained"},
+  {w:"s'y poser",zh:"s'y poser＝se poser y，y 指在樹上；停落在那裡",en:"s'y poser = se poser + y (there, on the tree): to perch / land there"}]},
+{n:2,fr:"Bien des copeaux de bois s'amoncelèrent sous l'établi du luthier, dont les cheveux et la barbe s'étaient mis à grisonner.",
+ zh:"許多木屑在製琴師的工作臺下堆積起來，而他的頭髮和鬍子都開始花白了。",
+ en:"A great many wood shavings piled up under the luthier's workbench, whose hair and beard had begun to turn grey.",
+ miss:{zh:"你當時寫到伐木／枯樹的皮堆在師傅桌下、也在他家裡，沒寫到頭髮和鬍子花白。copeaux 是刨花、木屑（做琴時落下的），établi 是工作臺；dont les cheveux et la barbe s'étaient mis à grisonner 是「他的頭髮和鬍子已經開始變灰白」——時間流逝的線索。",en:"On the day you wrote about woodcutters / bark from a dead tree under the master's table, and missed the greying hair and beard. copeaux are shavings from making instruments, établi is the workbench, and dont les cheveux et la barbe s'étaient mis à grisonner means his hair and beard had begun to turn grey — a clue that time has passed."},
+ kw:[["copeaux","shavings","木屑","刨花"],["s'amoncelèrent","amonceler","piled","堆積"],["établi","workbench","工作臺","工作台"],["cheveux","hair","頭髮","头发"],["barbe","beard","鬍子","胡子"],["grisonner","grey","gray","花白","變灰"]],
+ chunks:["Bien des copeaux de bois","s'amoncelèrent","sous l'établi du luthier,","dont les cheveux et la barbe","s'étaient mis à grisonner."],
+ words:[{w:"Bien des",zh:"許多（= beaucoup de）",en:"a great many (= beaucoup de)"},
+  {w:"copeaux",zh:"木屑、刨花（做琴時落下的薄片）",en:"wood shavings / chips (from working at the bench)"},
+  {w:"s'amoncelèrent",zh:"s'amonceler 的 passé simple，「堆起來」",en:"passé simple of s'amonceler: piled up"},
+  {w:"établi",zh:"（木工／製琴）工作臺",en:"(a cabinetmaker's or luthier's) workbench"},
+  {w:"dont",zh:"在這裡是「他的…」（關係代詞，修飾 luthier）",en:"here, 'whose' (relative pronoun, referring to the luthier)"},
+  {w:"s'étaient mis à",zh:"se mettre à 的 plus-que-parfait，「已經開始做某事」",en:"pluperfect of se mettre à: had begun to"},
+  {w:"grisonner",zh:"（頭髮、鬍子）變灰白",en:"to turn grey (of hair or a beard)"}]}
+];
+const TB_VDICT=[
+{n:1,pat:"Bien des {0} de bois {1} sous l'{2} du luthier, dont les cheveux et la barbe s'étaient mis à {3}.",
+ fr:"Bien des copeaux de bois s'amoncelèrent sous l'établi du luthier, dont les cheveux et la barbe s'étaient mis à grisonner.",
+ b:[{a:"copeaux"},{a:"s'amoncelèrent"},{a:"établi"},{a:"grisonner"}]},
+{n:2,pat:"Quand {0} la belle saison, l'arbre ne se couvrit plus de feuilles. Ses branches {1} immobiles et les oiseaux oublièrent de {2}.",
+ fr:"Quand revint la belle saison, l'arbre ne se couvrit plus de feuilles. Ses branches demeurèrent immobiles et les oiseaux oublièrent de s'y poser.",
+ b:[{a:"revint"},{a:"demeurèrent"},{a:"s'y poser"}]},
+{n:3,pat:"Le tronc fut {0}, {1} en {2} et fendu à la hache dans le sens de la {3}.",
+ fr:"Le tronc fut ébranché, débité en tronçons et fendu à la hache dans le sens de la fibre.",
+ b:[{a:"ébranché"},{a:"débité"},{a:"tronçons"},{a:"fibre"}]},
+{n:4,pat:"Sans doute avait-il atteint le {0} de son {1}.",
+ fr:"Sans doute avait-il atteint le bout de son âge.",
+ b:[{a:"bout"},{a:"âge"}]},
+{n:5,pat:"Un jour, le vieil homme {0} l'{1} de sa maison où il avait mis à sécher le bois de l'arbre.",
+ fr:"Un jour, le vieil homme se rendit à l'endroit de sa maison où il avait mis à sécher le bois de l'arbre.",
+ b:[{a:"se rendit à"},{a:"endroit"}]},
+{n:6,pat:"Celui-ci était magique et d'une {0} {1}.",
+ fr:"Celui-ci était magique et d'une essence inusitée.",
+ b:[{a:"essence"},{a:"inusitée"}]},
+{n:7,pat:"Une musique plus {0} que celle qui avait enchanté les {1} et les théâtres de Venise {2} le vieil artisan.",
+ fr:"Une musique plus ensorcelante que celle qui avait enchanté les bals et les théâtres de Venise éveilla le vieil artisan.",
+ b:[{a:"ensorcelante"},{a:"bals"},{a:"éveilla"}]}
+];
+const TB_VSYN=[
+{w:"attristé",d:"devenu triste",sent:"Attristé, le luthier fit venir quelques bûcherons.",zh:"傷心的",en:"saddened"},
+{w:"abattirent",d:"firent tomber",sent:"Qui abattirent l'arbre en prenant grand soin.",zh:"砍倒",en:"cut down, felled"},
+{w:"se procurer",d:"aller chercher",sent:"Que pour aller se procurer de l'essence de térébenthine.",zh:"去取得、去辦",en:"to get, to obtain"},
+{w:"nulle part",d:"en aucun lieu",sent:"qui nulle part n'avaient leurs pareils.",zh:"任何地方都不",en:"nowhere"},
+{w:"en souvenir de",d:"pour se rappeler",sent:"En souvenir de ce compagnon.",zh:"為了紀念",en:"in memory of"},
+{w:"s'empara",d:"prit avec force",sent:"Il s'empara du violoncelle et voulut jouer une mélodie.",zh:"一把抓起、奪過",en:"seized, grabbed"},
+{w:"se lassèrent",d:"en eurent assez",sent:"Le musicien persévéra, mais tous ses amis se lassèrent.",zh:"感到厭煩、厭倦",en:"grew tired, got bored"},
+{w:"essuya",d:"frotta pour enlever",sent:"Il essuya son maquillage et retira masque et dentelles.",zh:"擦掉",en:"wiped off"},
+{w:"aperçut",d:"vit",sent:"Il aperçut le musicien qui jouait sur son instrument.",zh:"看見、察覺",en:"caught sight of, saw"},
+{w:"irréelles",d:"comme dans un rêve",sent:"Elles se balançaient, irréelles, dans la brise.",zh:"不真實的、如夢的",en:"unreal, dreamlike"}
+];
+const TB_VTRAD=[
+{n:1,fr:"Un hiver pourtant, l'arbre mourut. Sans doute avait-il atteint le bout de son âge.",
+ zh:"然而有一年冬天，這棵樹死了。它大概是壽數已盡。",
+ en:"One winter, however, the tree died. It had no doubt reached the end of its life.",
+ kw:[["hiver","winter","冬天"],["mourut","mourir","died","死"],["atteint","atteindre"],["le bout","fin","end","盡頭"],["âge","life","歲"]],
+ chunks:["Un hiver pourtant,","l'arbre mourut.","Sans doute","avait-il atteint","le bout de son âge."],
+ words:[{w:"mourut",zh:"mourir 的 passé simple",en:"passé simple of mourir: died"},{w:"le bout de son âge",zh:"壽命的盡頭",en:"the end of its life / its allotted years"}]},
+{n:2,fr:"Au bout du manche du violoncelle s'étaient élevées quelques branches. Elles se balançaient, irréelles, dans la brise surgie du fond de la lagune.",
+ zh:"在大提琴琴頸的盡頭，已經長出了幾根枝條。它們不真實地，在從潟湖深處吹來的微風中搖曳。",
+ en:"At the end of the cello's neck, a few branches had grown up. They swayed, unreal, in the breeze that rose from the far end of the lagoon.",
+ kw:[["manche","neck","琴頸"],["s'étaient élevées","élevées","grown","長出"],["branches","枝"],["balançaient","swayed","搖"],["irréelles","unreal","不真實"],["brise","breeze","微風"],["lagune","lagoon","潟湖"]],
+ chunks:["Au bout du manche du violoncelle","s'étaient élevées quelques branches.","Elles se balançaient, irréelles,","dans la brise surgie","du fond de la lagune."],
+ words:[{w:"manche",zh:"琴頸（大提琴的頸部）",en:"the neck of the cello"},{w:"s'étaient élevées",zh:"s'élever 的 plus-que-parfait，陰性複數",en:"pluperfect of s'élever, feminine plural: had grown up"},{w:"irréelles",zh:"不真實的、如幻的",en:"unreal, dreamlike"}]}
+];
+
+(function(){const s=document.createElement('style');s.textContent=`
+.lu-card-hot{border-color:#c45c26;box-shadow:0 0 0 2px rgba(196,92,38,.18)}
+.lu-card-hot .emo{background:#c45c26}
+.lu-blank{display:inline-block;min-width:7.2rem;margin:0 2px 4px;padding:4px 8px;border:0;border-bottom:2px solid var(--wood);border-radius:6px 6px 0 0;background:rgba(139,90,43,.08);font:inherit;font-weight:700;color:var(--text);text-align:center}
+.lu-blank:focus{outline:2px solid var(--wood);background:#fff8ee}
+.lu-blank.ok{border-color:#2a7a3a;background:#eaf7ea;color:#1b5c28}
+.lu-blank.accent{border-color:#c08a00;background:#fff4d6;color:#7a5a00}
+.lu-blank.bad{border-color:#b33;background:#fdecea;color:#8b1e1e}
+.lu-hint{letter-spacing:.04em;color:var(--muted);font-size:.86rem}
+.lu-piege{display:grid;gap:8px}
+.lu-tip{background:rgba(139,90,43,.08);border-left:4px solid var(--wood);padding:8px 12px;border-radius:0 10px 10px 0;margin-top:8px}
+.lu-chunks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.lu-chunks button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font:inherit;cursor:pointer}
+.lu-chunks button.used{opacity:.35}
+.lu-build{min-height:52px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lu-build b{font-weight:700}
+.lu-words{display:grid;gap:6px;margin-top:8px}
+.lu-words div{padding:6px 0;border-bottom:1px solid var(--line)}
+.lu-words i{font-style:normal;font-weight:800;color:var(--wood)}
+.lu-prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.lu-prog i{display:block;height:100%;background:var(--wood);border-radius:99px}
+.lu-miss{font-size:.86rem;color:#8b1e1e}
+@media(max-width:560px){.lu-blank{min-width:5.6rem;padding:6px 6px}}
+`;document.head.appendChild(s)})();
+
+function tbGet(){return st.get('tb',{w:{},scores:[],best:null,vbest:null})}
+function tbPut(p){st.set('tb',p)}
+function tbMark(id,ok){const p=tbGet();const w=p.w[id]||{ok:0,miss:0};if(ok)w.ok++;else w.miss++;w.last=Date.now();p.w[id]=w;tbPut(p)}
+function tbW(id){const w=tbGet().w[id]||{ok:0,miss:0};return 1+w.miss*3+(w.ok===0&&w.miss>0?2:0)-Math.min(w.ok,3)}
+function tbSort(ids){return ids.slice().sort((a,b)=>tbW(b)-tbW(a)||Math.random()-.5)}
+function hintOf(ans){return String(ans).replace(/[A-Za-zÀ-ÿŒœ]/g,(ch,i,s)=>{const p=i?s[i-1]:'';return(!p||/[\s'’-]/.test(p))?ch:'_'})}
+function gradeSpell(input,answer,alts){const raw=String(input||'').replace(/[’`´]/g,"'").replace(/\s+/g,' ').trim();if(!raw)return'empty';const all=[answer,...(alts||[])].map(a=>String(a).replace(/[’`´]/g,"'"));
+ if(all.some(a=>raw===a))return'ok';
+ if(all.some(a=>nk(raw)===nk(a)))return'accent';
+ if(all.some(a=>nk(raw).replace(/['\s-]/g,'')===nk(a).replace(/['\s-]/g,'')))return'ok';
+ return'wrong'}
+function allBlanks(list){const out=[];list.forEach(s=>s.b.forEach((b,i)=>out.push({id:'d'+s.n+'.'+b.a,s,i,b})));return out}
+function tbTabs(cur){const TABS=[['','🏠','home'],['dictee','✍️','tbDictee'],['pieges','🎯','tbPieges'],['syn','🔗','tbSyn'],['trad','🌏','tbTrad'],['mock','📋','tbMock'],['variant','🔀','tbVariant']];
+ return `<div class="lu-tabs">${TABS.map(([k,e,l])=>`<a class="${cur===k?'on':''}" href="#/luthier/blanc${k?'/'+k:''}">${e} ${U(l)}</a>`).join('')}</div>`}
+function sayPair(t){return `<span class="lu-row" style="display:inline-flex;gap:6px;flex-wrap:wrap">${say(t,L('listen'))}${say(t)?`<button type="button" class="lu-say" data-lusay="${esc(t)}" data-slow="1">🐢 ${U('slow')}</button>`:''}<button type="button" class="lu-btn" data-replay="${esc(t)}">↻ ${U('tbReplay')}</button></span>`}
+
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-replay]');if(!r)return;e.preventDefault();play(r.dataset.replay,{btn:r})});
+
+function blanc(tab){tab=tab||'';
+ if(tab==='dictee')return `${top(U('blanc'))}${tbTabs('dictee')}<h1>✍️ ${U('tbDictee')}</h1><p class="lu-small">${U('tbDicteeD')}</p><div id="luP" class="k-wrap"></div>`;
+ if(tab==='pieges')return `${top(U('blanc'))}${tbTabs('pieges')}<h1>🎯 ${U('tbPieges')}</h1><p class="lu-small">${U('tbPiegesD')}</p><div id="luP" class="k-wrap"></div>`;
+ if(tab==='syn')return `${top(U('blanc'))}${tbTabs('syn')}<h1>🔗 ${U('tbSyn')}</h1><p class="lu-small">${U('tbSynD')}</p><div id="luP" class="k-wrap"></div>`;
+ if(tab==='trad')return `${top(U('blanc'))}${tbTabs('trad')}<h1>🌏 ${U('tbTrad')}</h1><p class="lu-small">${U('tbTradD')}</p><div id="luP" class="k-wrap"></div>`;
+ if(tab==='mock')return `${top(U('blanc'))}${tbTabs('mock')}<h1>📋 ${U('tbMock')}</h1><p class="lu-small">${U('tbMockD')}</p><div id="luP" class="k-wrap"></div>`;
+ if(tab==='variant')return `${top(U('blanc'))}${tbTabs('variant')}<h1>🔀 ${U('tbVariant')}</h1><p class="lu-small">${U('tbMockD')}</p><div id="luP" class="k-wrap"></div>`;
+ const p=tbGet();const ids=allBlanks(TB_DICT).map(x=>x.id);const due=ids.filter(id=>{const w=p.w[id]||{ok:0,miss:0};return w.miss>w.ok});
+ const nOk=ids.filter(id=>(p.w[id]||{}).ok>0).length;
+ return `${top(U('blanc'))}${tbTabs('')}
+<div class="lu-head" style="padding:14px 18px"><h1 style="font-size:1.4rem">📝 ${U('blanc')}</h1><p class="lu-small" style="color:#fff">${U('blancD')}</p></div>
+<div class="lu-stats"><div class="stat"><b>${p.best==null?'—':p.best+'/50'}</b><span>${U('tbBest50')}</span></div><div class="stat"><b>${nOk}/${ids.length}</b><span>${U('tbProgress')}</span></div><div class="stat"><b>${p.vbest==null?'—':p.vbest+'/50'}</b><span>${U('tbVariant')}</span></div></div>
+<div class="lu-prog" style="margin:0 0 16px"><i style="width:${Math.round(nOk/ids.length*100)}%"></i></div>
+${due.length?`<p class="lu-small">🔥 ${U('tbDue')} : ${due.slice(0,8).map(id=>'<b lang="fr">'+esc(id.split('.').slice(1).join('.'))+'</b>').join(' · ')}</p>`:''}
+<div class="lu-grid">
+<a class="card" href="#/luthier/blanc/dictee"><div class="emo" style="--c:#8b5a2b">✍️</div><h3>${U('tbDictee')}</h3><p>${U('tbDicteeD')}</p></a>
+<a class="card lu-card-hot" href="#/luthier/blanc/pieges"><div class="emo">🎯</div><h3>${U('tbPieges')}</h3><p>${U('tbPiegesD')}</p></a>
+<a class="card" href="#/luthier/blanc/syn"><div class="emo" style="--c:#8b5a2b">🔗</div><h3>${U('tbSyn')}</h3><p>${U('tbSynD')}</p></a>
+<a class="card" href="#/luthier/blanc/trad"><div class="emo" style="--c:#8b5a2b">🌏</div><h3>${U('tbTrad')}</h3><p>${U('tbTradD')}</p></a>
+<a class="card lu-card-key" href="#/luthier/blanc/mock"><div class="emo">📋</div><h3>${U('tbMock')}</h3><p>${U('tbMockD')}</p></a>
+<a class="card" href="#/luthier/blanc/variant"><div class="emo" style="--c:#8b5a2b">🔀</div><h3>${U('tbVariant')}</h3><p>${U('tbMockD')}</p></a>
+</div>`}
+function bindBlanc(tab){loadG('tb');const el=$('#luP');
+ if(!tab)return;
+ if(tab==='dictee')return bindDictee(el,TB_DICT,'tbD');
+ if(tab==='pieges')return bindPieges(el);
+ if(tab==='syn')return bindSyn(el,TB_SYN,'tbS');
+ if(tab==='trad')return bindTrad(el,TB_TRAD,'tbT');
+ if(tab==='mock')return bindMock(el,false);
+ if(tab==='variant')return bindMock(el,true)}
+
+function renderPat(s,vals,hint){let i=-1;return s.pat.split(/\{(\d+)\}/).map((part,idx)=>{if(idx%2===0)return esc(part);i++;const b=s.b[i];const v=vals?vals[i]:'';const h=hint?hintOf(b.a):'';
+ return `<input type="text" class="lu-blank" lang="fr" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" data-i="${i}" value="${esc(v)}" placeholder="${esc(h||'…')}" aria-label="${esc(b.a)}">`}).join('')}
+
+function bindDictee(el,list,key){let mode=st.get('tbDmode','blank'),hint=!!st.get('tbDhint',false),fullI=0;
+ const bar=()=>`<div class="lu-row" style="justify-content:center;flex-wrap:wrap">
+  <button class="lu-btn${mode==='blank'?' on':''}" data-dm="blank">✏️ ${U('tbDictee')}</button>
+  <button class="lu-btn${mode==='full'?' on':''}" data-dm="full">📄 ${U('tbFull')}</button>
+  ${mode==='blank'?`<label class="lu-small"><input type="checkbox" id="luHint" ${hint?'checked':''}> 💡 ${U('tbHints')}</label>`:''}
+ </div><div id="luP2"></div>`;
+ const go=()=>{el.innerHTML=bar();el.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{mode=b.dataset.dm;st.set('tbDmode',mode);go()});
+  const h=$('#luHint');if(h)h.onchange=e=>{hint=e.target.checked;st.set('tbDhint',hint);if(mode==='blank')blanks()};
+  if(mode==='full')full();else blanks()};
+ const blanks=()=>{
+  const order=tbSort(list.map((s,i)=>String(i))).map(i=>list[+i]);
+  let i=0,score=0,res=[];
+  const q=()=>{if(i>=order.length)return end();const s=order[i];const vals=s.b.map(()=>'');
+   $('#luP2').innerHTML=`<div class="k-top"><span>${U('tbSent')} ${s.n} · ${i+1}/${order.length}</span><span>⭐ ${score}</span></div>
+   <div class="k-q"><p>${sayPair(s.fr)}</p><p class="lu-fr" lang="fr" style="font-size:1.15rem;line-height:2.1">${renderPat(s,vals,hint)}</p></div>
+   ${accBar()}<div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button><button class="lu-btn" id="luDk">${U('dunno')}</button></div><div id="luF"></div>`;
+   toTop($('#luP2'));play(s.fr);const box=$('#luP2');
+   box.querySelectorAll('.lu-blank').forEach((inp,idx)=>{if(idx===0)setTimeout(()=>inp.focus(),200)});
+   const chk=give=>{const ins=[...box.querySelectorAll('.lu-blank')];let pts=0,html='';
+    s.b.forEach((b,j)=>{const g=give?'wrong':gradeSpell(ins[j].value,b.a,b.alt);ins[j].className='lu-blank '+(g==='ok'?'ok':g==='accent'?'accent':g==='empty'||g==='wrong'?'bad':'');
+     const ok=g==='ok'||g==='accent';tbMark('d'+s.n+'.'+b.a,g==='ok');if(g==='ok')pts++;else if(g==='accent')pts+=.5;
+     html+=`<div class="lu-fb"><p lang="fr"><b>${esc(b.a)}</b> ${say(b.a)} · ${g==='ok'?'✅':g==='accent'?'🟡 '+U('tbAccentMiss'):'❌'} ${ins[j].value?`<span class="lu-small">(${esc(ins[j].value)})</span>`:''}</p>${T(b.zh,b.en)}${b.miss&&g!=='ok'?`<p class="lu-miss">📝 ${U('tbYourMistake')} : <i>${esc(b.miss)}</i></p>`:''}${b.flag?`<div class="lu-flag">${U('keyNote')}: ${T(TB_ACC_FLAG.zh,TB_ACC_FLAG.en)}</div>`:''}${b.tip?`<div class="lu-tip">💡 ${U('tbTip')}<br>${T(b.tip.zh,b.tip.en)}</div>`:''}</div>`});
+    if(s.note)html+=`<div class="lu-flag">${U('keyNote')}: ${T(s.note.zh,s.note.en)}</div>`;
+    score+=pts;res.push(pts);sfx(pts>=s.b.length-.01);
+    $('#luC').disabled=$('#luDk').disabled=true;
+    $('#luF').innerHTML=`<div class="k-pop ${pts>=s.b.length?'ok':pts>0?'mid':'bad'}">${pts}/${s.b.length}</div>${html}
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<order.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+    $('#luN').onclick=()=>{i++;q()}};
+   $('#luC').onclick=()=>chk(false);$('#luDk').onclick=()=>chk(true)};
+  const end=()=>{const tot=order.reduce((a,s)=>a+s.b.length,0);const got=res.reduce((a,b)=>a+b,0);saveBest(key,Math.round(got*100));
+   $('#luP2').innerHTML=`<div class="card done-screen"><div class="big">🏁</div><h2>${got}/${tot}</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>`;
+   $('#luAg').onclick=()=>blanks()};
+  q()};
+ const full=()=>{const order=tbSort(list.map((s,i)=>String(i))).map(i=>list[+i]);let i=0,score=0;
+  const q=()=>{if(i>=order.length)return end();const s=order[i];
+   $('#luP2').innerHTML=`<div class="k-top"><span>${U('tbSent')} ${s.n} · ${i+1}/${order.length}</span><span>⭐ ${score}</span></div>
+   <div class="k-q"><p>${sayPair(s.fr)}</p><p class="lu-small">${U('tbFull')}</p></div>
+   <textarea id="luTa" lang="fr" data-ph="yourAns" placeholder="${esc(L('yourAns'))}" autocapitalize="off" spellcheck="false"></textarea>${accBar()}
+   <div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button><button class="lu-btn" id="luDk">${U('dunno')}</button></div><div id="luF"></div>`;
+   toTop($('#luP2'));play(s.fr);
+   const chk=give=>{const v=give?'':$('#luTa').value;let pts=0,html='';
+    s.b.forEach(b=>{const g=give?'wrong':gradeSpell(findBlank(v,b),b.a,b.alt);const ok=g==='ok';if(g==='ok')pts++;else if(g==='accent')pts+=.5;tbMark('d'+s.n+'.'+b.a,g==='ok');
+     html+=`<p lang="fr">${g==='ok'?'✅':g==='accent'?'🟡':'❌'} <b>${esc(b.a)}</b> ${say(b.a)}${b.miss&&g!=='ok'?` · ${U('tbYourMistake')} : <i>${esc(b.miss)}</i>`:''}${g==='accent'?' · '+U('tbAccentMiss'):''}</p>`});
+    score+=pts;sfx(pts>=s.b.length-.01);$('#luC').disabled=$('#luDk').disabled=true;
+    $('#luF').innerHTML=`<div class="k-pop ${pts>=s.b.length?'ok':pts>0?'mid':'bad'}">${pts}/${s.b.length}</div><div class="lu-fb">${html}<p lang="fr">💬 ${esc(s.fr)} ${say(s.fr)}</p></div>
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<order.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+    $('#luN').onclick=()=>{i++;q()}};
+   $('#luC').onclick=()=>chk(false);$('#luDk').onclick=()=>chk(true)};
+  const end=()=>{const tot=order.reduce((a,s)=>a+s.b.length,0);$('#luP2').innerHTML=`<div class="card done-screen"><div class="big">🏁</div><h2>${score}/${tot}</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>`;$('#luAg').onclick=()=>full()};
+  q()};
+ go()}
+function findBlank(text,b){const n=nk(text),a=nk(b.a),alts=(b.alt||[]).map(nk);
+ // if the answer (or accentless) appears as a substring, return that slice approximately
+ const cands=[b.a,...(b.alt||[])];
+ for(const c of cands){const re=new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[àâäéèêëîïôöùûüç]/gi,'.' ),'i');const m=text.match(re);if(m)return m[0]}
+ // fallback: look at tokens
+ const toks=text.replace(/[’`´]/g,"'").split(/[^\p{L}']+/u).filter(Boolean);
+ for(const t of toks){const g=gradeSpell(t,b.a,b.alt);if(g==='ok'||g==='accent')return t}
+ if(b.a.includes(' ')){const g=gradeSpell(text,b.a,b.alt);if(g!=='wrong'&&g!=='empty')return text}
+ return ''}
+
+function bindPieges(el){const words=[];TB_DICT.forEach(s=>s.b.forEach(b=>{if(b.miss!=null)words.push({...b,n:s.n})}));
+ const order=tbSort(words.map(w=>w.a)).map(a=>words.find(w=>w.a===a));
+ let i=0,score=0;
+ const q=()=>{if(i>=order.length)return end();const b=order[i];
+  el.innerHTML=`<div class="k-top"><span>${i+1}/${order.length}</span><span>⭐ ${score}</span></div>
+  <div class="k-q"><p class="lu-small">🎯 ${U('tbPieges')} · ${U('tbSent')} ${b.n}</p><p>${sayPair(b.a)}</p><p>${U('type')} :</p>
+  <input type="text" id="luIn" class="lu-blank" style="min-width:70%;font-size:1.2rem" lang="fr" autocomplete="off" spellcheck="false" autocapitalize="off">${accBar()}
+  <div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button><button class="lu-btn" id="luDk">${U('dunno')}</button></div><div id="luF"></div></div>`;
+  toTop(el);play(b.a);setTimeout(()=>$('#luIn')&&$('#luIn').focus(),200);$('#luIn').onkeydown=e=>{if(e.key==='Enter'){$('#luC').click()}};
+  const chk=give=>{const g=give?'wrong':gradeSpell($('#luIn').value,b.a,b.alt);const ok=g==='ok';if(g==='ok')score++;else if(g==='accent')score+=.5;tbMark('d'+b.n+'.'+b.a,g==='ok');sfx(ok);
+   $('#luC').disabled=$('#luDk').disabled=true;$('#luIn').className='lu-blank '+(g==='ok'?'ok':g==='accent'?'accent':'bad');
+   $('#luF').innerHTML=`<div class="k-pop ${g==='ok'?'ok':g==='accent'?'mid':'bad'}">${g==='ok'?'✅ '+U('ok'):g==='accent'?'🟡 '+U('tbAccentMiss'):'❌ '+U('bad')}</div>
+   <div class="lu-fb"><p lang="fr" style="font-size:1.3rem"><b>${esc(b.a)}</b> ${say(b.a)}</p>${T(b.zh,b.en)}
+   ${b.miss?`<p class="lu-miss">📝 ${U('tbYourMistake')} : <i>${esc(b.miss)}</i></p>`:''}
+   ${b.flag?`<div class="lu-flag">${U('keyNote')}: ${T(TB_ACC_FLAG.zh,TB_ACC_FLAG.en)}</div>`:''}
+   ${b.tip?`<div class="lu-tip">💡 ${U('tbTip')}<br>${T(b.tip.zh,b.tip.en)}</div>`:''}</div>
+   <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<order.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+   $('#luN').onclick=()=>{i++;q()}};
+  $('#luC').onclick=()=>chk(false);$('#luDk').onclick=()=>chk(true)};
+ const end=()=>{el.innerHTML=`<div class="card done-screen"><div class="big">🎯</div><h2>${score}/${order.length}</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button> <a class="lu-btn" href="#/luthier/blanc/dictee">${U('tbDictee')} →</a></div>`;$('#luAg').onclick=()=>bindPieges(el)};
+ q()}
+
+function bindSyn(el,items,key){const build=()=>shuffle(items).map(x=>{const wrong=shuffle(items.filter(y=>y.d!==x.d)).slice(0,3).map(y=>y.d);
+  const q=x.sent.replace(x.w,`<u><b>${esc(x.w)}</b></u>`);
+  return{q,sayQ:x.sent,sub:T(x.zh,x.en),opts:[x.d,...wrong],ok:x.d,sayA:x.d,expl:`<p lang="fr">✔️ <b>${esc(x.w)}</b> = <b>${esc(x.d)}</b> ${say(x.w)} ${say(x.d)}</p>${T(x.zh,x.en)}`}});
+ runMCQ(el,build(),key,U('tbSyn'),{emo:'🔗',timer:true,regen:build})}
+
+function tradBlock(x){return `<div class="lu-fb"><p lang="fr">💬 <b>${esc(x.fr)}</b> ${say(x.fr)}</p>
+  <p>🇬🇧 ${esc(x.en)}</p><p>🇹🇼 ${esc(x.zh)}</p>
+  ${x.miss?`<p class="lu-miss">📝 ${T(x.miss.zh,x.miss.en)}</p>`:''}
+  <div class="lu-words">${x.words.map(w=>`<div><i lang="fr">${esc(w.w)}</i> ${T(w.zh,w.en)}</div>`).join('')}</div></div>`}
+function bindTrad(el,items,key){let mode=st.get('tbTmode','choose');
+ const bar=()=>`<div class="lu-row" style="justify-content:center;flex-wrap:wrap">
+  <button class="lu-btn${mode==='choose'?' on':''}" data-tm="choose">🅰️ ${U('tbChoose')}</button>
+  <button class="lu-btn${mode==='write'?' on':''}" data-tm="write">⌨️ ${U('tbWrite')}</button>
+  <button class="lu-btn${mode==='chunk'?' on':''}" data-tm="chunk">🧩 ${U('tbChunk')}</button>
+ </div><div id="luP2"></div>`;
+ const go=()=>{el.innerHTML=bar();el.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{mode=b.dataset.tm;st.set('tbTmode',mode);go()});
+  if(mode==='choose')choose();else if(mode==='chunk')chunk();else write()};
+ const distractors={1:[{zh:"季節結束了，這棵樹壽命已盡，枝幹都枯死了。",en:"The season has ended, the tree has reached the end of its lifetime, and the branches are dead."},{zh:"冬天來了，樹葉全部落下，鳥兒飛走了。",en:"Winter came, all the leaves fell, and the birds flew away."},{zh:"製琴師砍倒了大樹，因為它已經死了。",en:"The luthier cut the tree down because it was already dead."}],
+  2:[{zh:"伐木工人把枯樹的皮和木頭堆在師傅家的桌子底下。",en:"The woodcutters piled the bark and wood of the dead tree under the master's table at home."},{zh:"雨水從威尼斯的橋下流過，製琴師不再出門。",en:"Rain flowed under the bridges of Venice, and the luthier no longer went out."},{zh:"大樹的枝幹堆在花園裡，鳥忘記停在上面。",en:"The tree's branches were piled in the garden, and the birds forgot to land on them."}]};
+ const choose=()=>{const its=items.map(x=>{const opts=shuffle([{ok:1,zh:x.zh,en:x.en},...distractors[x.n].map(d=>({ok:0,...d}))]);
+  return{x,opts}});let i=0,score=0;
+  const q=()=>{if(i>=its.length)return end();const it=its[i],x=it.x;
+   $('#luP2').innerHTML=`<div class="k-top"><span>${i+1}/${its.length}</span><span>⭐ ${score}</span></div>
+   <div class="k-q"><p>${sayPair(x.fr)}</p><h2 lang="fr" style="font-size:1.15rem">${esc(x.fr)}</h2><p class="lu-small">${U('tbChoose')}</p></div>
+   <div class="k-grid one">${it.opts.map((o,j)=>`<button class="k-t c${j%4}" data-ok="${o.ok}">${T(o.zh,o.en)}</button>`).join('')}</div><div id="luF"></div>`;
+   toTop($('#luP2'));play(x.fr);
+   $('#luP2').querySelectorAll('.k-t').forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==='1';if(ok)score+=5;tbMark('t'+x.n,ok);sfx(ok);
+    $('#luP2').querySelectorAll('.k-t').forEach(c=>{c.disabled=true;c.classList.add(c.dataset.ok==='1'?'right':'dim')});
+    $('#luF').innerHTML=`<div class="k-pop ${ok?'ok':'bad'}">${ok?'✅ +5':'❌'}</div>${tradBlock(x)}
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<its.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+    $('#luN').onclick=()=>{i++;q()}})};
+  const end=()=>{saveBest(key,score);$('#luP2').innerHTML=`<div class="card done-screen"><div class="big">🏁</div><h2>${score}/10</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>`;$('#luAg').onclick=()=>choose()};
+  q()};
+ const write=()=>{let i=0,score=0;
+  const q=()=>{if(i>=items.length)return end();const x=items[i];
+   $('#luP2').innerHTML=`<div class="k-top"><span>${i+1}/${items.length}</span><span>⭐ ${score}</span></div>
+   <div class="k-q"><p>${sayPair(x.fr)}</p><h2 lang="fr" style="font-size:1.15rem">${esc(x.fr)}</h2></div>
+   <textarea id="luTa" data-ph="yourAns" placeholder="${esc(L('yourAns'))}"></textarea>
+   <div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button><button class="lu-btn" id="luDk">${U('dunno')}</button></div><div id="luF"></div>`;
+   toTop($('#luP2'));play(x.fr);
+   const chk=give=>{const v=give?'':$('#luTa').value;const g=kwGrade(v,x.kw);const pts=Math.round(g.ratio*10)/2;score+=pts;tbMark('t'+x.n,g.ratio>=.6);sfx(g.ratio>=.6);
+    $('#luC').disabled=$('#luDk').disabled=true;
+    $('#luF').innerHTML=`<div class="k-pop ${g.ratio>=.75?'ok':g.ratio>=.4?'mid':'bad'}">${U('score')} : ${pts}/5</div>
+    <div class="lu-fb">${kwChips(x.kw,g.hits)}</div>${tradBlock(x)}
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<items.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+    $('#luN').onclick=()=>{i++;q()}};
+   $('#luC').onclick=()=>chk(false);$('#luDk').onclick=()=>chk(true)};
+  const end=()=>{saveBest(key+'w',score);$('#luP2').innerHTML=`<div class="card done-screen"><div class="big">🏁</div><h2>${score}/10</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>`;$('#luAg').onclick=()=>write()};
+  q()};
+ const chunk=()=>{let i=0,score=0;
+  const q=()=>{if(i>=items.length)return end();const x=items[i];const sh=shuffle(x.chunks.map((c,j)=>({c,j})));let built=[];
+   const draw=()=>{$('#luBuild').innerHTML=built.map((t,k)=>`<button type="button" data-rm="${k}"><b>${esc(t.c)}</b></button>`).join('')||'<span class="lu-small">…</span>';
+    $('#luP2').querySelectorAll('[data-ck]').forEach(b=>b.classList.toggle('used',built.some(t=>t.k===+b.dataset.ck)))};
+   $('#luP2').innerHTML=`<div class="k-top"><span>${i+1}/${items.length}</span><span>⭐ ${score}</span></div>
+   <div class="k-q"><p>${sayPair(x.fr)}</p><p class="lu-small">${U('tbChunk')}</p><div class="lu-build" id="luBuild"></div></div>
+   <div class="lu-chunks">${sh.map(t=>`<button type="button" data-ck="${t.j}">${esc(t.c)}</button>`).join('')}</div>
+   <div class="lu-row"><button class="lu-btn" id="luUndo">↩</button><button class="btn btn-primary" id="luC">${U('check')}</button></div><div id="luF"></div>`;
+   toTop($('#luP2'));play(x.fr);draw();
+   $('#luP2').onclick=e=>{const ck=e.target.closest('[data-ck]');const rm=e.target.closest('[data-rm]');
+    if(ck&&!ck.classList.contains('used')){built.push({c:x.chunks[+ck.dataset.ck],k:+ck.dataset.ck});draw()}
+    if(rm){built.splice(+rm.dataset.rm,1);draw()}};
+   $('#luUndo').onclick=()=>{built.pop();draw()};
+   $('#luC').onclick=()=>{const ok=built.map(t=>t.k).join()===x.chunks.map((_,j)=>j).join();if(ok)score+=5;tbMark('tc'+x.n,ok);sfx(ok);
+    $('#luC').disabled=true;
+    $('#luF').innerHTML=`<div class="k-pop ${ok?'ok':'bad'}">${ok?'✅ +5':'❌'}</div>${tradBlock(x)}
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${i+1<items.length?U('next')+' ▶':U('results')+' 🏁'}</button></div>`;
+    $('#luN').onclick=()=>{i++;q()}}};
+  const end=()=>{saveBest(key+'c',score);$('#luP2').innerHTML=`<div class="card done-screen"><div class="big">🏁</div><h2>${score}/10</h2><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>`;$('#luAg').onclick=()=>chunk()};
+  q()};
+ go()}
+
+function bindMock(el,variant){const dict=variant?TB_VDICT:TB_DICT;const syn=variant?TB_VSYN:TB_SYN;const trad=variant?TB_VTRAD:TB_TRAD;
+ const totB=dict.reduce((a,s)=>a+s.b.length,0);
+ // scale blanks to 20: if not 20, proportional
+ const p=tbGet();
+ el.innerHTML=`<div class="card done-screen"><div class="big">📋</div><h2>${U(variant?'tbVariant':'tbMock')}</h2>
+  <p>${U('tbOutOf')} 50 · I ${Math.min(20,totB)} · II 20 · III 10</p>
+  <p class="lu-small">🏆 ${U('tbBest50')} : <b>${(variant?p.vbest:p.best)??'—'}</b></p>
+  <button class="btn btn-primary" id="luGo">▶ ${U('play')}</button></div>`;
+ $('#luGo').onclick=()=>run();
+ const run=()=>{let phase=1,si=0,score=0,detail=[];
+  const next=()=>{if(phase===1){if(si<dict.length)return qDict();phase=2;si=0;return qSyn()}
+   if(phase===2){if(si<syn.length)return qSyn();phase=3;si=0;return qTrad()}
+   if(phase===3){if(si<trad.length)return qTrad();return end()}};
+  const qDict=()=>{const s=dict[si];
+   el.innerHTML=`<div class="k-top"><span>I. ${U('tbDictee')} ${s.n}/${dict.length}</span><span>${U('score')} ${score.toFixed(1)}/50</span></div>
+   <div class="k-q"><p>${sayPair(s.fr)}</p><p class="lu-fr" lang="fr" style="font-size:1.12rem;line-height:2.1">${renderPat(s,[],false)}</p></div>
+   ${accBar()}<div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button></div><div id="luF"></div>`;
+   toTop(el);play(s.fr);
+   $('#luC').onclick=()=>{const ins=[...el.querySelectorAll('.lu-blank')];let pts=0,html='';
+    s.b.forEach((b,j)=>{const g=gradeSpell(ins[j].value,b.a,b.alt);ins[j].className='lu-blank '+(g==='ok'?'ok':g==='accent'?'accent':'bad');
+     const got=g==='ok'?1:g==='accent'?0.5:0;pts+=got;if(!variant)tbMark('d'+s.n+'.'+b.a,g==='ok');
+     html+=`<p lang="fr">${got===1?'✅':got===.5?'🟡':'❌'} <b>${esc(b.a)}</b> ${g==='accent'?U('tbAccentMiss'):''} ${ins[j].value?`(${esc(ins[j].value)})`:''}${b.flag?' ⚠️':''}</p>`});
+    const scaled=totB===20?pts:pts*(20/totB);score+=scaled;detail.push({ph:'I.'+s.n,pts:scaled,html});sfx(pts>=s.b.length-.01);
+    $('#luC').disabled=true;$('#luF').innerHTML=`<div class="k-pop ${pts>=s.b.length?'ok':pts>0?'mid':'bad'}">+${scaled.toFixed(1)}</div><div class="lu-fb">${html}${s.b.some(b=>b.flag)?`<div class="lu-flag">${T(TB_ACC_FLAG.zh,TB_ACC_FLAG.en)}</div>`:''}</div>
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${U('next')} ▶</button></div>`;
+    $('#luN').onclick=()=>{si++;next()}}};
+  const synQ=shuffle(syn.slice());let synI=0;
+  const qSyn=()=>{si=synI;const x=synQ[synI];const wrong=shuffle(syn.filter(y=>y.d!==x.d)).slice(0,3).map(y=>y.d);const opts=shuffle([x.d,...wrong]);
+   el.innerHTML=`<div class="k-top"><span>II. ${U('tbSyn')} ${synI+1}/${syn.length}</span><span>${U('score')} ${score.toFixed(1)}/50</span></div>
+   <div class="k-q"><p>${sayPair(x.sent)}</p><h2 lang="fr">${x.sent.replace(x.w,'<u><b>'+esc(x.w)+'</b></u>')}</h2></div>
+   <div class="k-grid${opts.some(t=>t.length>28)?' one':''}">${opts.map((t,j)=>`<button class="k-t c${j%4}" data-o="${esc(t)}">${esc(t)}</button>`).join('')}</div><div id="luF"></div>`;
+   toTop(el);play(x.sent);
+   el.querySelectorAll('.k-t').forEach(b=>b.onclick=()=>{const ok=b.dataset.o===x.d;const pts=ok?2:0;score+=pts;detail.push({ph:'II.'+(synI+1),pts,html:`<p lang="fr">${ok?'✅':'❌'} ${esc(x.w)} = <b>${esc(x.d)}</b></p>`});sfx(ok);
+    el.querySelectorAll('.k-t').forEach(c=>{c.disabled=true;c.classList.add(c.dataset.o===x.d?'right':'dim')});
+    $('#luF').innerHTML=`<div class="k-pop ${ok?'ok':'bad'}">${ok?'✅ +2':'❌ +0'}</div><div class="lu-fb"><p lang="fr">✔️ <b>${esc(x.d)}</b> ${say(x.d)}</p>${T(x.zh,x.en)}</div>
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${U('next')} ▶</button></div>`;
+    $('#luN').onclick=()=>{synI++;si=synI;next()}})};
+  const qTrad=()=>{const x=trad[si];
+   el.innerHTML=`<div class="k-top"><span>III. ${U('tbTrad')} ${si+1}/${trad.length}</span><span>${U('score')} ${score.toFixed(1)}/50</span></div>
+   <div class="k-q"><p>${sayPair(x.fr)}</p><h2 lang="fr" style="font-size:1.12rem">${esc(x.fr)}</h2></div>
+   <textarea id="luTa" data-ph="yourAns" placeholder="${esc(L('yourAns'))}"></textarea>
+   <div class="lu-row"><button class="btn btn-primary" id="luC">${U('check')}</button></div><div id="luF"></div>`;
+   toTop(el);play(x.fr);
+   $('#luC').onclick=()=>{const g=kwGrade($('#luTa').value,x.kw);const pts=Math.round(g.ratio*10)/2;score+=pts;if(!variant)tbMark('t'+x.n,g.ratio>=.6);
+    detail.push({ph:'III.'+x.n,pts,html:kwChips(x.kw,g.hits)});sfx(g.ratio>=.6);$('#luC').disabled=true;
+    $('#luF').innerHTML=`<div class="k-pop ${g.ratio>=.75?'ok':g.ratio>=.4?'mid':'bad'}">+${pts}/5</div>${tradBlock(x)}
+    <div class="lu-row" style="justify-content:center"><button class="btn btn-primary" id="luN">${U('next')} ▶</button></div>`;
+    $('#luN').onclick=()=>{si++;next()}}};
+  const end=()=>{const sc=Math.round(score*10)/10;const P=tbGet();const k=variant?'vbest':'best';const nb=P[k]==null||sc>P[k];if(nb){P[k]=sc}P.scores.push({d:Date.now(),s:sc,v:!!variant});tbPut(P);if(sc>=40&&H().confetti)H().confetti();xp(Math.round(sc/5));
+   el.innerHTML=`<div class="card done-screen"><div class="big">🎓</div><h2>${sc} / 50</h2>${nb?'<p>🏆 New record!</p>':''}
+   <p class="lu-small">${U('tbScore50')}</p><button class="btn btn-primary" id="luAg">↻ ${U('again')}</button></div>
+   <h3>📋 ${U('review')}</h3>${detail.map(d=>`<div class="lu-fb"><p><b>${esc(d.ph)}</b> · ${typeof d.pts==='number'?d.pts:''}</p>${d.html||''}</div>`).join('')}`;
+   $('#luAg').onclick=()=>bindMock(el,variant)};
+  next()};
+}
+
 /* ---------- ROUTER ---------- */
 window.LUTHIER={route(h){const m=h[1]||'',a=h[2];let html,after;
  if(m==='read'){html=reader(a);after=()=>bindReader(a)}else if(m==='learn'){html=learn(a);after=()=>bindLearn(a||'sum')}
- else if(m==='practice'){html=a?practice(a):practiceHub();after=a?()=>bindPractice(a):null}else if(m==='oral'){html=oral();after=bindOral}else{html=home();after=bindHome}
+ else if(m==='practice'){html=a?practice(a):practiceHub();after=a?()=>bindPractice(a):null}else if(m==='oral'){html=oral();after=bindOral}else if(m==='blanc'){html=blanc(a);after=()=>bindBlanc(a)}else{html=home();after=bindHome}
  return{html:`<div class="lu">${html}</div>`,after}},data:D,kwGrade,drawOral:n=>drawOral(n),play};
 })();
