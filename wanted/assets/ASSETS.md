@@ -168,3 +168,9 @@ wanted/assets/ko/cNN.mp4           # source image-to-video clip (if present on t
 - `finish(4200)` delays the NEXT button on a correct tag; a miss still uses 1200 ms.
 
 Things a later pass may still want: tighten splat tracking per frame, keep fallen bodies from overlapping neighbours (the lying sprite is wider than a standing slot), and swap the placeholder TTS for real Iris / Orion recordings.
+
+Raw `.webp`, `.png`, and `.mp4` files are kept on the box (this push path only accepts text). Use:
+
+- `/workspace/nstc-weekly/suspect-tag/game/assets/ko/` — webp sheets, last-frame PNGs, source MP4s, manifest, styles
+- `/workspace/nstc-weekly/suspect-tag/ko/` — first/last stills, source videos, keying intermediates
+- `wanted/packs/cNN_*.js` — the same `img/cNN_ko.webp` sheets, already packed for the live game

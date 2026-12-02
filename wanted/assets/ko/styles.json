@@ -1,0 +1,282 @@
+[
+  {
+    "id": "c01",
+    "name": "Max",
+    "style": "clutch_back",
+    "title": "Clutch chest and fall backward",
+    "last": "lying flat on his back, knees slightly bent, both hands still resting on his chest, head toward the left of frame, feet toward the right, eyes fully closed, peaceful play-dead face",
+    "motion": "He instantly clutches his chest with both hands, looks surprised with a comic grimace, then falls straight backward like a kid playing dead, landing flat on his back with knees slightly bent. He holds still, eyes closed.",
+    "bg": [
+      62,
+      198,
+      46
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c02",
+    "name": "Ben",
+    "style": "sit_slump",
+    "title": "Sit down and slump to the side",
+    "last": "sitting on the ground then slumped over onto his left side, glasses still on, knees bent, one cheek toward the ground, eyes fully closed as if napping",
+    "motion": "He staggers, knees buckle, he sits down heavily on the ground, then slumps over onto his side like a sleepy kid playing dead. He holds still, eyes closed.",
+    "bg": [
+      210,
+      25,
+      89
+    ],
+    "chroma": "pink"
+  },
+  {
+    "id": "c03",
+    "name": "Mia",
+    "style": "slow_faint",
+    "title": "Dramatic slow faint to the knees, then the ground",
+    "last": "lying gracefully on her right side on the ground, modest yellow dress covering her legs, one arm under her head, the other relaxed, eyes fully closed",
+    "motion": "She puts the back of her hand to her forehead in a dramatic faint, slowly sinks down onto her knees, then gently lies down on her side. Modest, dress stays covering her legs. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      40,
+      184,
+      36
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c04",
+    "name": "Zoe",
+    "style": "spin_flop",
+    "title": "Spin and flop onto her back",
+    "last": "lying on her back, arms out loosely, one knee bent, sunglasses still on, eyes closed behind the lenses, comic play-dead pose",
+    "motion": "She does one quick cartoon spin in place, then flops backward onto her back with her arms loose. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      59,
+      175,
+      51
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c05",
+    "name": "Leo",
+    "style": "stiff_gentleman",
+    "title": "Stiff gentleman backward fall",
+    "last": "lying rigidly on his back, arms straight at his sides, red tie still neat, legs together, eyes fully closed like a toy soldier playing dead",
+    "motion": "He clutches his chest over the red tie with one hand, stiffens like a formal gentleman, and falls straight backward in one piece, landing flat on his back with arms at his sides. He holds still, eyes closed.",
+    "bg": [
+      39,
+      200,
+      34
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c06",
+    "name": "Amy",
+    "style": "neat_sit_tip",
+    "title": "Sit neatly, then tip over",
+    "last": "lying on her left side, knees together, black skirt covering her legs modestly, glasses still on, hands tucked near her chest, eyes fully closed",
+    "motion": "She startles, sits down neatly with knees together, then slowly tips over onto her side like a closing book. Skirt stays modest. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      38,
+      187,
+      36
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c07",
+    "name": "Jake",
+    "style": "stagger_sideways",
+    "title": "Stagger and fall sideways",
+    "last": "lying on his right side, one arm stretched above his head, the other on his chest, knees slightly bent, eyes fully closed",
+    "motion": "He clutches his chest, staggers two steps to his right with one arm windmilling for balance, then falls sideways onto his side. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      55,
+      185,
+      47
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c08",
+    "name": "Lily",
+    "style": "ballet_twirl",
+    "title": "Ballet twirl and collapse",
+    "last": "lying on her side in a curved graceful pose, one arm extended past her head, long brown hair spread, legs together, eyes fully closed",
+    "motion": "She twirls once like a ballet dancer with arms out, then melts into a graceful collapse onto her side. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      59,
+      183,
+      53
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c09",
+    "name": "Sam",
+    "style": "fold_crumple",
+    "title": "Fold at the waist and crumple",
+    "last": "curled on his side in a loose heap, glasses still on, knees drawn up a little, one hand still near his chest, eyes fully closed",
+    "motion": "He clutches his chest, folds forward at the waist, then crumples down onto his knees and rolls onto his side in a loose heap. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      57,
+      185,
+      49
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c10",
+    "name": "Nina",
+    "style": "ragdoll_back",
+    "title": "Ragdoll flop backward",
+    "last": "lying on her back, arms flopped out to the sides, one knee up, the other leg straight, eyes fully closed, soft smile as if pretending",
+    "motion": "She hops an inch, then ragdoll-flops backward onto her back with both arms flopping out and one knee up. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      58,
+      188,
+      46
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c11",
+    "name": "Tom",
+    "style": "dizzy_circle",
+    "title": "Dizzy circle stagger, then back with a kick",
+    "last": "lying on his back, one knee still slightly up, arms loose on his chest and the ground, eyes fully closed, comic relaxed face",
+    "motion": "He clutches his chest, staggers in a small wobbly circle like he is dizzy, then falls onto his back with his legs kicking up once and settling down. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      57,
+      192,
+      47
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c12",
+    "name": "Ella",
+    "style": "opera_swoon",
+    "title": "Opera swoon onto her back",
+    "last": "lying on her back, one arm draped over her forehead, the other on her chest, modest green dress covering her legs, eyes fully closed, dramatic play-dead pose",
+    "motion": "She presses the back of one hand to her forehead and the other to her chest in an opera swoon, slowly leans backward, and sinks onto her back. Dress stays modest. She holds still, eyes closed.",
+    "bg": [
+      214,
+      28,
+      93
+    ],
+    "chroma": "pink"
+  },
+  {
+    "id": "c13",
+    "name": "Ryan",
+    "style": "sit_roll",
+    "title": "Two steps back, sit, roll onto back",
+    "last": "lying on his back, sunglasses still on, knees slightly bent, hands on his chest, eyes closed behind the lenses",
+    "motion": "He grabs his chest, takes two steps backward, sits down hard on his backside, then rolls onto his back and goes still, eyes closed, like a kid playing dead.",
+    "bg": [
+      46,
+      190,
+      40
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c14",
+    "name": "Kate",
+    "style": "tree_tip",
+    "title": "Sink to the knees, then tip like a tree",
+    "last": "lying on her left side, legs together, grey skirt covering her legs modestly, one arm under her head, eyes fully closed, neat and composed",
+    "motion": "She keeps her knees together, sinks straight down to kneel, then tips sideways like a falling tree and lands neatly on her side. Skirt stays modest. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      64,
+      184,
+      52
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c15",
+    "name": "Dan",
+    "style": "spin_prone",
+    "title": "Clutch, spin, and flop onto his stomach",
+    "last": "lying on his stomach, head turned to the side so his face is visible, eyes fully closed, one arm bent under his cheek, legs relaxed, green jacket visible",
+    "motion": "He clutches his chest, spins a half turn, then flops gently onto his stomach, turning his head to the side so his face shows. Soft landing, not violent. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      201,
+      29,
+      89
+    ],
+    "chroma": "pink"
+  },
+  {
+    "id": "c16",
+    "name": "Ivy",
+    "style": "starfish_drop",
+    "title": "Straight down starfish play-dead drop",
+    "last": "lying on her back in a small starfish pose, arms slightly out, legs slightly apart, glasses still on, eyes fully closed, cute play-dead face",
+    "motion": "She gives a tiny stagger, then drops straight down onto her back with arms and legs a little out, like a starfish, a cute kid-playing-dead drop. She holds still, eyes closed.",
+    "bg": [
+      63,
+      184,
+      57
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c17",
+    "name": "Mr. Wu",
+    "style": "slow_nap",
+    "title": "Slow easing down to a side nap",
+    "last": "lying on his right side as if napping, glasses still on, knees slightly bent, both hands near his chest, eyes fully closed, peaceful older-man sleeping face",
+    "motion": "He slowly puts one hand on his chest, eases down to sit like a careful older man, then lies on his side as if taking a nap. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      48,
+      190,
+      42
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c18",
+    "name": "Rosa",
+    "style": "dancer_sink",
+    "title": "Hands to chest, small twirl, sink to the side",
+    "last": "lying on her side in a graceful curved pose, modest red dress covering her legs, one arm relaxed along her body, eyes closed behind sunglasses",
+    "motion": "She clasps both hands at her chest, does a small dancer twirl, then sinks gracefully onto her side. Dress stays modest. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      47,
+      183,
+      39
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c19",
+    "name": "Ken",
+    "style": "comic_slip",
+    "title": "Comic slip, legs kick up, land on back",
+    "last": "lying flat on his back, legs straight, both hands on his chest, eyes fully closed, comic play-dead face",
+    "motion": "His eyes go wide, he clutches his chest, then does a comic slip and falls backward, legs kicking up in the air once and coming down as he lands flat on his back. He holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      55,
+      201,
+      45
+    ],
+    "chroma": "green"
+  },
+  {
+    "id": "c20",
+    "name": "Jess",
+    "style": "wobble_lean",
+    "title": "One-leg wobble, slow lean, sleep on her side",
+    "last": "lying on her right side, one arm under her head like a pillow, the other on her waist, white skirt covering her legs modestly, long black hair spread, eyes fully closed as if asleep",
+    "motion": "She wobbles on one leg, then slowly leans farther and farther to her side until she falls softly onto her side, tucking one arm under her head like a pillow. Skirt stays modest. She holds still, eyes closed, like a kid playing dead.",
+    "bg": [
+      57,
+      185,
+      49
+    ],
+    "chroma": "green"
+  }
+]
