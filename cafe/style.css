@@ -126,3 +126,11 @@ button{font-family:inherit;font-weight:700;border:0;cursor:pointer;color:inherit
 #mbox,.words{touch-action:pan-y}
 body.m-design #banner{top:calc(env(safe-area-inset-top) + 112px)}
 body.m-design #hint{bottom:calc(env(safe-area-inset-bottom) + 178px)}
+.mi .lb{line-height:1.05}
+.mi .zh{display:block;font-size:10.5px;color:#666;font-weight:700;margin-top:1px}
+.mi img{height:40px}
+.chip .cl{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+.chip .cl small{font-size:10.5px;color:#666}
+.mi.dr .gq{margin-top:3px}
+.mi.dr .gq button{width:30px;height:26px}
+.mi{text-align:center}

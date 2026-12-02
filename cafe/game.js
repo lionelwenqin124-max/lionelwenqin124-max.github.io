@@ -398,8 +398,8 @@ function openOrder(c){
   cur={c,item:c.item,sel:{},pl:null,replays:3}; const it=c.item;
   if(it.type==="mcq") return openMcq();
   const cards=DATA.menu.map(m=>m.dr?
-    `<div class="mi dr" data-i="${m.id}">${img(TH["f_"+m.id])}<div>${m.en}</div><div class="gq"><button data-i="${m.id}" data-s="S">S</button><button data-i="${m.id}" data-s="L" style="width:30px;height:28px">L</button></div><span class="n hide"></span></div>`:
-    `<button class="mi" data-i="${m.id}">${img(TH["f_"+m.id])}<div>${m.en}</div><span class="n hide"></span></button>`).join("");
+    `<div class="mi dr" data-i="${m.id}">${img(TH["f_"+m.id])}<div class="lb">${m.en}<small class="zh">${m.zh}</small></div><div class="gq"><button data-i="${m.id}" data-s="S">S</button><button data-i="${m.id}" data-s="L">L</button></div><span class="n hide"></span></div>`:
+    `<button class="mi" data-i="${m.id}">${img(TH["f_"+m.id])}<div class="lb">${m.en}<small class="zh">${m.zh}</small></div><span class="n hide"></span></button>`).join("");
   openModal(`<div class="mh"><div class="face" style="background-image:url(${faceURL(c)})"></div><div class="tt">Listen &amp; make the order<small>聽客人點餐，選出餐點</small></div>${replayBtn()}</div>
     <div class="tray" id="mTray"></div>
     <div class="grid" id="mGrid">${cards}</div>
@@ -413,9 +413,10 @@ function openOrder(c){
   $("#mServe").onclick=()=>submitBuild();
 }
 function lineName(i,s,q){ const m=MENU[i]; const sz=s==="S"?"small ":s==="L"?"large ":""; return (q>1?q+"× ":"")+sz+m.en; }
+function lineZh(i,s){ return (s==="S"?"小杯":s==="L"?"大杯":"")+MENU[i].zh; }
 function drawTray(){
   const t=$("#mTray"); const keys=Object.keys(cur.sel).filter(k=>cur.sel[k]>0);
-  t.innerHTML=keys.length?keys.map(k=>{ const [i,s]=k.split("|"); return `<button class="chip" data-k="${k}">${img(TH["f_"+i])}${esc(lineName(i,s,cur.sel[k]))}<b>✕</b></button>`; }).join(""):`<span class="empty">Your tray is empty · 點下方餐點放上托盤</span>`;
+  t.innerHTML=keys.length?keys.map(k=>{ const [i,s]=k.split("|"); return `<button class="chip" data-k="${k}">${img(TH["f_"+i])}<span class="cl">${esc(lineName(i,s,cur.sel[k]))}<small>${esc(lineZh(i,s))}</small></span><b>✕</b></button>`; }).join(""):`<span class="empty">Your tray is empty · 點下方餐點放上托盤</span>`;
   t.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; cur.sel[k]--; if(cur.sel[k]<=0) delete cur.sel[k]; sfx("tap"); drawTray(); });
   mbox.querySelectorAll(".mi").forEach(el=>{ const i=el.dataset.i; let n=0; for(const k in cur.sel) if(k.split("|")[0]===i) n+=cur.sel[k]; const b=el.querySelector(".n"); b.textContent=n; b.classList.toggle("hide",!n); });
   $("#mServe").disabled=!(keys.length&&cur.pl);
@@ -426,7 +427,7 @@ function submitBuild(){
   const ks=new Set([...Object.keys(want),...Object.keys(got)]); for(const k of ks) if((want[k]||0)!==(got[k]||0)) ok=false;
   finish(ok, ()=>chipsHTML(got)+placeHTML(cur.pl));
 }
-function chipsHTML(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>{ const [i,s]=k.split("|"); return `<span class="chip">${img(TH["f_"+i])}${esc(lineName(i,s,m[k]))}</span>`; }).join(" ")||"—"; }
+function chipsHTML(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>{ const [i,s]=k.split("|"); return `<span class="chip">${img(TH["f_"+i])}<span class="cl">${esc(lineName(i,s,m[k]))}<small>${esc(lineZh(i,s))}</small></span></span>`; }).join(" ")||"—"; }
 function placeHTML(pl){ return pl?` <span class="chip">${pl==="here"?"🍽️ For here 內用":"🛍️ To go 外帶"}</span>`:""; }
 function openMcq(){
   const c=cur.c, it=cur.item; const order=[0,1,2].sort(()=>rnd()-.5); cur.order=order;
@@ -456,14 +457,14 @@ function finish(ok, yourHTML){
 function openRestock(){
   if(modalOpen||!phone) return; unlockAudio(); phone.open=true; phone.el.remove(); sfx("pop");
   cur={item:phone.item,sel:{},replays:3,restock:1};
-  const cards=DATA.groc.map(g=>`<div class="mi" data-g="${g.id}">${img(TH["g_"+g.id])}<div>${g.en}</div><div class="gq"><button data-g="${g.id}" data-d="-1">−</button><b id="gq_${g.id}">0</b><button data-g="${g.id}" data-d="1">+</button></div></div>`).join("");
+  const cards=DATA.groc.map(g=>`<div class="mi" data-g="${g.id}">${img(TH["g_"+g.id])}<div class="lb">${g.en}<small class="zh">${g.zh}</small></div><div class="gq"><button data-g="${g.id}" data-d="-1">−</button><b id="gq_${g.id}">0</b><button data-g="${g.id}" data-d="1">+</button></div></div>`).join("");
   openModal(`<div class="mh"><div class="face" style="background:#7fd1ff;display:flex;align-items:center;justify-content:center;font-size:28px">📞</div><div class="tt">Manager's call: order groceries<small>店長來電：聽清楚要訂什麼、訂多少</small></div>${replayBtn()}</div>
     <div class="grid" id="gGrid">${cards}</div><button class="big serve" id="gGo" disabled>Order ✓ <small>送出訂單</small></button>`);
   bindReplay();
   $("#gGrid").onclick=e=>{ const b=e.target.closest("button[data-g]"); if(!b) return; const id=b.dataset.g; cur.sel[id]=clamp((cur.sel[id]||0)+(+b.dataset.d),0,5); $("#gq_"+id).textContent=cur.sel[id]; b.closest(".mi").classList.toggle("has",cur.sel[id]>0); sfx("tap"); $("#gGo").disabled=!Object.values(cur.sel).some(v=>v>0); };
   $("#gGo").onclick=()=>{ const want=cur.item.g; let ok=true; for(const g of DATA.groc){ if((want[g.id]||0)!==(cur.sel[g.id]||0)) ok=false; } finishRestock(ok); };
 }
-function grocList(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>`<span class="chip">${img(TH["g_"+k])}${m[k]}× ${esc(GROC[k].en)}</span>`).join(" ")||"—"; }
+function grocList(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>`<span class="chip">${img(TH["g_"+k])}<span class="cl">${m[k]}× ${esc(GROC[k].en)}<small>${esc(GROC[k].zh)}</small></span></span>`).join(" ")||"—"; }
 function finishRestock(ok){
   const it=cur.item, sel=cur.sel; stopVoice(); dayLog.items.push({id:it.id,ok}); phone=null;
   if(ok){ dayLog.restockOK++; S.money+=10; dayLog.earned+=10; updHUD(); closeModal(); toast("Restocked! +$10","進貨完成 ✓","#9BFF9B"); sfx("cash"); barista.mode="cheer"; barista.busy=1; return; }
