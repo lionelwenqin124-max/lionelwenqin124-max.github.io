@@ -260,89 +260,167 @@ function placeBarista(){ const c=counterOf(); barista.root.visible=!!c&&mode!=="
 let custs=[], queue=[];
 function slotCell(k){ return (k>=0&&k<QPATH.length)?QPATH[k]:null; }
 function maxQ(){ return QPATH.length; }
-function partySize(c){ return 1+((c.kids&&c.kids.length)||0); }
-function indoorCount(){ return queue.reduce((n,c)=>n+partySize(c),0); }
+function sameParty(a,b){ if(!a||!b||a===b) return true; return (a.leader||a)===(b.leader||b); }
+function indoorCount(){ return queue.length; }
 let waitOut=[];
-function waitingCount(){ return waitOut.reduce((n,c)=>n+partySize(c),0); }
-const MIN_SEP=0.9;
+function waitingCount(){ return waitOut.length; }
+const MIN_SEP=0.9, DOOR_R=0.85, SIDE_SP=1.05, MAX_WAIT=7, LANEZ=()=>WALKZ+1.2;
 function liveAgents(){ return custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating"); }
-function atSlot(c,cell){ if(!cell) return false; const p=c.ch.root.position; return Math.hypot(p.x-cell[0],p.z-cell[1])<0.2; }
-function occupantNear(x,z,self,min){
-  min=min==null?MIN_SEP:min;
+function atSlot(c,cell){ if(!cell) return false; const p=c.ch.root.position; return Math.hypot(p.x-cell[0],p.z-cell[1])<0.22; }
+function inDoor(c){ const p=c.ch.root.position; return Math.hypot(p.x-DOOR.x,p.z-DOOR.z)<DOOR_R; }
+function doorBusy(self){
   for(const o of liveAgents()){
-    if(o===self) continue;
-    const p=o.ch.root.position;
-    if(Math.hypot(p.x-x,p.z-z)<min) return o;
-  }
-  return null;
-}
-function nextBlocked(c){
-  if(!c.pts||!c.pts.length) return false;
-  const t=c.pts[0];
-  for(const o of liveAgents()){
-    if(o===c) continue;
-    const p=o.ch.root.position;
-    const d=Math.hypot(p.x-t.x,p.z-t.z);
-    if(d>=MIN_SEP) continue;
-    // Anyone already at / nearer this point, or anyone ahead in line, blocks the tile
-    if(o.slot!=null&&c.slot!=null&&o.slot<c.slot) return true;
-    const cd=Math.hypot(c.ch.root.position.x-t.x,c.ch.root.position.z-t.z);
-    if(d+0.04<=cd) return true;
+    if(self&&(o===self||sameParty(o,self))) continue;
+    if(inDoor(o)) return true;
   }
   return false;
 }
-function goToSlot(c){
-  const dest=slotCell(c.slot);
-  if(!dest) return;
-  const p=c.ch.root.position;
-  if(p.z>D-0.25){
-    const rest=bfs(OCC,[DOOR.x,DOOR.z],dest)||[dest];
-    c.pts=[{x:DOOR.x,z:WALKZ},{x:DOOR.x,z:DOOR.z}].concat(rest.map(([x,z])=>({x,z})));
-  } else {
-    const rest=bfs(OCC,curCell(c),dest)||[dest];
-    c.pts=rest.map(([x,z])=>({x,z}));
-  }
+function partyEntering(){
+  return queue.some(c=>{
+    if(c.st!=="enter") return false;
+    const p=c.ch.root.position;
+    return p.z>D-0.9 || inDoor(c);
+  });
 }
-function snapToSlot(c){ const dest=slotCell(c.slot); if(!dest) return; c.ch.root.position.x=dest[0]; c.ch.root.position.z=dest[1]; c.pts=[]; }
-function assignSlots(){
-  let k=0;
-  for(const c of queue){
-    for(const m of [c,...(c.kids||[])]){
-      const prev=m.slot; m.slot=k++;
-      if(m.st==="order"&&m.slot!==0){ m.st="queue"; removeEl(m,"bub"); removeEl(m,"pat"); }
-      if(m.st==="queue"||m.st==="order"||m.st==="enter"){ m.needPath=false; m.pts=[]; }
-    }
-  }
-}
-function outsideSpot(i){
-  const side=(i%2)?1:-1, n=Math.floor(i/2);
-  return {x:DOOR.x+side*(1.15+n*0.95), z:WALKZ};
+function canAdmit(){ return indoorCount()<maxQ() && !doorBusy(null) && !partyEntering(); }
+function sidewalkSpot(i,side){ const s=side<0?-1:1; return {x:DOOR.x+s*(1.25+i*SIDE_SP), z:WALKZ}; }
+function packSidewalk(){
+  const L=waitOut.filter(c=>(c.side||1)<0), R=waitOut.filter(c=>(c.side||1)>=0);
+  L.forEach((c,i)=>{ c.waitSpot=sidewalkSpot(i,-1); });
+  R.forEach((c,i)=>{ c.waitSpot=sidewalkSpot(i,1); });
 }
 function parkOutside(c){
   if(!waitOut.includes(c)) waitOut.push(c);
-  const base=waitingCount()-partySize(c);
-  [c,...(c.kids||[])].forEach((m,i)=>{
-    m.st="waitOut"; m.slot=-1; m.needPath=false; m.pts=[]; m.noRate=1;
-    const s=outsideSpot(base+i);
-    m.ch.root.position.set(s.x,0,s.z); m.ch.mode="idle";
-    m.ch.root.rotation.y=0;
-  });
+  c.st="waitOut"; c.slot=-1; c.needPath=false; c.noRate=c.noRate||0;
+  (c.kids||[]).forEach(k=>{ k.st="follow"; k.slot=-1; k.pts=[]; });
+  packSidewalk();
 }
 function sendPasserby(c){
   c.noRate=1; c.st="leaving"; c.ch.mode="walk";
-  const dest=c.side<0?-4:W+4;
-  c.pts=[{x:dest,z:WALKZ,gone:1}];
-  (c.kids||[]).forEach((k,i)=>{ k.noRate=1; k.st="leaving"; k.ch.mode="walk"; k.pts=[{x:dest+(c.side<0?-0.7*(i+1):0.7*(i+1)),z:WALKZ+(i%2?0.2:-0.1),gone:1}]; });
+  const lane=LANEZ(), dest=c.side<0?-5:W+5;
+  c.pts=[{x:c.ch.root.position.x,z:lane},{x:dest,z:lane,gone:1}];
+  (c.kids||[]).forEach(k=>{ k.noRate=1; k.st="follow"; k.pts=[]; });
+}
+function admitParty(c){
+  const wi=waitOut.indexOf(c); if(wi>=0) waitOut.splice(wi,1);
+  if(!queue.includes(c)) queue.push(c);
+  c.st="enter"; c.needPath=false; c.ch.mode="walk";
+  (c.kids||[]).forEach(k=>{ k.st="follow"; k.pts=[]; });
+  assignSlots(); goToSlot(c); packSidewalk(); sfx("door");
 }
 function tryAdmit(){
-  while(waitOut.length){
-    const c=waitOut[0];
-    if(indoorCount()+partySize(c)>maxQ()) break;
-    waitOut.shift();
-    c.st="enter"; c.needPath=true; c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk";
-    (c.kids||[]).forEach(k=>{ k.st="enter"; k.needPath=true; k.pts=[{x:DOOR.x,z:WALKZ}]; k.ch.mode="walk"; });
-    queue.push(c); assignSlots();
+  while(waitOut.length && canAdmit()){ admitParty(waitOut[0]); }
+}
+function assignSlots(){
+  queue.forEach((c,k)=>{
+    c.slot=k;
+    if(c.st==="order"&&k!==0){ c.st="queue"; removeEl(c,"bub"); removeEl(c,"pat"); }
+    if(c.st==="queue"||c.st==="order"||c.st==="enter"){ c.needPath=false; c.pts=[]; }
+    (c.kids||[]).forEach(kid=>{ kid.slot=-1; if(kid.st!=="toSeat"&&kid.st!=="eating"&&kid.st!=="leaving"&&kid.st!=="gone") kid.st="follow"; });
+  });
+}
+function goToSlot(c){
+  const dest=slotCell(c.slot); if(!dest) return;
+  const p=c.ch.root.position;
+  const pts=[];
+  const outside=p.z>D-0.3||p.x<-0.2||p.x>W-0.2;
+  if(outside){
+    pts.push({x:DOOR.x,z:WALKZ});
+    pts.push({x:DOOR.x,z:DOOR.z});
+    for(let i=QPATH.length-1;i>=c.slot;i--) pts.push({x:QPATH[i][0],z:QPATH[i][1]});
+  }else{
+    let best=c.slot, bd=1e9;
+    for(let i=QPATH.length-1;i>=c.slot;i--){
+      const d=Math.hypot(p.x-QPATH[i][0],p.z-QPATH[i][1]);
+      if(d<bd){ bd=d; best=i; }
+    }
+    for(let i=best;i>=c.slot;i--) pts.push({x:QPATH[i][0],z:QPATH[i][1]});
+    if(!pts.length) pts.push({x:dest[0],z:dest[1]});
   }
+  c.pts=pts;
+}
+function snapToSlot(c){ const dest=slotCell(c.slot); if(!dest) return; c.ch.root.position.x=dest[0]; c.ch.root.position.z=dest[1]; c.pts=[]; }
+function nextBlocked(c){
+  if(!c.pts||!c.pts.length) return false;
+  const t=c.pts[0], p=c.ch.root.position;
+  if((Math.hypot(t.x-DOOR.x,t.z-DOOR.z)<DOOR_R+0.15 || (Math.round(t.x)===DOOR.x&&Math.round(t.z)===DOOR.z)) && doorBusy(c)) return true;
+  if(!inDoor(c) && doorBusy(c) && t.z<=DOOR.z+0.2 && Math.abs(t.x-DOOR.x)<1.1 && p.z>DOOR.z-0.2) return true;
+  for(const o of liveAgents()){
+    if(o===c||sameParty(o,c)) continue;
+    const op=o.ch.root.position;
+    if(Math.hypot(op.x-t.x,op.z-t.z)<0.88){
+      if(o.slot!=null&&c.slot!=null&&o.slot>=0&&c.slot>=0&&o.slot>c.slot) continue; // someone behind us, don't wait for them
+      return true;
+    }
+  }
+  return false;
+}
+function sepMin(A,B){ return sameParty(A,B)?0.88:((A.kid&&B.kid)?0.82:MIN_SEP); }
+function cappedStep(c,tx,tz,sp){
+  const p=c.ch.root.position;
+  const dx=tx-p.x, dz=tz-p.z, dist=Math.hypot(dx,dz);
+  if(dist<1e-5) return 0;
+  const ux=dx/dist, uz=dz/dist;
+  let step=Math.min(sp,dist);
+  for(const o of liveAgents()){
+    if(o===c||sameParty(o,c)) continue;
+    const ox=o.ch.root.position.x, oz=o.ch.root.position.z;
+    const sep=sepMin(c,o);
+    const fx=p.x-ox, fz=p.z-oz;
+    const a=1, b=2*(fx*ux+fz*uz), cc=fx*fx+fz*fz-sep*sep;
+    const disc=b*b-4*a*cc;
+    if(disc>=0){
+      const t=(-b-Math.sqrt(disc))/2;
+      if(t>=-0.02 && t<step) step=Math.max(0,t-0.012);
+    }else if(Math.hypot(fx,fz)<sep){ step=0; }
+  }
+  // don't enter a busy door mid-step
+  if(!inDoor(c)&&doorBusy(c)){
+    const nx=p.x+ux*step, nz=p.z+uz*step;
+    if(Math.hypot(nx-DOOR.x,nz-DOOR.z)<DOOR_R) step=0;
+  }
+  if(step<=1e-4) return 0;
+  p.x+=ux*step; p.z+=uz*step;
+  return step;
+}
+function pickOpenSide(lp,sx,sz){
+  const tryS=s=>{
+    const x=lp.x+sx*s*0.9, z=lp.z+sz*s*0.9;
+    if(z>=D-0.15) return 1; // street: any
+    if(x<-0.15||x>W-0.15||z<-0.15) return 0;
+    const cx=clamp(Math.round(x),0,W-1), cz=clamp(Math.round(z),0,D-1);
+    if(OCC&&OCC[cz]&&OCC[cz][cx]) return 0;
+    return 1;
+  };
+  if(tryS(1)&&!tryS(-1)) return 1;
+  if(tryS(-1)&&!tryS(1)) return -1;
+  // prefer toward cafe center
+  return (lp.x<W/2)?1:-1;
+}
+function followPos(kid){
+  const L=kid.leader, i=Math.max(0,L.kids.indexOf(kid));
+  const lp=L.ch.root.position;
+  const ry=L.ch.root.rotation.y;
+  const fx=Math.sin(ry), fz=Math.cos(ry);
+  const sx=fz, sz=-fx;
+  const standing=L.st==="queue"||L.st==="order"||L.st==="asking"||L.st==="served";
+  const inside=lp.z<D-0.25&&lp.x>=-0.2&&lp.x<=W-0.2;
+  if(inside&&(standing||L.st==="enter")){
+    const base=pickOpenSide(lp,sx,sz);
+    const sign=(i%2===0)?base:-base;
+    const along=Math.floor(i/2)*0.9;
+    return {x:lp.x+sx*sign*0.9-fx*along, z:lp.z+sz*sign*0.9-fz*along};
+  }
+  const back=0.9*(i+1);
+  return {x:lp.x-fx*back, z:lp.z-fz*back};
+}
+function updateFollow(k,dt){
+  if(!k.leader||k.leader.st==="gone"||k.leader.dead){ k.st="gone"; return; }
+  const t=followPos(k), p=k.ch.root.position;
+  const dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz);
+  const sp=2.7*dt;
+  if(d<=sp||d<0.05){ p.x=t.x; p.z=t.z; k.ch.mode=k.leader.ch.mode==="walk"?"walk":(k.leader.ch.mode==="happy"?"happy":"idle"); k.ch.root.rotation.y=k.leader.ch.root.rotation.y; }
+  else { p.x+=dx/d*sp; p.z+=dz/d*sp; k.ch.mode="walk"; k.ch.root.rotation.y=Math.atan2(dx,dz); }
 }
 function newCust(item,kid,leader){
   const g=kid?(rnd()<.5?"f":"m"):(item.v==="iris"?"f":"m");
@@ -355,19 +433,32 @@ function newCust(item,kid,leader){
 function curCell(c){ return [clamp(Math.round(c.ch.root.position.x),0,W-1),clamp(Math.round(c.ch.root.position.z),0,D-1)]; }
 function setPath(c,cellsArr){ c.pts=cellsArr.map(([x,z])=>({x,z})); }
 function familyIndex(c){ return c.leader? (c.leader.kids.indexOf(c)+1) : 0; }
-function exitRoute(c){ const p=c.ch.root.position; let path=[];
+function exitRoute(c){
+  const p=c.ch.root.position; let path=[];
   if(p.z<D-.3){ path=bfs(OCC,curCell(c),[DOOR.x,DOOR.z],true)||[[DOOR.x,DOOR.z]]; }
-  const i=familyIndex(c), off=i*.55, zW=WALKZ+(i%2?0.2:-0.06);
-  const dest=c.side<0?-3.6-off:W+2.6+off;
-  c.pts=path.map(([x,z])=>({x,z})).concat([{x:DOOR.x,z:WALKZ},{x:DOOR.x+(c.side<0?-0.9-off:0.9+off),z:zW},{x:dest,z:zW,gone:1}]); }
+  const lane=LANEZ(), dest=c.side<0?-4.2:W+3.2;
+  // leave to the far lane, not through the sidewalk wait line (+x of the door)
+  c.pts=path.map(([x,z])=>({x,z})).concat([
+    {x:DOOR.x,z:WALKZ},
+    {x:DOOR.x-1.2,z:WALKZ},
+    {x:DOOR.x-1.2,z:lane},
+    {x:dest,z:lane,gone:1}
+  ]);
+}
 function moveAlong(c,dt){
   const p=c.ch.root.position; if(!c.pts.length) return false;
-  const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.3:2.0)*dt;
-  if(d<=sp){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; }
-  else { p.x+=dx/d*sp; p.z+=dz/d*sp; }
-  if(d>.001){ const want=Math.atan2(dx,dz); c.ch.root.rotation.y=want; }
+  const lined=c.st==="enter"||c.st==="queue"||c.st==="order"||c.st==="waitOut";
+  if(lined && nextBlocked(c)) return true; // wait for a free tile; leavers/seaters slide around with cappedStep
+  const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.2:2.0)*dt;
+  if(d<=0.04){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; return !!c.pts.length || d>0; }
+  const stepped=cappedStep(c,t.x,t.z,sp);
+  if(d>.001){ c.ch.root.rotation.y=Math.atan2(dx,dz); }
+  // arrived?
+  const nd=Math.hypot(t.x-p.x,t.z-p.z);
+  if(nd<=0.05 && stepped>0){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; }
   return true;
 }
+
 // ---------------- clock / day ----------------
 let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false, ending=false, evUI=false, evRain=0, ev=null, evQueue=[], shake=0;
 function fmtTime(m){ m=Math.min(m,21*60); let h=Math.floor(m/60), mm=Math.floor(m%60); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(mm).padStart(2,"0")+" "+ap; }
@@ -386,23 +477,20 @@ function spawn(forceFam){
   const we=isWeekend(S.day), famP=we?.45:(gm>15*60?.12:.04);
   const family=(forceFam||rnd()<famP) && DATA.orders.some(o=>o.kids>0);
   const item=pickItem(family);
-  const need=1+(family?(item.kids||0):0);
   const c=newCust(item,false,null); const rush=!!rushName();
   c.patMax=c.pat=rush?55:75;
-  if(family){ for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.side=c.side; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.85*(i+1)):(.85*(i+1))),0,WALKZ); } }
-  if(indoorCount()+need<=maxQ()){
-    queue.push(c); assignSlots();
-    c.st="enter"; c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk";
-    (c.kids||[]).forEach(k=>{ k.st="enter"; k.pts=[{x:DOOR.x,z:WALKZ}]; k.ch.mode="walk"; });
-    sfx("door"); return true;
-  }
-  if(waitingCount()+need<=4){ parkOutside(c); return true; }
+  if(family){ for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.side=c.side; k.st="follow"; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.9*(i+1)):(.9*(i+1))),0,WALKZ); } }
+  // Everyone arrives on the sidewalk first; only one party is admitted through the door at a time
+  if(waitOut.length===0 && canAdmit()){ admitParty(c); return true; }
+  if(waitOut.length<MAX_WAIT){ parkOutside(c); return true; }
   sendPasserby(c); return true;
 }
 function reslot(){ assignSlots(); tryAdmit(); }
 function leaveQueue(c){ const i=queue.indexOf(c); if(i>=0){ queue.splice(i,1); } removeEl(c,"bub"); removeEl(c,"pat"); reslot(); }
-function leaveAll(c,how){ // send leader + kids out
-  for(const m of [c,...c.kids]){ if(m.seat){ m.seat.by=null; m.seat=null; } m.st="leaving"; m.ch.mode="walk"; exitRoute(m); }
+function leaveAll(c,how){
+  for(const m of [c,...c.kids]){ if(m.seat){ m.seat.by=null; m.seat=null; } }
+  c.st="leaving"; c.ch.mode="walk"; exitRoute(c);
+  (c.kids||[]).forEach(k=>{ k.st="follow"; k.pts=[]; k.ch.mode="walk"; });
 }
 // ---------------- overlays ----------------
 const ov=$("#ov"), V3=new T.Vector3();
@@ -423,26 +511,58 @@ function hideHand(){ if(hand){ hand.remove(); hand=null; } }
 // ---------------- service update ----------------
 const tmpV=new T.Vector3();
 function separateAgents(){
-  const list=custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating");
-  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
-    const A=list[i], B=list[j];
-    const a=A.ch.root.position, b=B.ch.root.position;
-    let dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz);
-    const min=(A.kid&&B.kid)?0.74:(A.kid||B.kid)?0.82:MIN_SEP;
-    if(d<0.04){ dx=.45; dz=.2; d=Math.hypot(dx,dz); }
-    if(d>=min) continue;
-    const queued=s=>s==="queue"||s==="order"||s==="enter"||s==="asking"||s==="served";
-    if(queued(A.st)&&queued(B.st)&&A.slot!=null&&B.slot!=null&&A.slot!==B.slot){
-      const rear=A.slot>B.slot?A:B, front=rear===A?B:A;
-      const rp=rear.ch.root.position, fp=front.ch.root.position;
-      let rx=rp.x-fp.x, rz=rp.z-fp.z, rd=Math.hypot(rx,rz)||1;
-      rp.x=fp.x+rx/rd*min; rp.z=fp.z+rz/rd*min;
-    } else {
-      const push=(min-d)*0.75;
-      a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push;
+  for(let iter=0;iter<4;iter++){
+    const list=liveAgents();
+    for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+      const A=list[i], B=list[j];
+      const a=A.ch.root.position, b=B.ch.root.position;
+      let dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz);
+      const min=sepMin(A,B);
+      if(d<0.03){ dx=.4; dz=.25; d=Math.hypot(dx,dz); }
+      if(d>=min-0.001) continue;
+      const queued=s=>s==="queue"||s==="order"||s==="enter"||s==="asking"||s==="served"||s==="waitOut";
+      if(sameParty(A,B)){
+        const kid=A.kid?A:B, par=kid===A?B:A;
+        if(!kid.kid){ a.x+=dx/d*(min-d)*.5; b.x-=dx/d*(min-d)*.5; a.z+=dz/d*(min-d)*.5; b.z-=dz/d*(min-d)*.5; continue; }
+        const kp=kid.ch.root.position, pp=par.ch.root.position;
+        let kx=kp.x-pp.x, kz=kp.z-pp.z, kd=Math.hypot(kx,kz)||1;
+        kp.x=pp.x+kx/kd*min; kp.z=pp.z+kz/kd*min;
+        continue;
+      }
+      const Astand=queued(A.st)&&A.slot>=0&&atSlot(A,slotCell(A.slot));
+      const Bstand=queued(B.st)&&B.slot>=0&&atSlot(B,slotCell(B.slot));
+      if(Astand&&!Bstand){ b.x=a.x-(dx/d)*min; b.z=a.z-(dz/d)*min; }
+      else if(Bstand&&!Astand){ a.x=b.x+(dx/d)*min; a.z=b.z+(dz/d)*min; }
+      else if(queued(A.st)&&queued(B.st)&&A.slot!=null&&B.slot!=null&&A.slot!==B.slot&&A.slot>=0&&B.slot>=0){
+        const rear=A.slot>B.slot?A:B, front=rear===A?B:A;
+        const rp=rear.ch.root.position, fp=front.ch.root.position;
+        let rx=rp.x-fp.x, rz=rp.z-fp.z, rd=Math.hypot(rx,rz)||1;
+        rp.x=fp.x+rx/rd*min; rp.z=fp.z+rz/rd*min;
+      } else {
+        const push=(min-d)*0.5;
+        a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push;
+      }
     }
   }
 }
+const ovStat={frames:0,overlapFrames:0,maxPairs:0,minD:99,busy:0};
+function tickOverlap(){
+  const list=liveAgents();
+  let pairs=0, minD=Infinity;
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+    const a=list[i].ch.root.position, b=list[j].ch.root.position;
+    const d=Math.hypot(a.x-b.x,a.z-b.z);
+    if(d<minD) minD=d;
+    if(d<0.7) pairs++;
+  }
+  ovStat.frames++;
+  if(pairs>0) ovStat.overlapFrames++;
+  if(pairs>ovStat.maxPairs) ovStat.maxPairs=pairs;
+  if(minD<ovStat.minD) ovStat.minD=minD;
+  if(list.length>ovStat.busy) ovStat.busy=list.length;
+  ovStat.lastPairs=pairs; ovStat.lastMin=minD===Infinity?99:minD; ovStat.lastN=list.length;
+}
+function resetOverlap(){ ovStat.frames=0; ovStat.overlapFrames=0; ovStat.maxPairs=0; ovStat.minD=99; ovStat.busy=0; ovStat.lastPairs=0; ovStat.lastMin=99; ovStat.lastN=0; }
 function updService(dt){
   const paused=modalOpen||evUI||( !$("#endAsk").classList.contains("hide") );
   const k=paused?0:1;
@@ -466,10 +586,13 @@ function updService(dt){
   // customers
   for(const c of custs){
     const ch=c.ch, p=ch.root.position;
-    if(c.kid&&c.st==="follow"){ const L=c.leader.ch.root; const fx=Math.sin(L.rotation.y), fz=Math.cos(L.rotation.y); const i=c.leader.kids.indexOf(c);
-      const back=.95*(i+1); const tx=L.position.x-fx*back, tz=L.position.z-fz*back; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
-      if(d>.07){ const sp=Math.min(d,2.5*sdt); p.x+=dx/d*sp; p.z+=dz/d*sp; ch.root.rotation.y=Math.atan2(dx,dz); ch.mode="walk"; } else { ch.mode=c.leader.ch.mode==="happy"?"happy":"idle"; ch.root.rotation.y=L.rotation.y; } }
-    else if(c.st==="waitOut"){ ch.mode="idle"; }
+    if(c.kid&&c.st==="follow"){ updateFollow(c,sdt); }
+    else if(c.st==="waitOut"){
+      const s=c.waitSpot||sidewalkSpot(Math.max(0,waitOut.filter(x=> (x.side||1)===(c.side||1)).indexOf(c)), c.side||1);
+      const d=Math.hypot(p.x-s.x,p.z-s.z);
+      if(d>0.12){ if(!c.pts.length) c.pts=[{x:s.x,z:s.z}]; if(nextBlocked(c)) ch.mode="idle"; else { const mv=moveAlong(c,sdt); ch.mode=mv?"walk":"idle"; } }
+      else { p.x=s.x; p.z=s.z; c.pts=[]; ch.mode="idle"; ch.root.rotation.y=Math.atan2(DOOR.x-p.x,DOOR.z-p.z); }
+    }
     else if(c.st==="enter"||c.st==="queue"||c.st==="order"){
       const dest=slotCell(c.slot);
       if(dest && (!c.pts.length) && !atSlot(c,dest)) goToSlot(c);
@@ -506,6 +629,7 @@ function updService(dt){
     D3.animChar(ch,dt);
   }
   separateAgents();
+  tickOverlap();
   // remove gone
   for(const c of custs) if(c.st==="gone"&&!c.dead){ c.dead=1; chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); }
   if(custs.length>40) custs=custs.filter(c=>!c.dead);
@@ -580,7 +704,7 @@ function afterServe(c){
   group.forEach((m,i)=>{
     m.ch.mode="walk";
     if(seats){ const st=seats[i]; st.by=m; m.seat=st; const pth=bfs(OCC,curCell(m),[st.cx,st.cz],true)||[[st.cx,st.cz]]; setPath(m,pth); m.st="toSeat"; m.tray=makeTray(parts[i].length?parts[i]:[],false); }
-    else { m.st="leaving"; m.tray=makeTray([],true); exitRoute(m); if(m===c){ c.rated=1; rate(c); } }
+    else { if(m===c){ m.st="leaving"; m.tray=makeTray([],true); exitRoute(m); c.rated=1; rate(c); } else { m.st="follow"; m.pts=[]; m.tray=makeTray([],true); } }
     if(m.tray){ m.tray.position.set(0,.66,.3); if(m.kid) m.tray.scale.setScalar(1.2); m.ch.body.add(m.tray); m.ch.hold=true; }
   });
 }
@@ -805,7 +929,7 @@ function openCafe(){
   const c=counterOf(); if(!c){ repairLayout(); buildFurn(); toast("The counter was restored","櫃台已放回，請再按一次開店"); return; }
   const bad=validate(S.layout,c); if(bad){ toast("Can't open: "+bad.split(" ").slice(0,6).join(" "),"無法開店："+(bad.match(/[\u4e00-\u9fff].*$/)||[""])[0]); sfx("buzz"); return; }
   mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze(); placeBarista(); barista.mode="idle"; barista.busy=0;
-  gm=8*60; accSpawn=1; waitOut=[]; closing=false; ended=false; ending=false; dayLog=newDayLog(); planEvents(); clearEvent(true); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
+  gm=8*60; accSpawn=1; waitOut=[]; resetOverlap(); closing=false; ended=false; ending=false; dayLog=newDayLog(); planEvents(); clearEvent(true); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
   sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
 }
 function politeLeave(c){
@@ -1287,6 +1411,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ ghost:()=>ghost&&{t:ghost.it.t,c:ghost.it.c,x:ghost.it.x,z:ghost.it.z,r:ghost.it.r,isNew:!!ghost.isNew,fromInv:!!ghost.fromInv,shopDrag:!!ghost.shopDrag,ok:!validate(S.layout,ghost.it)}, act:()=>[...document.querySelectorAll("#actBar .act")].filter(b=>!b.classList.contains("hide")).map(b=>({id:b.id,text:b.innerText.replace(/\s+/g," ").trim(),disabled:!!b.disabled})), buyAsk:()=>{const e=document.getElementById("buyAsk"); if(!e) return false; const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&!!e.innerHTML&&!e.classList.contains("hide");},  st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, ov:()=>({...ovStat,minD:ovStat.minD===99?99:+ovStat.minD.toFixed(3),lastMin:+(ovStat.lastMin||99).toFixed(3)}), resetOv:()=>{resetOverlap();}, forceLeaveFront:()=>{ const c=queue[0]; if(!c) return false; leaveQueue(c); c.st="leaving"; exitRoute(c); (c.kids||[]).forEach(k=>{k.st="follow";k.pts=[];}); return true; }, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
