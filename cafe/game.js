@@ -15,7 +15,7 @@ let uid=1;
 function starter(){ return [
   {t:"counter",x:3,z:0,r:0},{t:"menu",x:2,z:1,r:0},
   {t:"table",x:5,z:3,r:0},{t:"chair",x:6,z:3,r:3,c:"#CD5C5C"},{t:"chair",x:5,z:4,r:2,c:"#CD5C5C"},
-  {t:"table",x:6,z:1,r:0},{t:"chair",x:5,z:1,r:1,c:"#3A5998"},{t:"chair",x:6,z:2,r:2,c:"#3A5998"},
+  {t:"table",x:6,z:1,r:0},{t:"chair",x:5,z:1,r:1,c:"#CD5C5C"},{t:"chair",x:6,z:2,r:2,c:"#CD5C5C"},
   {t:"plant",x:0,z:0,r:0},{t:"plant",x:6,z:0,r:0}].map(o=>(o.id=uid++,o)); }
 function fresh(){ return {v:1,lvl:0,day:1,money:50,layout:starter(),inv:{},used:[],usedR:[],tot:{right:0,wrong:0,earned:0},seen:{},ratings:[]}; }
 let S;
@@ -481,7 +481,7 @@ function needMore(price,el){ const d=Math.max(1,price-S.money); const en="Need $
 let banT=0, banCur=""; function banner(txt,cls,ms){ const b=$("#banner"); b.textContent=txt; b.className=cls||""; clearTimeout(banT); if(ms) banT=setTimeout(()=>{ b.classList.add("hide"); banCur=""; },ms); }
 function hint(en,zh){ const h=$("#hint"); h.innerHTML=en+(zh?`<small>${zh}</small>`:""); h.classList.remove("hide"); }
 function setInsets(){ document.body.className="m-"+mode; const land=window.innerWidth>window.innerHeight; insets=mode==="design"?{top:land?60:100,bottom:land?150:165}:{top:mode==="title"?20:64,bottom:mode==="title"?20:56}; }
-function img(src,cls){ return `<img src="${src}" alt="" ${cls?`class="${cls}"`:""}>`; }
+function img(src,cls){ return `<img src="${src}" alt="" draggable="false" ${cls?`class="${cls}"`:""}>`; }
 // ---------------- modal: orders ----------------
 const mbox=$("#mbox");
 let cur=null; // {c,item,kind,sel,pl,replays}
@@ -700,17 +700,42 @@ function endDay(){
 let dsel=null, ghost=null; const hlM=new T.MeshBasicMaterial({color:0x5BBE8A,transparent:true,opacity:.55,depthWrite:false}); const hl=new T.Group(); scene.add(hl);
 function clearHL(){ hl.clear(); }
 function showHL(it,okc){ hl.clear(); hlM.color.set(okc==="bad"?0xff5050:okc==="sel"?0xFFD700:0x5BBE8A); for(const [x,z] of cells(it)){ const m=new T.Mesh(new T.PlaneGeometry(.94,.94),hlM); m.rotation.x=-Math.PI/2; m.position.set(x,.03,z); hl.add(m); } }
+
+const PAL={
+  chair:["#CD5C5C","#3A5998","#FFD700","#5BBE8A"],
+  stool:["#CD5C5C","#3A5998","#FFD700","#FFB6C1"],
+  sofa:["#8E6CCF","#3A5998","#CD5C5C","#5BBE8A"],
+  table:["#C48A4A","#ffffff","#FFB6C1","#3A5998"],
+  rtable:["#ffffff","#C48A4A","#FFB6C1","#5BBE8A"]
+};
+function defColor(t){ return (PAL[t]||[])[0]; }
+function cycleColor(it){ const p=PAL[it.t]; if(!p||!p.length) return; const cur=(it.c||defColor(it.t)||"").toLowerCase(); const i=p.findIndex(x=>x.toLowerCase()===cur); it.c=p[(i<0?0:i+1)%p.length]; }
 function drawShop(){
   const order=["chair","table","stool","rtable","plant","menu","lamp","rug","bigplant","sofa","shelf","cakecase","bear","jukebox"];
   const lv=S.lvl||0, mx=lv>=SIZES.length-1, np=EXP_PRICE[lv+1];
   const exp=`<button class="card exp ${!mx&&S.money<np?"poor":""}" id="cExp"><span class="ico">🏗️</span>Expand café<br><small>擴建店面</small><span class="lv">Lv ${lv+1}/${SIZES.length} · ${W}×${D}</span><span class="pr">${mx?"MAX 已最大":"→ "+SIZES[lv+1].join("×")+" · $"+np}</span></button>`;
   $("#shop").innerHTML=exp+order.map(t=>{ const f=FURN[t], own=S.inv[t]||0, lock=f.day&&S.day<f.day;
     return `<button class="card ${lock?"lock":""} ${!own&&!lock&&S.money<f.price?"poor":""}" data-t="${t}">${img(TH["u_"+t])}${f.name}<br><small>${f.zh}</small><span class="pr ${own?"own":""}">${lock?"🔒 Day "+f.day:own?"Stored ×"+own:"$"+f.price}</span></button>`; }).join("");
+  $("#shop").querySelectorAll("img,.card").forEach(el=>{ el.draggable=false; el.setAttribute("draggable","false"); });
   $("#shop").querySelectorAll(".card[data-t]").forEach(b=>b.onclick=()=>{ if(shopDragged||shopTapped) return; shopTap(b.dataset.t,b); });
   const ex=$("#cExp"); if(ex) ex.onclick=()=>{ if(shopDragged||shopTapped) return; expandCafe(); };
   updShopScroll();
 }
 let shopDragged=false, shopTapped=false;
+function beginShopDrag(t,e,card){
+  if(ghost){ toast("Place or cancel first","先放好或取消"); return false; }
+  const f=FURN[t]; if(!f) return false;
+  if(f.day&&S.day<f.day){ toast("Unlocks on Day "+f.day,"第 "+f.day+" 天解鎖"); sfx("buzz"); return false; }
+  const own=S.inv[t]||0; if(!own&&S.money<f.price){ needMore(f.price, card||document.querySelector('#shop .card[data-t="'+t+'"]')); sfx("buzz"); return false; }
+  const it={id:uid++,t,x:0,z:0,r:t==="chair"?2:0,c:defColor(t)};
+  ghost={it,isNew:true,fromInv:own>0,shopDrag:true}; dsel=null;
+  const cell=e&&cellAt(e);
+  if(cell) moveGhostTo(cell);
+  else { const sp=findSpot(it); if(sp) ghost.it=sp; }
+  sfx("pop"); refreshGhost();
+  return true;
+}
+
 function updShopScroll(){
   const w=$("#shopWrap"), s=$("#shop"); if(!w||!s) return;
   const max=s.scrollWidth-s.clientWidth-1;
@@ -721,6 +746,13 @@ function updShopScroll(){
 }
 (function bindShopScroll(){
   const s=$("#shop"); if(!s||s._bound) return; s._bound=1;
+  const killDrag=ev=>{ ev.preventDefault(); ev.stopPropagation(); };
+  document.addEventListener("dragstart",killDrag,true);
+  document.addEventListener("drag",killDrag,true);
+  s.addEventListener("dragstart",killDrag,true);
+  cv.addEventListener("dragstart",killDrag,true);
+  cv.setAttribute("draggable","false"); cv.draggable=false;
+
   s.addEventListener("scroll",updShopScroll,{passive:true});
   s.addEventListener("wheel",e=>{ e.preventDefault(); e.stopPropagation(); s.scrollLeft+=e.deltaY+e.deltaX; },{passive:false});
   $("#shopL").onclick=e=>{ e.stopPropagation(); s.scrollBy({left:-200,behavior:"smooth"}); };
@@ -731,7 +763,9 @@ function updShopScroll(){
     e.stopPropagation();
     const card=e.target.closest(".card[data-t],#cExp");
     shopPtr={x:e.clientX,y:e.clientY,sl:s.scrollLeft,drag:false,pick:false,id:e.pointerId,card,t:card&&card.dataset.t};
-    shopDragged=false; try{ s.setPointerCapture(e.pointerId); }catch(err){}
+    shopDragged=false;
+    if(e.pointerType==="mouse") e.preventDefault(); // stop Chrome's native image-drag
+    try{ s.setPointerCapture(e.pointerId); }catch(err){}
   });
   s.addEventListener("pointermove",e=>{
     if(!shopPtr||e.pointerId!==shopPtr.id||shopPtr.pick) return;
@@ -789,32 +823,11 @@ function endShopPick(e,cancel){
   const cell=e&&cellAt(e);
   const err=cancel||!cell||!!validate(S.layout,ghost.it);
   if(err){ const why=(!cell||!ghost)?"No space 沒有空位":(validate(S.layout,ghost.it)||"No space 沒有空位"); hideBuyAsk(); cancelGhost(); dsel=null; refreshGhost(); if(!cancel){ sfx("buzz"); toast("No space 沒有空位", (why&&why.match(/[\u4e00-\u9fff].*$/)||["沒有空位"])[0], null, 2800); } return; }
-  showBuyAsk();
+  hideBuyAsk(); refreshGhost(); // Buy/No live in the bottom bar only
 }
 function hideBuyAsk(){ const el=$("#buyAsk"); if(el){ el.classList.add("hide"); el.innerHTML=""; } }
-function showBuyAsk(){
-  if(!ghost) return; const el=$("#buyAsk"); if(!el) return;
-  const [cx,cz]=center(ghost.it), [sx,sy]=scr(cx,1.05,cz);
-  const own=!!ghost.fromInv, pr=FURN[ghost.it.t].price;
-  el.innerHTML=own
-    ? `<button type="button" class="buyYes" id="buyYes">Place<small>擺放</small></button><button type="button" class="buyNo" id="buyNo">No<small>取消</small></button>`
-    : `<button type="button" class="buyYes" id="buyYes">Buy<small>購買 $${pr}</small></button><button type="button" class="buyNo" id="buyNo">No<small>取消</small></button>`;
-  el.style.left=Math.max(90,Math.min(window.innerWidth-90,sx))+"px"; el.style.top=Math.max(70,Math.min(window.innerHeight-160,sy))+"px"; el.classList.remove("hide");
-  $("#buyYes").onclick=ev=>{ ev.stopPropagation(); hideBuyAsk(); commitGhost(); };
-  $("#buyNo").onclick=ev=>{ ev.stopPropagation(); hideBuyAsk(); cancelGhost(); dsel=null; refreshGhost(); sfx("tap"); };
-}
-function beginShopDrag(t,e,card){
-  if(mode!=="design") return false;
-  if(ghost){ toast("Place or cancel first","先放好或取消"); return false; }
-  const f=FURN[t]; if(!f) return false;
-  if(f.day&&S.day<f.day){ toast("Unlocks on Day "+f.day,"第 "+f.day+" 天解鎖",null,2600); sfx("buzz"); return false; }
-  const own=S.inv[t]||0; if(!own&&S.money<f.price){ needMore(f.price,card); sfx("buzz"); return false; }
-  const cols={chair:["#CD5C5C","#3A5998","#FFD700","#5BBE8A","#FFB6C1"],table:[null,"#ffffff","#FFB6C1"],stool:["#FFD700","#CD5C5C","#3A5998"],sofa:["#8E6CCF","#5BBE8A","#3A5998"]}[t];
-  const it={id:uid++,t,x:0,z:0,r:t==="chair"?2:0,c:cols?pickA(cols):undefined};
-  const cell=cellAt(e); if(cell){ const [fw,fd]=fp(it); it.x=clamp(cell[0]-Math.floor((fw-1)/2),0,W-fw); it.z=clamp(cell[1]-Math.floor((fd-1)/2),0,D-fd); }
-  ghost={it,isNew:true,fromInv:own>0,shopDrag:true}; dsel=null; hideBuyAsk(); sfx("pop"); refreshGhost();
-  return true;
-}
+function showBuyAsk(){ hideBuyAsk(); if(ghost) refreshGhost(); }
+
 let grow=null;
 function expandCafe(){
   if(mode!=="design") return; if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
@@ -830,17 +843,46 @@ function expandCafe(){
 function applyGrow(k){ const e=k<1?1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2):1; const sx=grow.sx+(1-grow.sx)*e, sz=grow.sz+(1-grow.sz)*e;
   room.scale.set(sx,1,sz); room.position.set(-.5*(1-sx),0,-.5*(1-sz)); }
 function drawAct(){
-  const a=$("#actBar"); const show=(id,v)=>$(id).classList.toggle("hide",!v);
-  show("#aRot",!!(ghost||dsel)); show("#aMove",!!dsel&&!ghost); show("#aStore",!!dsel&&!ghost&&!FURN[dsel.t].fixed); show("#aPlace",!!ghost); show("#aCancel",!!(ghost||dsel));
-  if(ghost) $("#aPlace").disabled=!!validate(S.layout,ghost.it);
+  hideBuyAsk();
+  const a=$("#actBar"); const show=(id,v)=>{ const el=$(id); if(el) el.classList.toggle("hide",!v); };
+  const typ=ghost?ghost.it.t:(dsel&&dsel.t);
+  const canCol=!!(typ&&PAL[typ]);
+  const pending=!!(ghost&&ghost.isNew&&!ghost.fromInv);
+  const stored=!!(ghost&&ghost.isNew&&ghost.fromInv);
+  show("#aRot",!!(ghost||dsel));
+  show("#aColor",!!(ghost||dsel)&&canCol);
+  show("#aMove",!!dsel&&!ghost);
+  show("#aStore",!!dsel&&!ghost&&!FURN[dsel.t].fixed);
+  show("#aPlace",!!ghost);
+  show("#aCancel",!!(ghost||dsel));
+  const pl=$("#aPlace"), ca=$("#aCancel");
+  if(!pl||!ca) return;
+  pl.classList.toggle("ok",!!ghost);
+  ca.classList.toggle("no",!!ghost);
+  if(pending){
+    pl.innerHTML=`✔<small>Buy 購買 $${FURN[ghost.it.t].price}</small>`;
+    ca.innerHTML=`✖<small>No 取消</small>`;
+    pl.disabled=!!validate(S.layout,ghost.it);
+  }else if(stored){
+    pl.innerHTML=`✔<small>Place 擺放</small>`;
+    ca.innerHTML=`✖<small>Cancel 取消</small>`;
+    pl.disabled=!!validate(S.layout,ghost.it);
+  }else if(ghost){
+    pl.innerHTML=`✔<small>Done 完成</small>`;
+    ca.innerHTML=`✖<small>Cancel 取消</small>`;
+    pl.disabled=!!validate(S.layout,ghost.it);
+  }else{
+    pl.innerHTML=`✔<small>Place 放置</small>`;
+    ca.innerHTML=`✖<small>Cancel 取消</small>`;
+    pl.disabled=false;
+  }
 }
 function findSpot(it){ for(let r=0;r<4;r++) for(let z=D-1;z>=0;z--) for(let x=W-1;x>=0;x--){ const t={...it,x,z,r:(it.r+r)&3}; if(!validate(S.layout,t)) return t; } return null; }
 function shopTap(t,card){
   if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
   const f=FURN[t]; if(f.day&&S.day<f.day){ toast("Unlocks on Day "+f.day,"第 "+f.day+" 天解鎖"); sfx("buzz"); return; }
   const own=S.inv[t]||0; if(!own&&S.money<f.price){ needMore(f.price, card||document.querySelector('#shop .card[data-t="'+t+'"]')); sfx("buzz"); return; }
-  const cols={chair:["#CD5C5C","#3A5998","#FFD700","#5BBE8A","#FFB6C1"],table:[null,"#ffffff","#FFB6C1"],stool:["#FFD700","#CD5C5C","#3A5998"],sofa:["#8E6CCF","#5BBE8A","#3A5998"]}[t];
-  let it={id:uid++,t,x:0,z:0,r:t==="chair"?2:0,c:cols?pickA(cols):undefined}; const sp=findSpot(it);
+  let it={id:uid++,t,x:0,z:0,r:t==="chair"?2:0,c:defColor(t)}; const sp=findSpot(it);
   if(!sp){ toast("No space 沒有空位","這件家具現在放不下，先收起或移動其他家具",null,2800); sfx("buzz"); return; }
   try{ ghost={it:sp,isNew:true,fromInv:own>0}; dsel=null; sfx("pop"); refreshGhost(); }
   catch(err){ console.error(err); ghost=null; hideBuyAsk(); toast("Can't place that","這件放不下去",null,2800); sfx("buzz"); }
@@ -856,6 +898,7 @@ function refreshGhost(){
 $("#aRot").onclick=()=>{ sfx("tap");
   if(ghost){ ghost.it={...ghost.it,r:(ghost.it.r+1)&3}; refreshGhost(); return; }
   if(dsel){ const t={...dsel,r:(dsel.r+1)&3}; const e=validate(S.layout,t); if(e){ toast("No space to turn","沒有空間轉向"); sfx("buzz"); return; } Object.assign(dsel,t); buildFurn(); save(); sfx("place"); refreshGhost(); } };
+$("#aColor").onclick=()=>{ const it=ghost?ghost.it:dsel; if(!it||!PAL[it.t]) return; cycleColor(it); sfx("tap"); if(ghost) refreshGhost(); else { buildFurn(); save(); refreshGhost(); } };
 function beginMove(it){ if(!it||ghost) return false; ghost={it:{...it},orig:it}; S.layout=S.layout.filter(o=>o!==it); dsel=null; try{ buildFurn(); }catch(e){ console.error(e); cancelGhost(true); return false; } sfx("pop"); refreshGhost(); return true; }
 function commitGhost(){ if(!ghost) return false; const e=validate(S.layout,ghost.it); if(e){ toast(e); sfx("buzz"); return false; } hideBuyAsk();
   if(ghost.isNew){ if(ghost.fromInv) S.inv[ghost.it.t]--; else S.money-=FURN[ghost.it.t].price; }
@@ -893,7 +936,7 @@ function endDesignPointer(e,cancel){
   if(ghost && d.auto){ if(cancel||!commitGhost()){ cancelGhost(); dsel=null; refreshGhost(); if(!cancel) sfx("buzz"); } return; }
   if(ghost && d.drag && (ghost.isNew||ghost.shopDrag)){
     const cell=e&&cellAt(e); const err=cancel||!cell||!!validate(S.layout,ghost.it);
-    if(err){ hideBuyAsk(); cancelGhost(); dsel=null; refreshGhost(); if(!cancel) sfx("buzz"); } else showBuyAsk();
+    if(err){ hideBuyAsk(); cancelGhost(); dsel=null; refreshGhost(); if(!cancel) sfx("buzz"); } else { hideBuyAsk(); refreshGhost(); }
     return;
   }
   if(ghost){ if(!d.drag && e) moveGhostTo(cellAt(e)); return; }
@@ -921,7 +964,7 @@ function loadPacks(group,onp){ const list=(window.PK&&window.PK[group])||[]; let
   return new Promise(res=>{ const next=()=>{ if(i>=list.length){ res(); return; } const s=document.createElement("script"); s.src="packs/"+list[i]+"?v="+(window.PKV||1); s.onload=s.onerror=()=>{ i++; onp&&onp(i/list.length); next(); }; document.head.appendChild(s); }; next(); }); }
 function makeThumbs(){
   const list=[]; DATA.menu.forEach(m=>list.push(["f_"+m.id,D3.makeFood(m.id,"S")])); DATA.groc.forEach(g=>list.push(["g_"+g.id,D3.makeGroc(g.id)]));
-  Object.keys(FURN).forEach(t=>list.push(["u_"+t,D3.makeFurn(t,{color:t==="chair"?"#CD5C5C":undefined})]));
+  Object.keys(FURN).forEach(t=>list.push(["u_"+t,D3.makeFurn(t,{color:defColor(t)})]));
   for(const g of ["f","m"]){ const c=D3.makeChar({...D3.randomLook(g,false),face:"grin",skin:"#F3B79B"}); const h=c.head; h.position.set(0,0,0); list.push(["face_"+g,h]); }
   TH=D3.thumbs(list);
 }
@@ -1099,7 +1142,7 @@ $("#btnStart").onclick=()=>{ unlockAudio(); startMusic(); sfx("pop"); $("#title"
 $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furniture will reset.\n重新開始？金錢與家具會重設。")) return; S=fresh(); save(); setSize(0); buildRoom(); buildGrid(); if(CITY){ CITY.dispose(); CITY=window.buildCity(scene,W,D); } fit(); buildFurn(); $("#btnReset").classList.add("hide"); $("#btnStart").textContent="Start 開始"; };
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
-window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
+window.__dbg={ ghost:()=>ghost&&{t:ghost.it.t,c:ghost.it.c,x:ghost.it.x,z:ghost.it.z,r:ghost.it.r,isNew:!!ghost.isNew,fromInv:!!ghost.fromInv,shopDrag:!!ghost.shopDrag,ok:!validate(S.layout,ghost.it)}, act:()=>[...document.querySelectorAll("#actBar .act")].filter(b=>!b.classList.contains("hide")).map(b=>({id:b.id,text:b.innerText.replace(/\s+/g," ").trim(),disabled:!!b.disabled})), buyAsk:()=>{const e=document.getElementById("buyAsk"); if(!e) return false; const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&!!e.innerHTML&&!e.classList.contains("hide");},  st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
   speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();

@@ -1,6 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:linear-gradient(#bfe6f7,#fde7d9);font-family:"Fredoka","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:700;color:#1A2035;user-select:none;-webkit-user-select:none;touch-action:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+html,body{height:100%;overflow:hidden;background:linear-gradient(#bfe6f7,#fde7d9);font-family:"Fredoka","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:700;color:#1A2035;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;user-drag:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none;user-drag:none;-webkit-user-select:none;user-select:none}
 .hide{display:none!important}
 button{font-family:inherit;font-weight:700;border:0;cursor:pointer;color:inherit}
 .ol{color:#fff;text-shadow:-2px -2px 0 #1A2035,2px -2px 0 #1A2035,-2px 2px 0 #1A2035,2px 2px 0 #1A2035,0 3px 0 #1A2035,0 -3px 0 #1A2035,3px 0 0 #1A2035,-3px 0 0 #1A2035}
@@ -205,4 +205,13 @@ body.has-end #hud{right:140px}
 #buyAsk button small{display:block;font-size:13px}
 #buyAsk .buyYes{background:#8fe08f}
 #buyAsk .buyNo{background:#ffb3b3}
+
+#shop,#shopWrap,.card,.card img,#shop img,canvas,#cv{
+  -webkit-user-drag:none!important;user-drag:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.card img, #shop img{pointer-events:none;-webkit-user-drag:none;user-drag:none}
+#buyAsk{display:none!important} /* single button bar only */
+#aPlace.ok{background:#8fe08f}
+#aCancel.no{background:#ffb3b3}
+#aColor{background:#fff}
 
