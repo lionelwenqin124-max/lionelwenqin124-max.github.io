@@ -1,3 +1,5 @@
+document.addEventListener("gesturestart",function(e){e.preventDefault();},{passive:false,capture:true});
+document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false,capture:true});
 (function(){
 "use strict";
 const T=THREE, D3=window.M3, DATA=window.CAFE_DATA, $=s=>document.querySelector(s);
