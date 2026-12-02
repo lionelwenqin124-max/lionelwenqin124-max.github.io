@@ -1,7 +1,9 @@
 (function(){
 "use strict";
 const T=THREE, D3=window.M3, DATA=window.CAFE_DATA, $=s=>document.querySelector(s);
-const W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.45, GM_PER_SEC=780/330;
+const SIZES=[[7,6],[8,7],[10,8],[11,9]], EXP_PRICE=[0,150,400,800];
+let W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.45; const GM_PER_SEC=780/330;
+function setSize(l){ [W,D]=SIZES[l]; DOOR={x:1,z:D-1}; WALKZ=D+.45; }
 const DAYN=["FRI","SAT","SUN","MON","TUE","WED","THU"], DAYF=["Friday","Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday"], DAYZ=["星期五","星期六","星期日","星期一","星期二","星期三","星期四"];
 const MENU={}; DATA.menu.forEach(m=>MENU[m.id]=m); const GROC={}; DATA.groc.forEach(g=>GROC[g.id]=g);
 const SAVEKEY="cafeRush_v2";
@@ -15,11 +17,12 @@ function starter(){ return [
   {t:"table",x:5,z:3,r:0},{t:"chair",x:6,z:3,r:3,c:"#CD5C5C"},{t:"chair",x:5,z:4,r:2,c:"#CD5C5C"},
   {t:"table",x:6,z:1,r:0},{t:"chair",x:5,z:1,r:1,c:"#3A5998"},{t:"chair",x:6,z:2,r:2,c:"#3A5998"},
   {t:"plant",x:0,z:0,r:0},{t:"plant",x:6,z:0,r:0}].map(o=>(o.id=uid++,o)); }
-function fresh(){ return {v:1,day:1,money:50,layout:starter(),inv:{},used:[],usedR:[],tot:{right:0,wrong:0,earned:0},seen:{},ratings:[]}; }
+function fresh(){ return {v:1,lvl:0,day:1,money:50,layout:starter(),inv:{},used:[],usedR:[],tot:{right:0,wrong:0,earned:0},seen:{},ratings:[]}; }
 let S;
 try{ S=JSON.parse(localStorage.getItem(SAVEKEY)||"null"); }catch(e){ S=null; }
 const hadSave=!!(S&&S.v===1&&S.layout&&S.layout.length);
 if(!hadSave) S=fresh(); else { S.layout.forEach(o=>{ o.id=uid++; }); }
+S.lvl=S.lvl||0; setSize(S.lvl);
 function save(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify(S)); }catch(e){} }
 const isWeekend=d=>{ const n=DAYN[(d-1)%7]; return n==="SAT"||n==="SUN"; };
 // ---------------- audio ----------------
@@ -80,11 +83,11 @@ const cv=$("#cv"), renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();
 scene.add(new T.HemisphereLight(0xffffff,0xd9c6b2,2.1)); const sun=new T.DirectionalLight(0xffffff,1.5); sun.position.set(-4,10,6); scene.add(sun);
-const cam=new T.OrthographicCamera(-5,5,5,-5,.1,200); const CT=new T.Vector3((W-1)/2,0,(D-1)/2+.6);
-cam.position.copy(CT).add(new T.Vector3(.95,1.3,1.3).normalize().multiplyScalar(40)); cam.lookAt(CT);
+const cam=new T.OrthographicCamera(-5,5,5,-5,.1,200);
 let insets={top:64,bottom:60};
 function fit(){
   const w=window.innerWidth, h=window.innerHeight; renderer.setSize(w,h,false);
+  const CT=new T.Vector3((W-1)/2,0,(D-1)/2+.6); cam.position.copy(CT).add(new T.Vector3(.95,1.3,1.3).normalize().multiplyScalar(40)); cam.lookAt(CT);
   cam.updateMatrixWorld(); const inv=cam.matrixWorldInverse, pts=[];
   for(const x of [-.6,W-.4]) for(const z of [-.6,D+.45]) for(const y of [0,2.5]) pts.push(new T.Vector3(x,y,z).applyMatrix4(inv));
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; pts.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
@@ -95,7 +98,7 @@ function fit(){
 window.addEventListener("resize",()=>{ setInsets(); fit(); });
 // ---------------- room ----------------
 const room=new T.Group(); scene.add(room);
-(function buildRoom(){
+function buildRoom(){ room.clear(); room.position.set(0,0,0); room.scale.set(1,1,1);
   const {box,cyl,canvasTex,mat}=D3;
   const ft=canvasTex(W*32,D*32,(g)=>{ for(let x=0;x<W;x++)for(let z=0;z<D;z++){ g.fillStyle=(x+z)%2?"#E2AE78":"#D49A60"; g.fillRect(x*32,z*32,32,32); g.fillStyle="rgba(0,0,0,.06)"; g.fillRect(x*32,z*32+15,32,2);} });
   ft.magFilter=T.NearestFilter; ft.minFilter=T.LinearFilter;
@@ -104,10 +107,10 @@ const room=new T.Group(); scene.add(room);
   // walls
   box(W+.3,2.5,.18,"#FFE0CC",(W-1)/2-.15,1.25,-.59,room); box(W+.3,.85,.22,"#F4A9A0",(W-1)/2-.15,.425,-.58,room); box(W+.3,.06,.26,"#ffffff",(W-1)/2-.15,.87,-.58,room);
   box(.18,2.5,D,"#CDEBDF",-.59,1.25,(D-1)/2,room); box(.22,.85,D,"#86C9AE",-.58,.425,(D-1)/2,room); box(.26,.06,D,"#ffffff",-.58,.87,(D-1)/2,room);
-  for(const wx of [.8,5.7]){ box(1.3,1.0,.06,"#ffffff",wx,1.55,-.49,room); box(1.14,.84,.07,"#9ED8F5",wx,1.55,-.48,room); box(.05,.84,.08,"#ffffff",wx,1.55,-.47,room); box(1.14,.05,.08,"#ffffff",wx,1.55,-.47,room); box(1.4,.08,.18,"#ffffff",wx,1.02,-.44,room); }
+  for(const wx of (W>=10?[.8,5.7,W-1.4]:[.8,W-1.3])){ box(1.3,1.0,.06,"#ffffff",wx,1.55,-.49,room); box(1.14,.84,.07,"#9ED8F5",wx,1.55,-.48,room); box(.05,.84,.08,"#ffffff",wx,1.55,-.47,room); box(1.14,.05,.08,"#ffffff",wx,1.55,-.47,room); box(1.4,.08,.18,"#ffffff",wx,1.02,-.44,room); }
   const st=canvasTex(256,80,(g,w,h)=>{g.fillStyle="#1A2035";g.fillRect(0,0,w,h);g.font="bold 54px Fredoka,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#FFB6C1";g.fillText("CAFÉ",w/2,h/2+3);});
   const sign=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshBasicMaterial({map:st})); sign.position.set(3.5,2.05,-.49); room.add(sign);
-  for(let i=0;i<12;i++){ const b=new T.Mesh(new T.BoxGeometry(.08,.1,.08),new T.MeshBasicMaterial({color:["#FFD700","#FFB6C1","#9BD35A","#7fd1ff"][i%4]})); b.position.set(-.3+i*.56,2.38-Math.abs(Math.sin(i*.9))*.12,-.46); room.add(b); }
+  for(let i=0;i<Math.round(W*1.75);i++){ const b=new T.Mesh(new T.BoxGeometry(.08,.1,.08),new T.MeshBasicMaterial({color:["#FFD700","#FFB6C1","#9BD35A","#7fd1ff"][i%4]})); b.position.set(-.3+i*.56,2.38-Math.abs(Math.sin(i*.9))*.12,-.46); room.add(b); }
   // wall clock (left wall)
   const ck=new T.Group(); ck.position.set(-.49,1.7,2.6); ck.rotation.y=Math.PI/2; room.add(ck);
   const face=cyl(.32,.32,.05,"#ffffff",0,0,0,ck,16); face.rotation.x=Math.PI/2; const rim=cyl(.35,.35,.04,"#1A2035",0,0,-.02,ck,16); rim.rotation.x=Math.PI/2;
@@ -122,11 +125,14 @@ const room=new T.Group(); scene.add(room);
   const mat2=box(.9,.02,.7,"#3A5998",1,.012,D-1.05,room);
   // awning over door
   for(let i=0;i<4;i++){ const a=box(.3,.06,.55,i%2?"#ffffff":"#CD5C5C",.55+i*.3,2.12,fz+.3,room); a.rotation.x=.35; }
-})();
-const CITY=window.buildCity?window.buildCity(scene,W,D):null;
+}
+buildRoom();
+let CITY=window.buildCity?window.buildCity(scene,W,D):null;
 // grid overlay (design)
-const gridTex=D3.canvasTex(W*32,D*32,(g,w,h)=>{ g.strokeStyle="rgba(255,255,255,.75)"; g.lineWidth=2; for(let x=0;x<=W;x++){g.beginPath();g.moveTo(x*32,0);g.lineTo(x*32,h);g.stroke();} for(let z=0;z<=D;z++){g.beginPath();g.moveTo(0,z*32);g.lineTo(w,z*32);g.stroke();} g.fillStyle="rgba(58,89,152,.45)"; g.fillRect(DOOR.x*32+2,DOOR.z*32+2,28,28); });
-const gridM=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshBasicMaterial({map:gridTex,transparent:true,depthWrite:false})); gridM.rotation.x=-Math.PI/2; gridM.position.set((W-1)/2,.02,(D-1)/2); gridM.visible=false; scene.add(gridM);
+const gridM=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false})); gridM.rotation.x=-Math.PI/2; gridM.visible=false; scene.add(gridM);
+function buildGrid(){ const t=D3.canvasTex(W*32,D*32,(g,w,h)=>{ g.strokeStyle="rgba(255,255,255,.75)"; g.lineWidth=2; for(let x=0;x<=W;x++){g.beginPath();g.moveTo(x*32,0);g.lineTo(x*32,h);g.stroke();} for(let z=0;z<=D;z++){g.beginPath();g.moveTo(0,z*32);g.lineTo(w,z*32);g.stroke();} g.fillStyle="rgba(58,89,152,.45)"; g.fillRect(DOOR.x*32+2,DOOR.z*32+2,28,28); });
+  if(gridM.material.map) gridM.material.map.dispose(); gridM.material.map=t; gridM.material.needsUpdate=true; gridM.scale.set(W,D,1); gridM.position.set((W-1)/2,.02,(D-1)/2); }
+buildGrid();
 // ---------------- layout / grid ----------------
 const FURN=D3.FURN, furnG=new T.Group(); scene.add(furnG);
 const rot=(a,b,r)=>{ for(let i=0;i<(r&3);i++){ const t=a; a=b; b=-t; } return [a,b]; };
@@ -172,7 +178,8 @@ function analyze(){
       SEATS.push({x,z,cx,cz,r:it.r,dir:[dx,dz],table:(tb&&(tb.t==="table"||tb.t==="rtable"))?tb:null,stool:it.t==="stool",by:null}); } }
 }
 function cozy(){ let s=0; for(const it of S.layout) s+=FURN[it.t].dec||0; return s; }
-function cozyLvl(){ return clamp(Math.floor(cozy()/7),0,5); }
+function cozyMax(){ return 5+(S.lvl||0); }
+function cozyLvl(){ return clamp(Math.floor(cozy()/7),0,cozyMax()); }
 const meshOf=new Map();
 function buildFurn(){
   furnG.clear(); meshOf.clear();
@@ -185,7 +192,7 @@ const barista=D3.makeChar({skin:"#F3B79B",shirt:"#ffffff",pants:"#1A2035",apron:
 function placeBarista(){ const c=counterOf(); const [x,z]=local2w(c,0,0); barista.root.position.set(x,0,z); barista.root.rotation.y=(c.r&3)*Math.PI/2; }
 let custs=[], queue=[];
 function slotCell(k){ const i=QPATH.length-1-k; return QPATH[Math.max(0,i)]; }
-function maxQ(){ return Math.max(1,Math.min(5,QPATH.length-1)); }
+function maxQ(){ return Math.max(1,Math.min(5+(S.lvl||0),QPATH.length-1)); }
 function newCust(item,kid,leader){
   const g=kid?(rnd()<.5?"f":"m"):(item.v==="iris"?"f":"m");
   const look=D3.randomLook(g,kid); const ch=D3.makeChar(look); ch.root.scale.setScalar(kid?.85:1.2);
@@ -261,7 +268,7 @@ function updService(dt){
   if(mode==="service"&&!ended){
     gm+=sdt*GM_PER_SEC;
     // spawning
-    if(gm<20.75*60){ const h=Math.floor(gm/60); let r=RATE[h]||1; const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
+    if(gm<20.75*60){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
       accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
     else if(!closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
     if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } }
@@ -503,7 +510,7 @@ function endDay(){
     <div class="stats"><div class="stat">$${L.earned}<small>Earned today 今日收入</small></div><div class="stat">$${S.money}<small>Total money 總金額</small></div>
     <div class="stat" style="color:#1f8a3a">✓ ${L.right}<small>Right orders 正確</small></div><div class="stat" style="color:#CD5C5C">✗ ${L.wrong}<small>Wrong orders 錯誤</small></div>
     <div class="stat">${st?"★ "+st.toFixed(1):"–"}<small>Rating 評價</small></div><div class="stat">${L.lost}<small>Left angry 等太久離開</small></div>
-    <div class="stat">📦 ${L.restockOK}/${L.restockOK+L.restockBad}<small>Restock right 進貨正確</small></div><div class="stat">${cozyLvl()}/5<small>Cozy level 舒適度</small></div></div>
+    <div class="stat">📦 ${L.restockOK}/${L.restockOK+L.restockBad}<small>Restock right 進貨正確</small></div><div class="stat">${cozyLvl()}/${cozyMax()}<small>Cozy level 舒適度</small></div></div>
     <div class="words"><b>Words to review 複習單字</b>${words}</div>
     <div class="btns"><button class="big" id="sNext">Next day ▶<small>下一天：${DAYF[(S.day-1)%7]}</small></button></div></div>`);
   $("#sNext").onclick=()=>{ sfx("pop"); enterDesign(); };
@@ -514,10 +521,26 @@ function clearHL(){ hl.clear(); }
 function showHL(it,okc){ hl.clear(); hlM.color.set(okc==="bad"?0xff5050:okc==="sel"?0xFFD700:0x5BBE8A); for(const [x,z] of cells(it)){ const m=new T.Mesh(new T.PlaneGeometry(.94,.94),hlM); m.rotation.x=-Math.PI/2; m.position.set(x,.03,z); hl.add(m); } }
 function drawShop(){
   const order=["chair","table","stool","rtable","plant","menu","lamp","rug","bigplant","sofa","shelf","cakecase","bear","jukebox"];
-  $("#shop").innerHTML=order.map(t=>{ const f=FURN[t], own=S.inv[t]||0, lock=f.day&&S.day<f.day;
+  const lv=S.lvl||0, mx=lv>=SIZES.length-1, np=EXP_PRICE[lv+1];
+  const exp=`<button class="card exp ${!mx&&S.money<np?"poor":""}" id="cExp"><span class="ico">🏗️</span>Expand café<br><small>擴建店面</small><span class="lv">Lv ${lv+1}/${SIZES.length} · ${W}×${D}</span><span class="pr">${mx?"MAX 已最大":"→ "+SIZES[lv+1].join("×")+" · $"+np}</span></button>`;
+  $("#shop").innerHTML=exp+order.map(t=>{ const f=FURN[t], own=S.inv[t]||0, lock=f.day&&S.day<f.day;
     return `<button class="card ${lock?"lock":""} ${!own&&!lock&&S.money<f.price?"poor":""}" data-t="${t}">${img(TH["u_"+t])}${f.name}<br><small>${f.zh}</small><span class="pr ${own?"own":""}">${lock?"🔒 Day "+f.day:own?"Stored ×"+own:"$"+f.price}</span></button>`; }).join("");
-  $("#shop").querySelectorAll(".card").forEach(b=>b.onclick=()=>shopTap(b.dataset.t));
+  $("#shop").querySelectorAll(".card[data-t]").forEach(b=>b.onclick=()=>shopTap(b.dataset.t)); $("#cExp").onclick=expandCafe;
 }
+let grow=null;
+function expandCafe(){
+  if(mode!=="design") return; if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
+  const lv=S.lvl||0; if(lv>=SIZES.length-1){ toast("Max size!","店面已經最大了"); return; }
+  const price=EXP_PRICE[lv+1]; if(S.money<price){ toast("Need $"+price,"擴建需要 $"+price+"，多接幾單吧！"); sfx("buzz"); return; }
+  const ow=W, od=D; S.money-=price; S.lvl=lv+1; setSize(S.lvl); dsel=null;
+  buildRoom(); buildGrid(); if(CITY){ CITY.dispose(); CITY=window.buildCity(scene,W,D); } buildFurn(); fit(); save();
+  grow={t:0,sx:ow/W,sz:od/D}; applyGrow(0); gridM.visible=false;
+  sfx("place"); setTimeout(()=>sfx("place"),250); setTimeout(()=>{ sfx("fanfare"); sfx("sparkle"); },700);
+  toast("Café expanded! "+W+"×"+D,"店面擴建完成！更多座位、更多客人","#9BFF9B");
+  drawShop(); updHUD(); refreshGhost();
+}
+function applyGrow(k){ const e=k<1?1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2):1; const sx=grow.sx+(1-grow.sx)*e, sz=grow.sz+(1-grow.sz)*e;
+  room.scale.set(sx,1,sz); room.position.set(-.5*(1-sx),0,-.5*(1-sz)); }
 function drawAct(){
   const a=$("#actBar"); const show=(id,v)=>$(id).classList.toggle("hide",!v);
   show("#aRot",!!(ghost||dsel)); show("#aMove",!!dsel&&!ghost); show("#aStore",!!dsel&&!ghost&&!FURN[dsel.t].fixed); show("#aPlace",!!ghost); show("#aCancel",!!(ghost||dsel));
@@ -568,6 +591,7 @@ function frame(now){
   requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now; if(document.hidden) return;
   if(mode==="service"||mode==="summary") updService(dt); else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
   if(CITY) CITY.update(dt);
+  if(grow){ grow.t+=dt/1.3; applyGrow(Math.min(1,grow.t)); if(grow.t>=1){ grow=null; room.scale.set(1,1,1); room.position.set(0,0,0); if(mode==="design") gridM.visible=true; for(const [x,z] of [[-.5,-.5],[W-.5,-.5],[-.5,D-.5],[W-.5,D-.5]]) floater("✨",x,1.2,z); } }
   if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
   if(mode==="service"){ const r=rushName(); const key=r?r[0]:""; if(key!==banCur&&gm<21*60){ banCur=key; if(r) banner(r[0],r[1]); else $("#banner").classList.add("hide"); } if(Math.floor(now/250)!==frame.lt){ frame.lt=Math.floor(now/250); updHUD(); } }
   const [hh,mh]=room.userData.clock; const tm=mode==="service"?gm:8*60; mh.rotation.z=-(tm%60)/60*Math.PI*2; hh.rotation.z=-((tm/60)%12)/12*Math.PI*2;
@@ -594,10 +618,10 @@ async function boot(){
   loadPacks("voice");
 }
 $("#btnStart").onclick=()=>{ unlockAudio(); startMusic(); sfx("pop"); $("#title").classList.add("hide"); enterDesign(); };
-$("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furniture will reset.\n重新開始？金錢與家具會重設。")) return; S=fresh(); save(); buildFurn(); $("#btnReset").classList.add("hide"); $("#btnStart").textContent="Start 開始"; };
+$("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furniture will reset.\n重新開始？金錢與家具會重設。")) return; S=fresh(); save(); setSize(0); buildRoom(); buildGrid(); if(CITY){ CITY.dispose(); CITY=window.buildCity(scene,W,D); } fit(); buildFurn(); $("#btnReset").classList.add("hide"); $("#btnStart").textContent="Start 開始"; };
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();

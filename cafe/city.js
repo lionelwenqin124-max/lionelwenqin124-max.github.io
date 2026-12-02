@@ -14,7 +14,7 @@ function merge(group){ // bake static Lambert meshes into one mesh per material
   return out;
 }
 function buildCity(scene,W,D){
-  const {box,cyl,mat,canvasTex,shadow}=window.M3;
+  const {box,cyl,mat,canvasTex,shadow}=window.M3; const root=new T.Group(); scene.add(root);
   const G=new T.Group(); const front=D-.5;
   const glow=c=>new T.MeshBasicMaterial({color:new T.Color(c)});
   const lit=glow("#FFE38A"), dark=mat("#5a6c8a");
@@ -76,7 +76,7 @@ function buildCity(scene,W,D){
   cyl(.1,.12,.35,"#CD5C5C",-1.6,.18,D+1.15,G,8); box(.3,.45,.3,"#3A5998",W+.7,.22,D-.1,G); box(.32,.06,.32,"#2b447a",W+.7,.47,D-.1,G);
   // flower boxes in front of café
   for(const x of [3.2,5.4]){ box(1.2,.25,.25,"#B97A4A",x,.12,D-.3+.25,G); for(let i=0;i<5;i++){ const f=new T.Mesh(new T.IcosahedronGeometry(.08,0),mat(["#FFB6C1","#FFD700","#CD5C5C","#ffffff","#8E6CCF"][i])); f.position.set(x-.45+i*.22,.32,D-.05); G.add(f);} }
-  const city=merge(G); scene.add(city);
+  const city=merge(G); root.add(city);
   // ---- cars ----
   const CARC=["#CD5C5C","#3A5998","#FFD700","#5BBE8A","#ffffff","#FF9F43","#8E6CCF"];
   const car=(col,kind)=>{ const c=new T.Group(); const L=kind==="bus"?3.2:kind==="van"?1.6:1.3, H=kind==="bus"?1.0:.38;
@@ -85,20 +85,21 @@ function buildCity(scene,W,D){
     for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=cyl(.16,.16,.12,"#1A2035",sx*L*.32,.16,sz*.36,c,8); w.rotation.x=Math.PI/2; }
     const hl=new T.Mesh(new T.BoxGeometry(.04,.08,.5),glow("#FFF3B0")); hl.position.set(L/2+.01,.4,0); c.add(hl); shadow(L+.1,.85,0,0,c); return c; };
   const cars=[]; const lanes=[{z:D+2.35,dir:1},{z:D+3.6,dir:-1}];
-  [[0,"car",-6],[0,"van",4],[1,"car",-2],[1,"bus",9],[0,"car",12],[1,"car",15]].forEach(([l,k,x],i)=>{ const c=car(k==="bus"?"#FFD700":CARC[i%CARC.length],k); const ln=lanes[l]; c.position.set(x,0,ln.z); c.rotation.y=ln.dir>0?0:Math.PI; scene.add(c); cars.push({o:c,v:ln.dir*(k==="bus"?1.3:1.8+i*.15)}); });
+  [[0,"car",-6],[0,"van",4],[1,"car",-2],[1,"bus",9],[0,"car",12],[1,"car",15]].forEach(([l,k,x],i)=>{ const c=car(k==="bus"?"#FFD700":CARC[i%CARC.length],k); const ln=lanes[l]; c.position.set(x,0,ln.z); c.rotation.y=ln.dir>0?0:Math.PI; root.add(c); cars.push({o:c,v:ln.dir*(k==="bus"?1.3:1.8+i*.15)}); });
   // parked
-  [[-5.4,"#3A5998"],[W+5.2,"#FFB6C1"]].forEach(([x,col])=>{ const c=car(col,"car"); c.position.set(x,0,D+1.75); scene.add(c); });
-  { const c=car("#CD5C5C","car"); c.position.set(W+2.0,0,1.0); c.rotation.y=Math.PI/2; scene.add(c); }
+  [[-5.4,"#3A5998"],[W+5.2,"#FFB6C1"]].forEach(([x,col])=>{ const c=car(col,"car"); c.position.set(x,0,D+1.75); root.add(c); });
+  { const c=car("#CD5C5C","car"); c.position.set(W+2.0,0,1.0); c.rotation.y=Math.PI/2; root.add(c); }
   // ---- pedestrians ----
   const peds=[]; const PZ=[D+1.05,D+5.25,D+5.45];
   for(let i=0;i<5;i++){ const g=i%2?"f":"m"; const ch=window.M3.makeChar(window.M3.randomLook(g,false)); ch.root.scale.setScalar(1.15); const z=PZ[i%3]; const dir=i%2?1:-1;
-    ch.root.position.set(-10+i*5,0,z+(i%2)*.1); ch.root.rotation.y=dir>0?Math.PI/2:-Math.PI/2; ch.mode="walk"; scene.add(ch.root); peds.push({ch,dir,sp:.9+i*.12}); }
+    ch.root.position.set(-10+i*5,0,z+(i%2)*.1); ch.root.rotation.y=dir>0?Math.PI/2:-Math.PI/2; ch.mode="walk"; root.add(ch.root); peds.push({ch,dir,sp:.9+i*.12}); }
   const X0=-12, X1=W+9;
   function update(dt){
     for(const c of cars){ c.o.position.x+=c.v*dt; if(c.v>0&&c.o.position.x>X1+3) c.o.position.x=X0-3; if(c.v<0&&c.o.position.x<X0-3) c.o.position.x=X1+3; }
     for(const p of peds){ const r=p.ch.root; r.position.x+=p.dir*p.sp*dt; if(r.position.x>X1) r.position.x=X0; if(r.position.x<X0) r.position.x=X1; window.M3.animChar(p.ch,dt); }
   }
-  return {update,group:city};
+  function dispose(){ scene.remove(root); root.traverse(o=>{ if(o.geometry&&o.parent===city) o.geometry.dispose(); }); }
+  return {update,dispose,group:root};
 }
 window.buildCity=buildCity;
 })();
