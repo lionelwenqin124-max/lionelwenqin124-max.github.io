@@ -1440,6 +1440,19 @@ function makeThumbs(){
 /* events */
 
 // ---------------- events ----------------
+const EV_IMG={quake:"img/events/quake.webp",dash:"img/events/dash.webp",dispute:"img/events/dispute.webp",difficult:"img/events/difficult.webp",power:"img/events/power.webp",critic:"img/events/critic.webp",rain:"img/events/rain.webp",spill:"img/events/spill.webp"};
+function evArtSrc(type){ return (window.EVART&&window.EVART[type])||EV_IMG[type]||""; }
+function evArtHTML(type){ const src=evArtSrc(type); return src?`<div class="evArt"><img src="${src}" alt="" draggable="false"></div>`:""; }
+function preloadEvArt(){ Object.keys(EV_IMG).forEach(k=>{ const i=new Image(); i.decoding="async"; i.src=evArtSrc(k); }); }
+function evFlashArt(type,ms){
+  const el=$("#evPeek"); if(!el) return;
+  const html=evArtHTML(type);
+  if(!html){ el.classList.add("hide"); el.innerHTML=""; return; }
+  el.innerHTML=html; el.classList.remove("hide");
+  clearTimeout(evFlashArt.t);
+  evFlashArt.t=setTimeout(()=>{ el.classList.add("hide"); }, ms||4000);
+}
+function evHideArt(){ const el=$("#evPeek"); if(el){ el.classList.add("hide"); el.innerHTML=""; } clearTimeout(evFlashArt.t); }
 const EV_KINDS=["quake","dash","dispute","difficult","power","critic","rain","spill"];
 const DASH=[
   {id:"ev_dash1",v:"orion",t:"Stop! He's wearing a red cap and a yellow shirt. He's running to the door!",zh:"停下！他戴紅色帽子、穿黃色上衣，正向門口跑！",kw:[["red cap","紅色帽子"],["yellow shirt","黃色上衣"],["to the door","向門口"]],
@@ -1495,6 +1508,7 @@ function evShowSkip(){
   }
 }
 function hideDashUI(){
+  const a=$("#evDashArt"); if(a) a.classList.add("hide");
   const d=$("#evDash"); if(d) d.classList.add("hide");
   const s=$("#evDashSkip"); if(s) s.classList.add("hide");
   const h=$("#dashHits"); if(h) h.innerHTML="";
@@ -1517,6 +1531,8 @@ function showDashBar(d){
   const el=$("#evDash"), tx=$("#evDashTx");
   if(!el||!tx) return;
   tx.innerHTML="Who ran away? Tap the person.<small>"+esc(d.zh||"聽描述，點選對的人")+"</small>";
+  const art=$("#evDashArt"), img=art&&art.querySelector("img"), src=evArtSrc("dash");
+  if(art&&img&&src){ img.src=src; art.classList.remove("hide"); } else if(art) art.classList.add("hide");
   el.classList.remove("hide");
   const sk=$("#evDashSkip"); if(sk){ sk.classList.add("hide"); sk.onclick=()=>{ unlockAudio(); evSkip(); }; }
   const rp=$("#evDashRep"); if(rp) rp.onclick=()=>{ unlockAudio(); playVoice(d.id); };
@@ -1560,7 +1576,7 @@ function evMcq(audioId, title, titleZh, q, qzh, opts, ans, kw, text, zh, ondone)
   const order=[0,1,2].sort(()=>rnd()-.5);
   ev.pending=ondone;
   ev.age=0; ev.t0=performance.now(); ev.skipShown=0; ev.ttl=20; ev.skipAt=8;
-  evOpenBox(`<div class="mh"><div class="tt">${esc(title)}<small>${esc(titleZh)}</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
+  evOpenBox(`${evArtHTML(ev&&ev.type)}<div class="mh"><div class="tt">${esc(title)}<small>${esc(titleZh)}</small></div><button class="replay" id="evRep">🔊 Replay</button></div>
     <div class="q">${esc(q)}<small>${esc(qzh)}</small></div>
     ${order.map(i=>`<button class="opt" data-o="${i}">${esc(opts[i])}</button>`).join("")}`);
   const play=()=>{ const b=$("#evRep"); if(b) b.classList.add("playing"); playVoice(audioId,()=>{ const x=$("#evRep"); x&&x.classList.remove("playing"); }); };
@@ -1603,7 +1619,7 @@ function tickEvents(dt){
 }
 function clearEvent(silent){
   evClearTO();
-  evCloseBox(); evBanner("","","",1); $("#evBan").classList.add("hide");
+  evCloseBox(); evBanner("","","",1); $("#evBan").classList.add("hide"); evHideArt();
   $("#shade").classList.add("hide"); $("#rainFX").classList.add("hide");
   hideDashUI();
   const mop=$("#evMop"); if(mop) mop.remove();
@@ -1665,7 +1681,7 @@ function startEvent(type){
         admitParty(c);
         c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
       }catch(e){ console.error(e); }
-      ev=null; /* event is the customer herself — never a lock */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
+      evFlashArt("critic",4000); ev=null; /* event is the customer herself — never a lock */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
     rain(){ evBanner("A rain shower!","下雨了！","rain",3500); $("#rainFX").classList.remove("hide"); sfx("rain"); evRain=2.2*60;
       evMcq("ev_rain","Rain shower 下雨","客人想進來避雨","What should you say?","你該說什麼？",
         ["Yes, please come in and sit down.","Sorry, we are closed.","Wait outside in the rain."],0,
@@ -1679,6 +1695,7 @@ function startEvent(type){
       const g=new T.Group(); const pud=new T.Mesh(new T.CircleGeometry(.45,16), new T.MeshBasicMaterial({color:0xFF9F43,transparent:true,opacity:.75,depthWrite:false}));
       pud.rotation.x=-Math.PI/2; pud.position.set(x,.03,z); g.add(pud); scene.add(g); ev.mesh=g;
       const wrap=document.createElement("div"); wrap.id="evMopWrap";
+      wrap.innerHTML=evArtHTML("spill");
       const btn=document.createElement("button"); btn.id="evMop"; btn.innerHTML="Mop it up<small style='display:block;font-size:12px'>擦掉</small>";
       btn.onclick=()=>{ if(!ev||ev.type!=="spill"||!ev.live) return; unlockAudio(); ev.live=0; evPay(true,6,"All clean! +$6","擦乾淨了！+$6"); clearEvent(true); };
       wrap.appendChild(btn); document.body.appendChild(wrap); evArmEscape();
@@ -1717,6 +1734,7 @@ function bootTestPanel(){
 
 async function boot(){
   bootTestPanel();
+  preloadEvArt();
   if(!counterOf()||validate(S.layout,counterOf())) repairLayout(); buildFurn(); setInsets(); fit(); requestAnimationFrame(frame);
   // idle crowd for the title
   const fill=$("#loadfill");
