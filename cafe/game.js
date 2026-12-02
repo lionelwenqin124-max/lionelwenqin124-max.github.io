@@ -180,38 +180,46 @@ function nearestTable(cx,cz,pref){
     const o=OCC[tz][tx]; if(o&&(o.t==="table"||o.t==="rtable")) return o; }
   return null; }
 function walkableTile(x,z,occ){ if(x<0||z<0||x>=W||z>=D) return false; return !occ[z][x]; }
+function doorApproach(x,z){
+  if(x===DOOR.x&&z===DOOR.z) return true;
+  let idx=0,idz=0;
+  if(DOOR.z>=D-1) idz=-1; else if(DOOR.z<=0) idz=1; else if(DOOR.x<=0) idx=1; else if(DOOR.x>=W-1) idx=-1; else idz=-1;
+  return x===DOOR.x+idx && z===DOOR.z+idz;
+}
 function buildQueuePath(){
   QPATH=[];
   if(!counterOf()) return;
   const sc=serviceCell(), occ=OCC||occGrid(S.layout);
   if(!sc||sc[0]<0||sc[1]<0||sc[0]>=W||sc[1]>=D) return;
-  const door=[DOOR.x,DOOR.z], used=new Set();
-  const add=(x,z)=>{
-    const k=z*W+x; if(used.has(k)) return false;
-    if(x===door[0]&&z===door[1]) return false;
+  const MAXQ=4;
+  const ok=(x,z,first)=>{
+    if(x<0||z<0||x>=W||z>=D) return false;
+    if(doorApproach(x,z) && !(first||(x===sc[0]&&z===sc[1]))) return false;
     if(!(x===sc[0]&&z===sc[1]) && !walkableTile(x,z,occ)) return false;
-    used.add(k); QPATH.push([x,z]); return true;
+    return true;
   };
-  const raw=bfs(occ,door,sc);
-  if(raw&&raw.length){ for(let i=raw.length-1;i>=0;i--) add(raw[i][0],raw[i][1]); }
-  else if(walkableTile(sc[0],sc[1],occ)||true) add(sc[0],sc[1]);
-  // If the shortest path is short, try to grow a line that bends around furniture
-  const MAX=Math.max(6,5+(S.lvl||0));
-  while(QPATH.length<MAX){
-    const last=QPATH[QPATH.length-1]; if(!last) break;
-    const cands=[];
-    for(const [dx,dz] of DIRS){
-      const x=last[0]+dx, z=last[1]+dz;
-      if(x===door[0]&&z===door[1]) continue;
-      if(!walkableTile(x,z,occ)||used.has(z*W+x)) continue;
-      const away=(Math.abs(x-sc[0])+Math.abs(z-sc[1]))-(Math.abs(last[0]-sc[0])+Math.abs(last[1]-sc[1]));
-      const toDoor=-(Math.abs(x-door[0])+Math.abs(z-door[1]));
-      cands.push({x,z,s:away*3+toDoor});
+  const lineIn=(dx,dz)=>{
+    const line=[];
+    for(let i=0;i<MAXQ;i++){
+      const x=sc[0]+dx*i, z=sc[1]+dz*i;
+      if(!ok(x,z,i===0)) break;
+      line.push([x,z]);
     }
-    cands.sort((a,b)=>b.s-a.s);
-    if(!cands.length) break;
-    add(cands[0].x,cands[0].z);
-  }
+    return line;
+  };
+  const sx=Math.sign(DOOR.x-sc[0]), sz=Math.sign(DOOR.z-sc[1]);
+  const scored=DIRS.map(([dx,dz])=>{
+    const line=lineIn(dx,dz);
+    const toward=dx*sx+dz*sz;
+    const onDoor=line.some(([x,z])=>doorApproach(x,z)||(x===DOOR.x&&z===DOOR.z));
+    return {line,toward,onDoor,n:line.length};
+  });
+  // Prefer a straight line that does not run into the door path, even if it's shorter
+  const away=scored.filter(s=>s.toward<=0 && !s.onDoor && s.n>=2);
+  const pool=away.length?away:scored.filter(s=>s.toward<=0 && s.n>=1);
+  const use=pool.length?pool:scored;
+  use.sort((a,b)=>b.n-a.n || a.toward-b.toward);
+  QPATH=use[0]&&use[0].line.length?use[0].line:[[sc[0],sc[1]]];
 }
 function analyze(){
   OCC=occGrid(S.layout); SEATS=[]; buildQueuePath();
@@ -284,7 +292,7 @@ function partyEntering(){
     return p.z>D-0.9 || inDoor(c);
   });
 }
-function canAdmit(){ return indoorCount()<maxQ() && !doorBusy(null) && !partyEntering(); }
+function canAdmit(){ return indoorCount()<maxQ(); }
 function sidewalkSpot(i,side){ const s=side<0?-1:1; return {x:DOOR.x+s*(1.25+i*SIDE_SP), z:WALKZ}; }
 function packSidewalk(){
   const L=waitOut.filter(c=>(c.side||1)<0), R=waitOut.filter(c=>(c.side||1)>=0);
@@ -451,40 +459,24 @@ function exitRoute(c){
   ]);
 }
 function moveAlong(c,dt){
-  const p=c.ch.root.position; if(!c.pts.length) return false;
+  const p=c.ch.root.position; if(!c.pts||!c.pts.length) return false;
   c._moved=0;
-  const lined=c.st==="enter"||c.st==="queue"||c.st==="order"||c.st==="waitOut";
-  const soft=allowPass(c);
-  // wait briefly if the next tile is taken; after ~1.5s, pass through instead of freezing
-  if(lined && nextBlocked(c) && !soft){
-    c.blockT=(c.blockT||0)+dt;
-    if(c.blockT>1.5){ c.passThru=1.2; }
-    else return true;
-  }
   const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.2:2.0)*dt;
-  if(d<=0.04){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; return !!c.pts.length || d>0; }
-  let stepped=cappedStep(c,t.x,t.z,sp,allowPass(c));
-  if(d>.001){ c.ch.root.rotation.y=Math.atan2(dx,dz); }
-  if(c.passThru>0){ c.passThru-=dt; if(c.passThru<=0) c.passThru=0; }
-  if(stepped>0.008){ c.blockT=0; c._moved=1; }
-  else if(d>0.05){
-    c.blockT=(c.blockT||0)+dt;
-    if(c.blockT>1.5){
-      c.passThru=1.2;
-      const sp2=Math.min(sp,d);
-      p.x+=dx/d*sp2; p.z+=dz/d*sp2;
-      stepped=sp2; c._moved=1;
-    }
+  if(d>.001) c.ch.root.rotation.y=Math.atan2(dx,dz);
+  if(d<=sp||d<=0.04){
+    p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone";
+    c._moved=d>0.01?1:0;
+    return !!c.pts.length;
   }
-  const nd=Math.hypot(t.x-p.x,t.z-p.z);
-  if(nd<=0.05 && stepped>0){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; }
+  p.x+=dx/d*sp; p.z+=dz/d*sp;
+  c._moved=1;
   return true;
 }
 
 // ---------------- clock / day ----------------
 let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false, ending=false, evUI=false, evRain=0, ev=null, evQueue=[], shake=0;
 function fmtTime(m){ m=Math.min(m,21*60); let h=Math.floor(m/60), mm=Math.floor(m%60); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(mm).padStart(2,"0")+" "+ap; }
-const RATE={8:2.6,9:1.4,10:.8,11:1.2,12:3.6,13:2.0,14:.8,15:1.0,16:.8,17:1.3,18:2.6,19:1.2,20:.7};
+const RATE={8:1.3,9:0.7,10:0.45,11:0.6,12:1.5,13:0.9,14:0.45,15:0.55,16:0.45,17:0.7,18:1.3,19:0.65,20:0.4};
 function rushName(){ const h=gm/60; if(h<9.5) return ["Morning coffee rush ☕ 早晨咖啡潮","rush"]; if(h>=12&&h<13.5) return ["LUNCH RUSH! 午餐尖峰 🍔","rush"]; if(h>=18&&h<19.25) return ["Dinner time 晚餐時段 🌙","rush"]; return null; }
 function pickItem(family){
   const d=S.day, maxLv=d<=1?1:d===2?2:3; const morning=gm<9.5*60;
@@ -496,16 +488,14 @@ function pickItem(family){
   const it=pickA(fresh); S.used.push(it.id); return it;
 }
 function spawn(forceFam){
-  const we=isWeekend(S.day), famP=we?.45:(gm>15*60?.12:.04);
+  if(!canAdmit()) return false; // no sidewalk waiting line — just wait until a slot is free
+  const we=isWeekend(S.day), famP=we?.22:(gm>15*60?.1:.04);
   const family=(forceFam||rnd()<famP) && DATA.orders.some(o=>o.kids>0);
   const item=pickItem(family);
   const c=newCust(item,false,null); const rush=!!rushName();
   c.patMax=c.pat=rush?55:75;
   if(family){ for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.side=c.side; k.st="follow"; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.9*(i+1)):(.9*(i+1))),0,WALKZ); } }
-  // Everyone arrives on the sidewalk first; only one party is admitted through the door at a time
-  if(waitOut.length===0 && canAdmit()){ admitParty(c); return true; }
-  if(waitOut.length<MAX_WAIT){ parkOutside(c); return true; }
-  sendPasserby(c); return true;
+  admitParty(c); return true;
 }
 function reslot(){ assignSlots(); tryAdmit(); }
 function leaveQueue(c){ const i=queue.indexOf(c); if(i>=0){ queue.splice(i,1); } removeEl(c,"bub"); removeEl(c,"pat"); reslot(); }
@@ -620,7 +610,7 @@ function updService(dt){
   if(mode==="service"&&!ended){
     if(!paused) gm+=sdt*GM_PER_SEC;
     // spawning
-    if(!paused && gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35); if(evRain>0) r*=2.2;
+    if(!paused && gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.7:1.12); if(evRain>0) r*=1.35;
       accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
     else if(!paused && gm>=20.75*60 && !closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
     if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } for(const c of [...waitOut]){ waitOut=waitOut.filter(x=>x!==c); c.noRate=1; leaveAll(c); } }
@@ -682,7 +672,7 @@ function updService(dt){
     else if(c.st==="leaving"){ if(!moveAlong(c,sdt)){ if(c.st!=="gone") exitRoute(c); } ch.mode="walk"; }
     D3.animChar(ch,dt);
   }
-  if(!paused){ separateAgents(); tickOverlap(); trackStill(sdt); }
+  if(!paused){ tickOverlap(); trackStill(sdt); }
   // remove gone
   for(const c of custs) if(c.st==="gone"&&!c.dead){ c.dead=1; chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); }
   if(custs.length>40) custs=custs.filter(c=>!c.dead);
@@ -1514,7 +1504,7 @@ function startEvent(type){
     critic(){ evBanner("A food writer is here!","美食評論家來了！","good",4000);
       const item={id:"ev_critic",v:"iris",lv:2,kids:0,t:"Hello. I'm a food writer. I'd like a vegetable pasta and a small tea, for here.",zh:"你好，我是美食專欄作家。我要一份蔬菜義大利麵和一杯小杯紅茶，內用。",o:[{i:"pasta",s:"",q:1},{i:"tea",s:"S",q:1}],pl:"here",kw:[["food writer","美食專欄作家"],["vegetable pasta","蔬菜義大利麵"],["small tea","小杯紅茶"]],type:"build"};
       try{
-        const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; if(!queue.includes(c)) queue.unshift(c); assignSlots(); c.st="enter"; c.pts=[]; goToSlot(c); if(indoorCount()>maxQ() && queue.length>1){ const last=queue.pop(); parkOutside(last); assignSlots(); }
+        const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; if(!queue.includes(c)) queue.unshift(c); assignSlots(); c.st="enter"; c.pts=[]; goToSlot(c); if(indoorCount()>maxQ() && queue.length>1){ const last=queue.pop(); assignSlots(); last.noRate=1; leaveAll(last); }
         c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
       }catch(e){ console.error(e); }
       ev=null; /* event is the customer herself — never a lock */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
@@ -1584,6 +1574,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ ghost:()=>ghost&&{t:ghost.it.t,c:ghost.it.c,x:ghost.it.x,z:ghost.it.z,r:ghost.it.r,isNew:!!ghost.isNew,fromInv:!!ghost.fromInv,shopDrag:!!ghost.shopDrag,ok:!validate(S.layout,ghost.it)}, act:()=>[...document.querySelectorAll("#actBar .act")].filter(b=>!b.classList.contains("hide")).map(b=>({id:b.id,text:b.innerText.replace(/\s+/g," ").trim(),disabled:!!b.disabled})), buyAsk:()=>{const e=document.getElementById("buyAsk"); if(!e) return false; const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&!!e.innerHTML&&!e.classList.contains("hide");},  st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, ov:()=>({...ovStat,minD:ovStat.minD===99?99:+ovStat.minD.toFixed(3),lastMin:+(ovStat.lastMin||99).toFixed(3)}), resetOv:()=>{resetOverlap();}, stuck:()=>({maxStill:+(stuckStat.maxStill||0).toFixed(2),bad:stuckStat.bad.slice(),checked:stuckStat.checked}), resetStuck:()=>{resetStuck();}, clearPhones:()=>{ if(phone&&phone.el) try{phone.el.remove();}catch(e){} phone=null; if(dayLog) dayLog.phoneAt=[]; }, resetCrowd:()=>{ for(const c of custs){ try{ chars.remove(c.ch.root);}catch(e){} try{removeEl(c,'bub');removeEl(c,'pat');}catch(e){} if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); if(c.seat) c.seat.by=null; } custs=[]; queue=[]; waitOut=[]; cur=null; accSpawn=.3; resetStuck(); resetOverlap(); }, evLog:()=>({evOk:dayLog&&dayLog.evOk||0,evBad:dayLog&&dayLog.evBad||0,phoneMiss:dayLog&&dayLog.phoneMiss||0,earned:dayLog&&dayLog.earned}), evSkip:()=>{if(typeof evSkip==='function') evSkip();}, evUI:()=>!!evUI, evAge:()=>ev&&+(ev.age||0).toFixed(2), evLive:()=>!!(ev&&ev.live), evChars:()=>ev&&ev.chars&&ev.chars.map(c=>({ok:!!c._ok,x:+c.root.position.x.toFixed(2),z:+c.root.position.z.toFixed(2)})), forceLeaveFront:()=>{ const c=queue[0]; if(!c) return false; leaveQueue(c); c.st="leaving"; exitRoute(c); (c.kids||[]).forEach(k=>{k.st="follow";k.pts=[];}); return true; }, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, ov:()=>({...ovStat,minD:ovStat.minD===99?99:+ovStat.minD.toFixed(3),lastMin:+(ovStat.lastMin||99).toFixed(3)}), resetOv:()=>{resetOverlap();}, stuck:()=>({maxStill:+(stuckStat.maxStill||0).toFixed(2),bad:stuckStat.bad.slice(),checked:stuckStat.checked}), resetStuck:()=>{resetStuck();}, noEv:()=>{evQueue=[]; if(ev&&ev.live) evSkip();}, clearPhones:()=>{ if(phone&&phone.el) try{phone.el.remove();}catch(e){} phone=null; if(dayLog) dayLog.phoneAt=[]; }, resetCrowd:()=>{ for(const c of custs){ try{ chars.remove(c.ch.root);}catch(e){} try{removeEl(c,'bub');removeEl(c,'pat');}catch(e){} if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); if(c.seat) c.seat.by=null; } custs=[]; queue=[]; waitOut=[]; cur=null; accSpawn=.3; resetStuck(); resetOverlap(); }, evLog:()=>({evOk:dayLog&&dayLog.evOk||0,evBad:dayLog&&dayLog.evBad||0,phoneMiss:dayLog&&dayLog.phoneMiss||0,earned:dayLog&&dayLog.earned}), evSkip:()=>{if(typeof evSkip==='function') evSkip();}, evUI:()=>!!evUI, evAge:()=>ev&&+(ev.age||0).toFixed(2), evLive:()=>!!(ev&&ev.live), evChars:()=>ev&&ev.chars&&ev.chars.map(c=>({ok:!!c._ok,x:+c.root.position.x.toFixed(2),z:+c.root.position.z.toFixed(2)})), forceLeaveFront:()=>{ const c=queue[0]; if(!c) return false; leaveQueue(c); c.st="leaving"; exitRoute(c); (c.kids||[]).forEach(k=>{k.st="follow";k.pts=[];}); return true; }, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
