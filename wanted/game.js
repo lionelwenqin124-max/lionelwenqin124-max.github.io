@@ -9,14 +9,15 @@ function loadKey(k){
   if(loaded[k]) return loaded[k];
   const one=(f,tries)=>new Promise(res=>{const s=document.createElement("script");s.src="packs/"+f+"?v="+(window.PKV||1)+(tries?"&r="+tries:"");
     s.onload=res; s.onerror=()=>{ if(tries<2) one(f,tries+1).then(res); else res(); }; document.head.appendChild(s);});
-  return (loaded[k]=Promise.all(PK[k].map(f=>one(f,0))));
+  // load pack files in order — later files may += a string started in an earlier file
+  return (loaded[k]=PK[k].reduce((p,f)=>p.then(()=>one(f,0)), Promise.resolve()));
 }
 const IMG={};
 function img(p){ if(IMG[p]) return IMG[p]; const im=new Image(); im.decoding="async";
   IMG[p]=new Promise(res=>{ im.onload=()=>res(im); im.onerror=()=>res(null); im.src=A(p); }); IMG[p].im=im; return IMG[p]; }
 const charKeys=r=>[...new Set(r.slots.map(s=>s.person).filter(Boolean))];
 function loadRound(i){ const r=GD.rounds[i]; if(!r) return Promise.resolve();
-  const ks=charKeys(r); return Promise.all([loadKey("r"+String(i+1).padStart(2,"0")),...ks.map(loadKey)]).then(()=>Promise.all(ks.flatMap(c=>["idle","hit","run"].map(k=>img(`img/${c}_${k}.webp`)))).then(()=>loadAudio(`audio/r${String(i+1).padStart(2,"0")}.mp3`))); }
+  const ks=charKeys(r); return Promise.all([loadKey("r"+String(i+1).padStart(2,"0")),...ks.map(loadKey)]).then(()=>Promise.all(ks.flatMap(c=>["idle","hit","run","ko"].map(k=>img(`img/${c}_${k}.webp`)))).then(()=>loadAudio(`audio/r${String(i+1).padStart(2,"0")}.mp3`))); }
 /* ---------- audio: WebAudio for voice + fx, music via media element + GainNode ---------- */
 let actx=null, bgain=null, fxg=null, muted=false, BGV=.05, bgm=null;
 const BUF={};
@@ -82,6 +83,7 @@ let objs0=[];
 function frameOf(o,now){
   const C=o.C, clip=C[o.st], t=now-o.t0; let f;
   if(o.st==="idle") f=Math.floor(t*8)%clip.n;
+  else if(o.st==="ko") f=Math.min(clip.n-1,Math.floor(t*(clip.fps||8)));
   else if(o.st==="hit") f=Math.min(clip.n-1,Math.floor(t*10));
   else { const k=Math.floor(t*11); f=k<clip.n?k:6+((k-clip.n)%(clip.n-6)); }
   return {clip,f};
@@ -94,7 +96,7 @@ function drawObj(o,now){
   const {clip,f}=frameOf(o,now); const p=IMG[`img/${o.cid}_${o.st}.webp`]; const im=p&&p.im;
   const r=rectOf(o,now); const sx=(f%clip.cols)*clip.w, sy=Math.floor(f/clip.cols)*clip.h;
   ctx.save(); ctx.globalAlpha=o.alpha;
-  ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(o.x+o.dx-camX,GY+U*.01,U*.17,U*.035,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); const lying=o.st==="ko"&&(now-o.t0)>1.6; ctx.ellipse(o.x+o.dx-camX,GY+U*.01,lying?U*.42:U*.17,U*.035,0,0,7); ctx.fill();
   if(im&&im.complete&&im.naturalWidth){
     if(o.flip){ ctx.translate(r.X-camX+r.w,r.Y); ctx.scale(-1,1); ctx.drawImage(im,sx,sy,clip.w,clip.h,0,0,r.w,r.h); }
     else ctx.drawImage(im,sx,sy,clip.w,clip.h,r.X-camX,r.Y,r.w,r.h);
@@ -109,7 +111,9 @@ function drawProp(p){ const im=IMG[`img/p_${p.k}.webp`]&&IMG[`img/p_${p.k}.webp`
 function mkSplat(){ const b=[]; for(let i=0;i<9;i++){ const a=Math.random()*6.28, d=Math.random()*.9; b.push([Math.cos(a)*d,Math.sin(a)*d,.25+Math.random()*.35]); }
   for(let i=0;i<7;i++){ const a=Math.random()*6.28; b.push([Math.cos(a)*1.25,Math.sin(a)*1.25,.08+Math.random()*.1]); } return b; }
 function drawSplat(s,o,now){
-  const r=rectOf(o,now); const age=Math.min(1,(now-s.t)*6); const cx=o.x+o.dx-camX, cy=r.Y+r.h*.36, R0=U*.11*age;
+  const r=rectOf(o,now); const age=Math.min(1,(now-s.t)*6);
+  const clip=o.C[o.st]||o.C.idle, t=Math.max(0,now-o.t0), k=o.st==="ko"?Math.min(1,t/((clip.n-1)/(clip.fps||8))):0;
+  const cx=o.x+o.dx-camX+((clip.cx1||0.5)-(clip.cx0||0.5))*k*r.w, cy=r.Y+r.h*((clip.chy0||0.36)+((clip.chy1||0.7)-(clip.chy0||0.36))*k), R0=U*.11*age;
   ctx.fillStyle=s.col; ctx.beginPath(); s.b.forEach(([x,y,rr])=>{ ctx.moveTo(cx+x*R0+rr*R0,cy+y*R0); ctx.arc(cx+x*R0,cy+y*R0,rr*R0,0,7); }); ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(cx-R0*.25,cy-R0*.25,R0*.18,0,7); ctx.fill();
 }
@@ -222,12 +226,12 @@ $("#btnTag").onclick=()=>{
 };
 function resolve(o){
   const ok=o.cid===R.t, tgt=objs.find(x=>x.cid===R.t), now=performance.now()/1000;
-  o.st="hit"; o.t0=now;
+  o.st=ok?"ko":"hit"; o.t0=now;
   history.push({n:ri+1,ok,text:R.text});
   if(ok){ score++; streak++; hud(); fx("sfx/caught.mp3",.6); setTimeout(()=>fx("sfx/siren.mp3",.25),300);
     banner("SUSPECT CAUGHT!","ok"); const male=GD.chars[R.t].sex==="m";
     setTimeout(()=>voice(R.v==="iris"?"audio/ok_iris.mp3":(male?"audio/ok_orion.mp3":"audio/okf_orion.mp3")),700);
-    transcript(true); finish(); }
+    transcript(true); finish(4200); }
   else { lives--; streak=0; hud(); banner("WRONG PERSON!<small>The suspect escaped.</small>","bad");
     marker={o:tgt};
     const off=worldW<W?(W-worldW)/2:0; if(worldW>W) camTarget=Math.max(0,Math.min(worldW-W,tgt.x-W/2));
@@ -236,9 +240,9 @@ function resolve(o){
     setTimeout(()=>{ marker=null; },3600);
     transcript(true); finish(); }
 }
-function finish(){
+function finish(ms){
   setTimeout(()=>{ if(lives<=0){ $("#btnNext").textContent="RESULTS ▶"; } else $("#btnNext").textContent=ri===19?"RESULTS ▶":"NEXT ▶";
-    $("#btnTag").classList.add("hide"); $("#btnNext").classList.remove("hide"); },1200);
+    $("#btnTag").classList.add("hide"); $("#btnNext").classList.remove("hide"); },ms==null?1200:ms);
 }
 $("#btnNext").onclick=()=>{ fx("sfx/pop.mp3",.5); stopVoice();
   if(lives<=0||ri===19){ endGame(); return; }
