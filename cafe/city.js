@@ -62,42 +62,96 @@ function buildCity(scene,W,D){
   lowShop(-2.6,1.8,1.4,"#FFE08A","#c98a00","PIZZA","#CD5C5C","#FFD700");
   lowShop(2.4,6.4,1.7,"#A8D8C8","#2f6f5f","FLOWERS","#ffffff","#2f6f5f");
   lowShop(7,11,1.5,"#C8D3F0","#3A5998","GYM","#1A2035","#7fd1ff");
-  // bus stop (café side, right of the door, low)
-  { const bx=W+1.2, bz=D+1.0; box(1.6,.05,.6,"#48C9E0",bx,1.25,bz,G); box(.06,1.25,.06,"#1A2035",bx-.75,.62,bz+.25,G); box(.06,1.25,.06,"#1A2035",bx+.75,.62,bz+.25,G);
-    const gl=new T.Mesh(new T.BoxGeometry(1.5,.9,.03),new T.MeshLambertMaterial({color:0xbfe9ff,transparent:true,opacity:.5})); gl.position.set(bx,.75,bz-.27); gl.userData.keep=1; G.add(gl);
-    box(1.2,.08,.3,"#8C5A33",bx,.42,bz-.08,G); box(.05,1.7,.05,"#1A2035",bx+1.05,.85,bz+.2,G); sign("BUS","#3A5998","#ffffff",.5,.32,bx+1.05,1.65,bz+.23); }
-  // benches, streetlights, trees, hydrant, bins
-  const bench=(x,z,ry)=>{ const b=new T.Group(); b.position.set(x,0,z); b.rotation.y=ry; G.add(b); box(1,.07,.3,"#B97A4A",0,.4,0,b); box(1,.25,.06,"#B97A4A",0,.6,-.13,b); box(.06,.4,.3,"#1A2035",-.42,.2,0,b); box(.06,.4,.3,"#1A2035",.42,.2,0,b); };
+  // bus stop (on the curb, clear of the café-side walking lane at z≈D+0.55)
+  { const bx=W+1.2, bz=D+1.25, g=new T.Group(); G.add(g); g.userData.keepGroup=1;
+    box(1.6,.05,.6,"#48C9E0",bx,1.25,bz,g); box(.06,1.25,.06,"#1A2035",bx-.75,.62,bz+.25,g); box(.06,1.25,.06,"#1A2035",bx+.75,.62,bz+.25,g);
+    const gl=new T.Mesh(new T.BoxGeometry(1.5,.9,.03),new T.MeshLambertMaterial({color:0xbfe9ff,transparent:true,opacity:.5})); gl.position.set(bx,.75,bz-.27); gl.userData.keep=1; g.add(gl);
+    box(1.2,.08,.3,"#8C5A33",bx,.42,bz-.08,g); box(.05,1.7,.05,"#1A2035",bx+1.05,.85,bz+.2,g); sign("BUS","#3A5998","#ffffff",.5,.32,bx+1.05,1.65,bz+.23);
+    g.traverse(m=>{ if(m.isMesh) m.userData.keep=1; }); }
+  // benches, streetlights, trees, hydrant, bins, planters — kept unmerged for correct depth vs people
+  const obst=[]; // {x,z,rx,rz}
+  function keep(o){ o.traverse(m=>{ if(m.isMesh) m.userData.keep=1; }); return o; }
+  function addObs(x,z,rx,rz){ obst.push({x,z,rx:rx+.15,rz:rz+.15}); }
+  const bench=(x,z,ry)=>{ const b=new T.Group(); b.position.set(x,0,z); b.rotation.y=ry; G.add(keep(b)); box(1,.07,.3,"#B97A4A",0,.4,0,b); box(1,.25,.06,"#B97A4A",0,.6,-.13,b); box(.06,.4,.3,"#1A2035",-.42,.2,0,b); box(.06,.4,.3,"#1A2035",.42,.2,0,b); addObs(x,z,.65,.35); };
   bench(-5.6,D+1.0,0); bench(4.3,D+5.0,Math.PI); bench(-1.2,D+5.0,Math.PI);
-  const lamp=(x,z)=>{ cyl(.05,.07,2.4,"#1A2035",x,1.2,z,G,6); box(.5,.05,.06,"#1A2035",x+.2,2.4,z,G); const h=new T.Mesh(new T.BoxGeometry(.22,.1,.16),glow("#FFF3B0")); h.position.set(x+.42,2.36,z); G.add(h); };
+  const lamp=(x,z)=>{ const g=new T.Group(); G.add(keep(g)); cyl(.05,.07,2.4,"#1A2035",x,1.2,z,g,6); box(.5,.05,.06,"#1A2035",x+.2,2.4,z,g); const h=new T.Mesh(new T.BoxGeometry(.22,.1,.16),glow("#FFF3B0")); h.position.set(x+.42,2.36,z); g.add(h); addObs(x,z,.18,.18); };
   for(const x of [-7.2,-3.0]) lamp(x,D+1.25); lamp(W+3.0,D+1.25); for(const x of [-5,0,5,10]) lamp(x,D+4.75);
-  const tree=(x,z,s=1)=>{ cyl(.07*s,.09*s,.8*s,"#7a5a3a",x,.4*s,z,G,6); const c=new T.Mesh(new T.ConeGeometry(.5*s,1*s,6),mat("#4caf50")); c.position.set(x,1.2*s,z); G.add(c); const c2=new T.Mesh(new T.ConeGeometry(.38*s,.75*s,6),mat("#5BBE8A")); c2.position.set(x,1.65*s,z); G.add(c2); };
+  const tree=(x,z,s=1)=>{ const g=new T.Group(); G.add(keep(g)); cyl(.07*s,.09*s,.8*s,"#7a5a3a",x,.4*s,z,g,6); const c=new T.Mesh(new T.ConeGeometry(.5*s,1*s,6),mat("#4caf50")); c.position.set(x,1.2*s,z); g.add(c); const c2=new T.Mesh(new T.ConeGeometry(.38*s,.75*s,6),mat("#5BBE8A")); c2.position.set(x,1.65*s,z); g.add(c2); addObs(x,z,.4*s,.4*s); };
   for(const x of [-9,-6.5,-2,2.2,7.2,11]) tree(x,D+4.9,.9); tree(W+4.5,D-.2,1.1); tree(-9.5,-1,1.3); tree(W+5.5,-3,1.4); tree(W+5,4,1.2);
-  cyl(.1,.12,.35,"#CD5C5C",-1.6,.18,D+1.15,G,8); box(.3,.45,.3,"#3A5998",W+.7,.22,D-.1,G); box(.32,.06,.32,"#2b447a",W+.7,.47,D-.1,G);
-  // flower boxes in front of café
-  for(const x of [3.2,5.4]){ box(1.2,.25,.25,"#B97A4A",x,.12,D-.3+.25,G); for(let i=0;i<5;i++){ const f=new T.Mesh(new T.IcosahedronGeometry(.08,0),mat(["#FFB6C1","#FFD700","#CD5C5C","#ffffff","#8E6CCF"][i])); f.position.set(x-.45+i*.22,.32,D-.05); G.add(f);} }
+  { const g=new T.Group(); G.add(keep(g)); cyl(.1,.12,.35,"#CD5C5C",-1.6,.18,D+1.15,g,8); addObs(-1.6,D+1.15,.22,.22); }
+  { const g=new T.Group(); G.add(keep(g)); box(.3,.45,.3,"#3A5998",W+.7,.22,D-.1,g); box(.32,.06,.32,"#2b447a",W+.7,.47,D-.1,g); addObs(W+.7,D-.1,.28,.28); }
+  // flower boxes in front of café (on the terrace edge, not on the walking lane)
+  for(const x of [3.2,5.4]){ const g=new T.Group(); G.add(keep(g)); box(1.2,.25,.25,"#B97A4A",x,.12,D-.05,g); for(let i=0;i<5;i++){ const f=new T.Mesh(new T.IcosahedronGeometry(.08,0),mat(["#FFB6C1","#FFD700","#CD5C5C","#ffffff","#8E6CCF"][i])); f.position.set(x-.45+i*.22,.32,D-.05); g.add(f);} addObs(x,D-.05,.7,.22); }
+  // bus stop already added above — register it and retag as keep
+  const BUS={x:W+1.2,z:D+1.25}; addObs(BUS.x,BUS.z,1.05,.55);
+
   const city=merge(G); root.add(city);
-  // ---- cars ----
+  // ---- cars (locked to road lanes; parked cars stay on the curb, out of the lanes) ----
   const CARC=["#CD5C5C","#3A5998","#FFD700","#5BBE8A","#ffffff","#FF9F43","#8E6CCF"];
   const car=(col,kind)=>{ const c=new T.Group(); const L=kind==="bus"?3.2:kind==="van"?1.6:1.3, H=kind==="bus"?1.0:.38;
     box(L,H,.75,col,0,.22+H/2,0,c); if(kind!=="bus"){ box(L*.55,.32,.68,col,-.05,.22+H+.16,0,c); box(L*.5,.22,.7,"#9ED8F5",-.05,.22+H+.17,0,c); }
     else { for(let i=0;i<5;i++) box(.42,.35,.77,"#9ED8F5",-1.2+i*.55,.95,0,c); box(.05,.3,.6,"#9ED8F5",L/2,.95,0,c); }
     for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=cyl(.16,.16,.12,"#1A2035",sx*L*.32,.16,sz*.36,c,8); w.rotation.x=Math.PI/2; }
-    const hl=new T.Mesh(new T.BoxGeometry(.04,.08,.5),glow("#FFF3B0")); hl.position.set(L/2+.01,.4,0); c.add(hl); shadow(L+.1,.85,0,0,c); return c; };
-  const cars=[]; const lanes=[{z:D+2.35,dir:1},{z:D+3.6,dir:-1}];
-  [[0,"car",-6],[0,"van",4],[1,"car",-2],[1,"bus",9],[0,"car",12],[1,"car",15]].forEach(([l,k,x],i)=>{ const c=car(k==="bus"?"#FFD700":CARC[i%CARC.length],k); const ln=lanes[l]; c.position.set(x,0,ln.z); c.rotation.y=ln.dir>0?0:Math.PI; root.add(c); cars.push({o:c,v:ln.dir*(k==="bus"?1.3:1.8+i*.15)}); });
-  // parked
-  [[-5.4,"#3A5998"],[W+5.2,"#FFB6C1"]].forEach(([x,col])=>{ const c=car(col,"car"); c.position.set(x,0,D+1.75); root.add(c); });
-  { const c=car("#CD5C5C","car"); c.position.set(W+2.0,0,1.0); c.rotation.y=Math.PI/2; root.add(c); }
-  // ---- pedestrians ----
-  const peds=[]; const PZ=[D+1.05,D+5.25,D+5.45];
-  for(let i=0;i<5;i++){ const g=i%2?"f":"m"; const ch=window.M3.makeChar(window.M3.randomLook(g,false)); ch.root.scale.setScalar(1.15); const z=PZ[i%3]; const dir=i%2?1:-1;
-    ch.root.position.set(-10+i*5,0,z+(i%2)*.1); ch.root.rotation.y=dir>0?Math.PI/2:-Math.PI/2; ch.mode="walk"; root.add(ch.root); peds.push({ch,dir,sp:.9+i*.12}); }
+    const hl=new T.Mesh(new T.BoxGeometry(.04,.08,.5),glow("#FFF3B0")); hl.position.set(L/2+.01,.4,0); c.add(hl); shadow(L+.1,.85,0,0,c); c.userData.L=L; return c; };
+  const cars=[]; const lanes=[{z:D+2.4,dir:1},{z:D+3.65,dir:-1}];
+  // start positions spaced so they don't overlap at t=0
+  [[0,"car",-8],[0,"van",-2],[0,"car",8],[1,"car",-10],[1,"bus",-2],[1,"car",8]].forEach(([l,k,x],i)=>{ const c=car(k==="bus"?"#FFD700":CARC[i%CARC.length],k); const ln=lanes[l]; c.position.set(x,0,ln.z); c.rotation.y=ln.dir>0?0:Math.PI; root.add(c); cars.push({o:c,v0:ln.dir*(k==="bus"?1.4:2.0), v:0, L:c.userData.L, lane:l}); });
+  // parked on the café-side curb (z=D+1.15), clear of the driving lane at D+2.4 and of the bus stop
+  [[-5.4,"#3A5998"],[W+4.6,"#FFB6C1"]].forEach(([x,col])=>{ const c=car(col,"car"); c.position.set(x,0,D+1.15); root.add(c); addObs(x,D+1.15,.8,.45); });
+  { const c=car("#CD5C5C","car"); c.position.set(W+2.2,0,1.0); c.rotation.y=Math.PI/2; root.add(c); } // lot, not on the road
+  // ---- pedestrians: café-side lane in front of the terrace, far sidewalk; they steer around props ----
+  // Café-side walk z sits between the planters (z≈D-0.05) and the bus stop / parked cars (z≈D+1.15)
+  const LANE_C=D+0.55, LANE_F=D+5.55;
+  function steerZ(x,z,laneZ){
+    let zz=z;
+    for(let k=0;k<3;k++){
+      for(const o of obst){
+        if(Math.abs(x-o.x)<o.rx+0.5 && Math.abs(zz-o.z)<o.rz+0.45){
+          const up=o.z+o.rz+0.5, dn=o.z-o.rz-0.5;
+          zz = (Math.abs(laneZ-up)<=Math.abs(laneZ-dn))?up:dn;
+        }
+      }
+    }
+    return zz;
+  }
+  const peds=[];
+  for(let i=0;i<5;i++){
+    const g=i%2?"f":"m"; const ch=window.M3.makeChar(window.M3.randomLook(g,false)); ch.root.scale.setScalar(1.15);
+    const far=i>=2, laneZ=far?LANE_F:LANE_C, dir=i%2?1:-1;
+    const x0=-10+i*4.5; ch.root.position.set(x0,0,steerZ(x0,laneZ,laneZ)); ch.root.rotation.y=dir>0?Math.PI/2:-Math.PI/2; ch.mode="walk";
+    root.add(ch.root); peds.push({ch,dir,sp:.85+i*.1,laneZ,sit:0,role:(i===1?"bus":null)});
+  }
   const X0=-12, X1=W+9;
   function update(dt){
-    for(const c of cars){ c.o.position.x+=c.v*dt; if(c.v>0&&c.o.position.x>X1+3) c.o.position.x=X0-3; if(c.v<0&&c.o.position.x<X0-3) c.o.position.x=X1+3; }
-    for(const p of peds){ const r=p.ch.root; r.position.x+=p.dir*p.sp*dt; if(r.position.x>X1) r.position.x=X0; if(r.position.x<X0) r.position.x=X1; window.M3.animChar(p.ch,dt); }
+    // cars: stay in lane, keep a gap from the vehicle ahead in the same lane
+    for(const c of cars){
+      const ahead=cars.filter(o=>o!==c&&o.lane===c.lane&&(c.v0>0? (o.o.position.x>c.o.position.x && o.o.position.x<c.o.position.x+12):(o.o.position.x<c.o.position.x && o.o.position.x>c.o.position.x-12)))
+        .sort((a,b)=>c.v0>0?a.o.position.x-b.o.position.x:b.o.position.x-a.o.position.x)[0];
+      let v=c.v0;
+      if(ahead){ const gap=Math.abs(ahead.o.position.x-c.o.position.x)-(c.L+ahead.L)/2; if(gap<2.4) v=c.v0*Math.max(0.05,gap/2.4); }
+      c.o.position.x+=v*dt; c.o.position.z=lanes[c.lane].z;
+      if(c.v0>0&&c.o.position.x>X1+4) c.o.position.x=X0-4; if(c.v0<0&&c.o.position.x<X0-4) c.o.position.x=X1+4;
+    }
+    for(const p of peds){
+      const r=p.ch.root;
+      if(p.role==="bus" && p.sit<=0 && Math.abs(r.position.x-BUS.x)<0.35 && Math.abs(r.position.z-BUS.z)>0.2){
+        // walk to the bench and sit a moment
+        const tx=BUS.x, tz=BUS.z-.15; const dx=tx-r.position.x, dz=tz-r.position.z, d=Math.hypot(dx,dz);
+        if(d>0.08){ r.position.x+=dx/d*p.sp*dt; r.position.z+=dz/d*p.sp*dt; r.rotation.y=Math.atan2(dx,dz); p.ch.mode="walk"; }
+        else { p.sit=4.5; p.ch.mode="sit"; r.rotation.y=Math.PI; }
+      } else if(p.sit>0){ p.sit-=dt; p.ch.mode="sit"; if(p.sit<=0){ p.ch.mode="walk"; p.role=null; } }
+      else {
+        r.position.x+=p.dir*p.sp*dt;
+        const want=steerZ(r.position.x,p.laneZ,p.laneZ);
+        r.position.z += (want-r.position.z)*Math.min(1,dt*4);
+        r.rotation.y=p.dir>0?Math.PI/2:-Math.PI/2;
+        p.ch.mode="walk";
+        if(r.position.x>X1) r.position.x=X0; if(r.position.x<X0) r.position.x=X1;
+      }
+      window.M3.animChar(p.ch,dt);
+    }
   }
+
   function dispose(){ scene.remove(root); root.traverse(o=>{ if(o.geometry&&o.parent===city) o.geometry.dispose(); }); }
   return {update,dispose,group:root};
 }

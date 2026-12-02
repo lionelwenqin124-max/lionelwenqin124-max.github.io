@@ -2,8 +2,8 @@
 "use strict";
 const T=THREE, D3=window.M3, DATA=window.CAFE_DATA, $=s=>document.querySelector(s);
 const SIZES=[[7,6],[8,7],[10,8],[11,9]], EXP_PRICE=[0,150,400,800];
-let W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.45; const GM_PER_SEC=780/330;
-function setSize(l){ [W,D]=SIZES[l]; DOOR={x:1,z:D-1}; WALKZ=D+.45; }
+let W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.55; const GM_PER_SEC=780/330;
+function setSize(l){ [W,D]=SIZES[l]; DOOR={x:1,z:D-1}; WALKZ=D+.55; }
 const DAYN=["FRI","SAT","SUN","MON","TUE","WED","THU"], DAYF=["Friday","Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday"], DAYZ=["星期五","星期六","星期日","星期一","星期二","星期三","星期四"];
 const MENU={}; DATA.menu.forEach(m=>MENU[m.id]=m); const GROC={}; DATA.groc.forEach(g=>GROC[g.id]=g);
 const SAVEKEY="cafeRush_v2";
@@ -168,14 +168,22 @@ function validate(L,it){ // returns null if ok, else reason
   return null;
 }
 let SEATS=[], QPATH=[];
+function cardinal(dx,dz){ return Math.abs(dx)>=Math.abs(dz)?[Math.sign(dx)||0,0]:[0,Math.sign(dz)||0]; }
+function nearestTable(cx,cz,pref){
+  const dirs=[]; if(pref) dirs.push(pref); DIRS.forEach(d=>{ if(!pref||d[0]!==pref[0]||d[1]!==pref[1]) dirs.push(d); });
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(d=>dirs.push(d));
+  for(const [dx,dz] of dirs){ const tx=cx+dx, tz=cz+dz; if(tx<0||tz<0||tx>=W||tz>=D) continue;
+    const o=OCC[tz][tx]; if(o&&(o.t==="table"||o.t==="rtable")) return o; }
+  return null; }
 function analyze(){
   OCC=occGrid(S.layout); SEATS=[]; if(!counterOf()){ QPATH=[[DOOR.x,DOOR.z]]; return; } const sc=serviceCell(); QPATH=bfs(OCC,[DOOR.x,DOOR.z],sc)||[[DOOR.x,DOOR.z],sc];
   for(const it of S.layout){ const f=FURN[it.t]; if(!f.seat) continue;
     const pts=f.seat===2?[local2w(it,0,0),local2w(it,1,0)]:[center(it)];
-    for(const [x,z] of pts){ const cx=Math.round(x), cz=Math.round(z); const [dx,dz]=DIRS[it.r&3];
+    for(const [x,z] of pts){ const cx=Math.round(x), cz=Math.round(z);
       if(!bfs(OCC,[DOOR.x,DOOR.z],[cx,cz],true)) continue;
-      const tx=cx+dx, tz=cz+dz; const tb=(tx>=0&&tz>=0&&tx<W&&tz<D)?OCC[tz][tx]:null;
-      SEATS.push({x,z,cx,cz,r:it.r,dir:[dx,dz],table:(tb&&(tb.t==="table"||tb.t==="rtable"))?tb:null,stool:it.t==="stool",by:null}); } }
+      const tb=nearestTable(cx,cz,DIRS[it.r&3]); if(!tb) continue; // dining seats need a table beside them
+      const [tcx,tcz]=center(tb); const dir=cardinal(tcx-x,tcz-z);
+      SEATS.push({x,z,cx,cz,r:it.r,dir,table:tb,kind:it.t,by:null}); } }
 }
 function cozy(){ let s=0; for(const it of S.layout) s+=FURN[it.t].dec||0; return s; }
 function cozyMax(){ return 5+(S.lvl||0); }
@@ -218,15 +226,18 @@ function newCust(item,kid,leader){
   const g=kid?(rnd()<.5?"f":"m"):(item.v==="iris"?"f":"m");
   const look=D3.randomLook(g,kid); const ch=D3.makeChar(look); ch.root.scale.setScalar(kid?.85:1.2);
   const side=rnd()<.5?-1:1; const sx=side<0?-3.2:W+2.2;
-  ch.root.position.set(sx+(kid?R(-.4,.4):0),0,WALKZ+(kid?R(-.2,.2):0)); chars.add(ch.root);
+  ch.root.position.set(sx,0,WALKZ); chars.add(ch.root);
   const c={ch,g,kid,item,leader,kids:[],st:"enter",pts:[],needPath:true,pat:1,patMax:1,slot:-1,seat:null,tray:null,timer:0,el:{},side,face:0};
   custs.push(c); return c;
 }
 function curCell(c){ return [clamp(Math.round(c.ch.root.position.x),0,W-1),clamp(Math.round(c.ch.root.position.z),0,D-1)]; }
 function setPath(c,cellsArr){ c.pts=cellsArr.map(([x,z])=>({x,z})); }
+function familyIndex(c){ return c.leader? (c.leader.kids.indexOf(c)+1) : 0; }
 function exitRoute(c){ const p=c.ch.root.position; let path=[];
   if(p.z<D-.3){ path=bfs(OCC,curCell(c),[DOOR.x,DOOR.z],true)||[[DOOR.x,DOOR.z]]; }
-  c.pts=path.map(([x,z])=>({x,z})).concat([{x:DOOR.x,z:WALKZ},{x:c.side<0?-3.6:W+2.6,z:WALKZ,gone:1}]); }
+  const i=familyIndex(c), off=i*.55, zW=WALKZ+(i%2?0.2:-0.06);
+  const dest=c.side<0?-3.6-off:W+2.6+off;
+  c.pts=path.map(([x,z])=>({x,z})).concat([{x:DOOR.x,z:WALKZ},{x:DOOR.x+(c.side<0?-0.9-off:0.9+off),z:zW},{x:dest,z:zW,gone:1}]); }
 function moveAlong(c,dt){
   const p=c.ch.root.position; if(!c.pts.length) return false;
   const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.3:2.0)*dt;
@@ -236,7 +247,7 @@ function moveAlong(c,dt){
   return true;
 }
 // ---------------- clock / day ----------------
-let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false;
+let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false, ending=false;
 function fmtTime(m){ m=Math.min(m,21*60); let h=Math.floor(m/60), mm=Math.floor(m%60); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(mm).padStart(2,"0")+" "+ap; }
 const RATE={8:2.6,9:1.4,10:.8,11:1.2,12:3.6,13:2.0,14:.8,15:1.0,16:.8,17:1.3,18:2.6,19:1.2,20:.7};
 function rushName(){ const h=gm/60; if(h<9.5) return ["Morning coffee rush ☕ 早晨咖啡潮","rush"]; if(h>=12&&h<13.5) return ["LUNCH RUSH! 午餐尖峰 🍔","rush"]; if(h>=18&&h<19.25) return ["Dinner time 晚餐時段 🌙","rush"]; return null; }
@@ -256,7 +267,7 @@ function spawn(forceFam){
   const item=pickItem(family);
   const c=newCust(item,false,null); const rush=!!rushName();
   c.patMax=c.pat=rush?55:75; c.slot=queue.length; queue.push(c);
-  for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.st="follow"; k.side=c.side; c.kids.push(k); k.ch.root.position.x=c.ch.root.position.x+(c.side<0?-.5-.4*i:.5+.4*i); }
+  for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.st="follow"; k.side=c.side; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.6*(i+1)):(.6*(i+1))),0,WALKZ); }
   c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk"; sfx("door");
   return true;
 }
@@ -283,13 +294,24 @@ function showHand(c){ if(S.seen.hand) return; hideHand(); hand=document.createEl
 function hideHand(){ if(hand){ hand.remove(); hand=null; } }
 // ---------------- service update ----------------
 const tmpV=new T.Vector3();
+function separateAgents(){
+  const list=custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating"&&c.st!=="asking");
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+    const A=list[i], B=list[j]; if(A.st==="order"&&B.st==="order") continue;
+    const a=A.ch.root.position, b=B.ch.root.position;
+    let dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz);
+    const min=(A.kid||B.kid)?0.5:0.62;
+    if(d<0.04){ dx=.4; dz=.2; d=Math.hypot(dx,dz); }
+    if(d<min){ const push=(min-d)*0.55; a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push; }
+  }
+}
 function updService(dt){
   const k=(modalOpen?.45:1);
   const sdt=dt*k*dbgK;
   if(mode==="service"&&!ended){
     gm+=sdt*GM_PER_SEC;
     // spawning
-    if(gm<20.75*60){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
+    if(gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
       accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
     else if(!closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
     if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } }
@@ -298,34 +320,42 @@ function updService(dt){
     if(phone && !phone.open){ phone.age+=sdt*GM_PER_SEC; phone.rt-=sdt; if(phone.rt<=0){ phone.rt=3.2; sfx("ring"); }
       if(phone.age>90){ missPhone(); } }
     // end of day
-    if(gm>=21*60 && !modalOpen && !phone && custs.every(c=>c.st==="gone")){ endDay(); }
+    if((gm>=21*60 || ending) && !modalOpen && !phone && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
   }
   // customers
   for(const c of custs){
     const ch=c.ch, p=ch.root.position;
     if(c.kid&&c.st==="follow"){ const L=c.leader.ch.root; const fx=Math.sin(L.rotation.y), fz=Math.cos(L.rotation.y); const i=c.leader.kids.indexOf(c);
-      const tx=L.position.x-fx*.42+(i?-1:1)*fz*.3, tz=L.position.z-fz*.42-(i?-1:1)*fx*.3; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
-      if(d>.06){ const sp=Math.min(d,2.6*sdt); p.x+=dx/d*sp; p.z+=dz/d*sp; ch.root.rotation.y=Math.atan2(dx,dz); ch.mode="walk"; } else { ch.mode=c.leader.ch.mode==="happy"?"happy":"idle"; ch.root.rotation.y=L.rotation.y; } }
+      const back=.58*(i+1); const tx=L.position.x-fx*back, tz=L.position.z-fz*back; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
+      if(d>.07){ const sp=Math.min(d,2.5*sdt); p.x+=dx/d*sp; p.z+=dz/d*sp; ch.root.rotation.y=Math.atan2(dx,dz); ch.mode="walk"; } else { ch.mode=c.leader.ch.mode==="happy"?"happy":"idle"; ch.root.rotation.y=L.rotation.y; } }
     else if(c.st==="enter"||c.st==="queue"||c.st==="order"){
       const moving=moveAlong(c,sdt);
       if(!moving && c.needPath && c.pts.length===0){ c.needPath=false; const pth=bfs(OCC,[DOOR.x,DOOR.z],slotCell(c.slot)); setPath(c,pth||[]); }
       else if(!moving){ c.st=c.slot===0?"order":"queue"; ch.mode="idle"; if(c.slot===0){ const sc=serviceCell(); const cc=counterOf(); ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; } }
       else ch.mode="walk";
-      if(c.st==="order"&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); }
-      if(!c.el.pat && !c.needPath){ const b=document.createElement("div"); b.className="pat"; b.innerHTML="<i></i>"; ov.appendChild(b); c.el.pat=b; }
-      c.pat-=sdt; if(c.pat<=0){ // lost customer
-        leaveQueue(c); ch.setFace("angry"); ch.mode="angry"; c.st="angry"; c.timer=1.1; sfx("angry"); floater("💢 Too slow! 等太久",p.x,1.6,p.z,"#ffb3b3"); c.lost=1;
-        dayLog.lost++; S.ratings.push(1); dayLog.stars.push(1); if(hand&&hand._for===c) hideHand(); for(const kk of c.kids){ kk.ch.setFace("sad"); } }
+      if(c.st==="order"&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); if(c.grace==null) c.grace=1.25; }
+      // Patience starts only at the front, after the ! appears. No bar while walking or waiting in line.
+      if(c.st==="order"&&c.el.bub){
+        if(!c.el.pat){ const b=document.createElement("div"); b.className="pat"; b.innerHTML="<i></i>"; ov.appendChild(b); c.el.pat=b; }
+        if(!(modalOpen||voiceSrc)){ // pause while the order screen is open or a voice is playing
+          if(c.grace>0) c.grace-=dt*dbgK;
+          else { c.pat-=dt*dbgK; if(c.pat<=0){
+            leaveQueue(c); ch.setFace("angry"); ch.mode="angry"; c.st="angry"; c.timer=1.1; sfx("angry"); floater("💢 Too slow! 等太久",p.x,1.6,p.z,"#ffb3b3"); c.lost=1;
+            dayLog.lost++; S.ratings.push(1); dayLog.stars.push(1); if(hand&&hand._for===c) hideHand(); for(const kk of c.kids){ kk.ch.setFace("sad"); }
+          } }
+        }
+      } else if(c.el.pat){ removeEl(c,"pat"); }
     }
     else if(c.st==="asking"){ ch.mode="idle"; }
     else if(c.st==="angry"){ c.timer-=sdt; if(c.timer<=0){ leaveAll(c); } }
     else if(c.st==="served"){ c.timer-=sdt; if(c.timer<=0){ afterServe(c); } }
     else if(c.st==="toSeat"){ if(!moveAlong(c,sdt)) sitDown(c); else ch.mode="walk"; }
-    else if(c.st==="eating"){ c.timer-=sdt; if(c.tray){ const f=clamp(c.timer/c.eatT,0,1); c.tray.children.forEach((m,i)=>{ if(m.userData.food) m.scale.setScalar(m.userData.s*(.35+.65*f)); }); }
+    else if(c.st==="eating"){ c.timer-=sdt*(ending?2.5:1); if(c.tray){ const f=clamp(c.timer/c.eatT,0,1); c.tray.children.forEach((m,i)=>{ if(m.userData.food) m.scale.setScalar(m.userData.s*(.35+.65*f)); }); }
       if(c.timer<=0){ standUp(c); } }
     else if(c.st==="leaving"){ if(!moveAlong(c,sdt)){ if(c.st!=="gone") exitRoute(c); } ch.mode="walk"; }
     D3.animChar(ch,dt);
   }
+  separateAgents();
   // remove gone
   for(const c of custs) if(c.st==="gone"&&!c.dead){ c.dead=1; chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); }
   if(custs.length>40) custs=custs.filter(c=>!c.dead);
@@ -345,7 +375,6 @@ function makeTray(lines,togo){
   return g;
 }
 function splitLines(item,n){ const items=[]; item.o.forEach(l=>{ for(let i=0;i<l.q;i++) items.push({i:l.i,s:l.s,q:1}); }); const out=[]; for(let k=0;k<n;k++) out.push([]); items.forEach((it,i)=>out[i%n].push(it)); return out; }
-function freeSeats(){ return SEATS.filter(s=>!s.by); }
 function serveCorrect(c){
   const item=c.item, pay=price(item), tip=Math.round(pay*(.1+.05*cozyLvl())+2*(c.pat/c.patMax));
   S.money+=pay+tip; dayLog.earned+=pay+tip; dayLog.right++; S.tot.right++; S.tot.earned+=pay+tip; updHUD();
@@ -362,14 +391,25 @@ function serveWrong(c){
   leaveQueue(c); S.ratings.push(1); dayLog.stars.push(1);
   setTimeout(()=>{ if(!modalOpen) playVoice(c.g==="f"?"bad_iris":"bad_orion"); },300);
 }
+function freeSeats(){ return SEATS.filter(s=>!s.by&&s.table); }
+function pickSeats(group,c){
+  const need=group.length, fs=freeSeats(); if(fs.length<need) return null;
+  const by=new Map(); for(const s of fs){ const k=s.table.id; if(!by.has(k)) by.set(k,[]); by.get(k).push(s); }
+  const fits=[...by.values()].filter(a=>a.length>=need)
+    .sort((A,B)=>Math.min(...A.map(s=>dist2(s,c)))-Math.min(...B.map(s=>dist2(s,c))));
+  if(!fits.length) return null;
+  const arr=fits[0], chosen=[], start=arr.slice().sort((a,b)=>dist2(a,c)-dist2(b,c))[0];
+  chosen.push(start);
+  while(chosen.length<need){ const rest=arr.filter(s=>!chosen.includes(s));
+    rest.sort((a,b)=>{ const adj=s=>chosen.some(t=>Math.abs(s.cx-t.cx)+Math.abs(s.cz-t.cz)===1)?0:1; return adj(a)-adj(b)||Math.hypot(a.x-start.x,a.z-start.z)-Math.hypot(b.x-start.x,b.z-start.z); });
+    chosen.push(rest[0]); }
+  return chosen; }
 function afterServe(c){
   const item=c.item, group=[c,...c.kids], togo=item.pl==="togo";
-  const fs=freeSeats(); let seats=null;
-  if(!togo && fs.length>=group.length){ seats=[]; const start=fs.slice().sort((a,b)=>dist2(a,c)-dist2(b,c))[0]; seats.push(start);
-    while(seats.length<group.length){ const rest=fs.filter(s=>!seats.includes(s)).sort((a,b)=>Math.hypot(a.x-start.x,a.z-start.z)-Math.hypot(b.x-start.x,b.z-start.z)); seats.push(rest[0]); } }
+  const seats=(!togo)?pickSeats(group,c):null;
   const parts=splitLines(item,group.length);
   c.stars=5-(c.pat/c.patMax<.35?1:0);
-  if(!togo && !seats){ c.stars-=2; const p=c.ch.root.position; floater("No seats! 沒位子 🪑",p.x,1.9,p.z,"#ffd27f"); }
+  if(!togo && !seats){ c.stars-=2; const p=c.ch.root.position; floater("No table! 沒位子 🪑",p.x,1.9,p.z,"#ffd27f"); }
   group.forEach((m,i)=>{
     m.ch.mode="walk";
     if(seats){ const st=seats[i]; st.by=m; m.seat=st; const pth=bfs(OCC,curCell(m),[st.cx,st.cz],true)||[[st.cx,st.cz]]; setPath(m,pth); m.st="toSeat"; m.tray=makeTray(parts[i].length?parts[i]:[],false); }
@@ -379,11 +419,15 @@ function afterServe(c){
 }
 const dist2=(s,c)=>{ const p=c.ch.root.position; return (s.x-p.x)**2+(s.z-p.z)**2; };
 function sitDown(m){
-  const st=m.seat; const p=m.ch.root.position; const [dx,dz]=st.dir; p.x=st.x-dx*.06; p.z=st.z-dz*.06; m.ch.root.rotation.y=Math.atan2(dx,dz);
-  m.ch.mode="eat"; m.ch.hold=false; m.st="eating"; m.eatT=m.timer=R(11,15); if(m.kid) m.ch.root.position.y=.1;
-  if(m.tray){ m.ch.body.remove(m.tray); m.tray.scale.setScalar(1);
-    if(st.table){ const [tx,tz]=center(st.table); const top=.77; m.tray.position.set(tx-dx*.2,top,tz-dz*.2); m.tray.rotation.y=Math.atan2(dx,dz); scene.add(m.tray); }
-    else { m.tray.position.set(0,.62,.28); m.tray.scale.setScalar(m.kid?1.2:1); m.ch.body.add(m.tray); } }
+  const st=m.seat; const p=m.ch.root.position; const [dx,dz]=st.dir;
+  p.x=st.x-dx*.08; p.z=st.z-dz*.08; p.y=st.kind==="sofa"?0.04:(m.kid?.12:0);
+  m.ch.root.rotation.y=Math.atan2(dx,dz);
+  m.ch.mode="eat"; m.ch.hold=false; m.st="eating"; m.eatT=m.timer=R(14,18);
+  if(m.tray){ if(m.tray.parent) m.tray.parent.remove(m.tray); m.tray.scale.setScalar(1);
+    if(st.table){ const [tx,tz]=center(st.table); const ox=st.x-tx, oz=st.z-tz, L=Math.hypot(ox,oz)||1;
+      const top=st.table.t==="rtable"?.78:.78;
+      m.tray.position.set(tx+ox/L*.22,top,tz+oz/L*.22); m.tray.rotation.y=Math.atan2(dx,dz); scene.add(m.tray); }
+    else { m.st="leaving"; m.tray=null; exitRoute(m); return; } }
   if(rnd()<.35 && !modalOpen && !voiceSrc && !m.kid) setTimeout(()=>{ if(!modalOpen&&!voiceSrc) playVoice(m.g==="f"?"yum_iris":"yum_orion"); },1500);
 }
 function standUp(m){
@@ -403,7 +447,10 @@ function ringPhone(){
 function missPhone(){ if(!phone) return; phone.el.remove(); S.money=Math.max(0,S.money-5); dayLog.earned-=5; dayLog.phoneMiss++; toast("Missed call -$5","沒接到電話"); phone=null; updHUD(); }
 // ---------------- UI helpers ----------------
 let TH={};
+function canEndEarly(){ return mode==="service"&&!ended&&!ending&&gm>=13.5*60; }
+function updEndBtn(){ const on=canEndEarly(); $("#btnEnd").classList.toggle("hide",!on); document.body.classList.toggle("has-end",on); }
 function updHUD(){ $("#hDay").textContent=DAYN[(S.day-1)%7]; $("#hTime").textContent=mode==="design"?"Prepare 準備中":(gm>=21*60?"CLOSED":fmtTime(gm)); $("#hMoney").textContent="$"+S.money;
+  updEndBtn();
   const st=dayLog&&dayLog.stars.length?dayLog.stars:S.ratings.slice(-20); $("#hStars").textContent="★ "+(st.length?(st.reduce((a,b)=>a+b,0)/st.length).toFixed(1):"–"); }
 let toastT=0; function toast(en,zh,col){ const t=$("#toast"); t.innerHTML=`<span class="ol" style="${col?"color:"+col:""}">${en}</span>`+(zh?`<small class="ol">${zh}</small>`:""); t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),1500); }
 let banT=0, banCur=""; function banner(txt,cls,ms){ const b=$("#banner"); b.textContent=txt; b.className=cls||""; clearTimeout(banT); if(ms) banT=setTimeout(()=>{ b.classList.add("hide"); banCur=""; },ms); }
@@ -510,7 +557,7 @@ function newDayLog(){ const we=isWeekend(S.day); return {earned:0,right:0,wrong:
 function clearCusts(){ for(const c of custs){ chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); } custs=[]; queue=[]; SEATS.forEach(s=>s.by=null); if(phone){ phone.el.remove(); phone=null; } hideHand(); }
 function enterDesign(){ if(typeof ghost!=="undefined"&&ghost) cancelGhost(true); if(!counterOf()) repairLayout();
   mode="design"; clearCusts(); gm=8*60; dayLog=newDayLog(); closeModal(); setInsets(); fit();
-  $("#hud").classList.remove("hide"); $("#btnMusic").classList.remove("hide"); $("#designBar").classList.remove("hide"); $("#hint").classList.add("hide");
+  $("#hud").classList.remove("hide"); $("#btnMusic").classList.remove("hide"); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); $("#designBar").classList.remove("hide"); $("#hint").classList.add("hide");
   gridM.visible=true; barista.root.visible=false; setBGV(.07); dsel=null; ghost=null; drawShop(); refreshGhost(); updHUD();
   const we=isWeekend(S.day);
   banner(`Day ${S.day} · ${DAYF[(S.day-1)%7]} ${DAYZ[(S.day-1)%7]}${we?" · Weekend 週末 (busy!)":""}`,we?"":"calm",3500);
@@ -522,14 +569,31 @@ function openCafe(){
   const c=counterOf(); if(!c){ repairLayout(); buildFurn(); toast("The counter was restored","櫃台已放回，請再按一次開店"); return; }
   const bad=validate(S.layout,c); if(bad){ toast("Can't open: "+bad.split(" ").slice(0,6).join(" "),"無法開店："+(bad.match(/[\u4e00-\u9fff].*$/)||[""])[0]); sfx("buzz"); return; }
   mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze(); placeBarista(); barista.mode="idle"; barista.busy=0;
-  gm=8*60; accSpawn=1; closing=false; ended=false; dayLog=newDayLog(); setBGV(.05); save(); updHUD();
+  gm=8*60; accSpawn=1; closing=false; ended=false; ending=false; dayLog=newDayLog(); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
   sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
 }
+function politeLeave(c){
+  if(!c||c.dead||c.st==="leaving"||c.st==="gone"||c.st==="eating"||c.st==="toSeat"||c.st==="served") return;
+  leaveQueue(c); c.st="leaving"; c.ch.mode="walk"; c.ch.setFace("smile"); exitRoute(c);
+  for(const k of c.kids||[]){ if(k.st!=="eating"&&k.st!=="toSeat"&&k.st!=="served"){ k.st="leaving"; k.ch.mode="walk"; k.ch.setFace("smile"); exitRoute(k); } }
+}
+function startEarlyClose(){
+  if(ended||ending||mode!=="service") return;
+  ending=true; closing=true; $("#endAsk").classList.add("hide"); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end");
+  banner("Closing early 提早打烊 🌙","calm",3500); sfx("door");
+  if(phone){ if(phone.el) phone.el.remove(); phone=null; }
+  if(cur&&cur.c){ stopVoice(); closeModal(); politeLeave(cur.c); }
+  for(const c of [...custs]) politeLeave(c);
+  // eaters keep their food and rating; wrap up sooner
+  for(const c of custs){ if(c.st==="eating"&&c.timer>5) c.timer=5; }
+  gm=Math.max(gm,21*60); updHUD();
+  setTimeout(()=>{ if(ended) return; for(const c of [...custs]){ if(c.st==="eating") standUp(c); else if(c.st==="toSeat"||c.st==="served"){ if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); if(c.seat){c.seat.by=null;c.seat=null;} if(!c.kid&&!c.rated&&c.ok){ c.rated=1; rate(c); } c.st="leaving"; c.ch.mode="walk"; exitRoute(c); } } },5500);
+}
 function endDay(){
-  if(ended) return; ended=true; mode="summary"; S.day++; save(); sfx("fanfare"); $("#hint").classList.add("hide"); banner("","",1);
+  if(ended) return; ended=true; mode="summary"; const early=!!ending; ending=false; S.day++; save(); sfx("fanfare"); $("#hint").classList.add("hide"); banner("","",1); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end");
   const L=dayLog, st=L.stars.length?(L.stars.reduce((a,b)=>a+b,0)/L.stars.length):0;
   const words=L.missed.map(([en,zh])=>`<div><span>${esc(en)}</span><span>${esc(zh)}</span></div>`).join("")||"<div><span>No missed words! 全對 🎉</span></div>";
-  openModal(`<div class="sum"><h2 class="ol">${DAYF[(S.day-2)%7]} is over!<small>今天營業結束</small></h2>
+  openModal(`<div class="sum"><h2 class="ol">${DAYF[(S.day-2)%7]} is over!<small>今天營業結束${early?" · Closed early 提早打烊":""}</small></h2>
     <div class="stats"><div class="stat">$${L.earned}<small>Earned today 今日收入</small></div><div class="stat">$${S.money}<small>Total money 總金額</small></div>
     <div class="stat" style="color:#1f8a3a">✓ ${L.right}<small>Right orders 正確</small></div><div class="stat" style="color:#CD5C5C">✗ ${L.wrong}<small>Wrong orders 錯誤</small></div>
     <div class="stat">${st?"★ "+st.toFixed(1):"–"}<small>Rating 評價</small></div><div class="stat">${L.lost}<small>Left angry 等太久離開</small></div>
@@ -548,8 +612,44 @@ function drawShop(){
   const exp=`<button class="card exp ${!mx&&S.money<np?"poor":""}" id="cExp"><span class="ico">🏗️</span>Expand café<br><small>擴建店面</small><span class="lv">Lv ${lv+1}/${SIZES.length} · ${W}×${D}</span><span class="pr">${mx?"MAX 已最大":"→ "+SIZES[lv+1].join("×")+" · $"+np}</span></button>`;
   $("#shop").innerHTML=exp+order.map(t=>{ const f=FURN[t], own=S.inv[t]||0, lock=f.day&&S.day<f.day;
     return `<button class="card ${lock?"lock":""} ${!own&&!lock&&S.money<f.price?"poor":""}" data-t="${t}">${img(TH["u_"+t])}${f.name}<br><small>${f.zh}</small><span class="pr ${own?"own":""}">${lock?"🔒 Day "+f.day:own?"Stored ×"+own:"$"+f.price}</span></button>`; }).join("");
-  $("#shop").querySelectorAll(".card[data-t]").forEach(b=>b.onclick=()=>shopTap(b.dataset.t)); $("#cExp").onclick=expandCafe;
+  $("#shop").querySelectorAll(".card[data-t]").forEach(b=>b.onclick=()=>{ if(shopDragged) return; shopTap(b.dataset.t); });
+  const ex=$("#cExp"); if(ex) ex.onclick=()=>{ if(shopDragged) return; expandCafe(); };
+  updShopScroll();
 }
+let shopDragged=false;
+function updShopScroll(){
+  const w=$("#shopWrap"), s=$("#shop"); if(!w||!s) return;
+  const max=s.scrollWidth-s.clientWidth-1;
+  w.classList.toggle("showL", s.scrollLeft>4);
+  w.classList.toggle("showR", s.scrollLeft<max-4);
+  const L=$("#shopL"), R=$("#shopR");
+  if(L) L.disabled=s.scrollLeft<=4; if(R) R.disabled=s.scrollLeft>=max-4;
+}
+(function bindShopScroll(){
+  const s=$("#shop"); if(!s||s._bound) return; s._bound=1;
+  s.addEventListener("scroll",updShopScroll,{passive:true});
+  s.addEventListener("wheel",e=>{ e.preventDefault(); e.stopPropagation(); s.scrollLeft+=e.deltaY+e.deltaX; },{passive:false});
+  $("#shopL").onclick=e=>{ e.stopPropagation(); s.scrollBy({left:-200,behavior:"smooth"}); };
+  $("#shopR").onclick=e=>{ e.stopPropagation(); s.scrollBy({left:200,behavior:"smooth"}); };
+  let down=null;
+  s.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".shopArr")) return;
+    e.stopPropagation();
+    down={x:e.clientX,sl:s.scrollLeft,drag:false,id:e.pointerId};
+    shopDragged=false; try{ s.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  s.addEventListener("pointermove",e=>{
+    if(!down||e.pointerId!==down.id) return;
+    const dx=e.clientX-down.x;
+    if(!down.drag&&Math.abs(dx)>6){ down.drag=true; shopDragged=true; s.classList.add("grabbing"); }
+    if(down.drag){ s.scrollLeft=down.sl-dx; e.preventDefault(); e.stopPropagation(); }
+  });
+  const up=e=>{ if(!down||(e.pointerId&&e.pointerId!==down.id)) return;
+    if(down.drag){ shopDragged=true; setTimeout(()=>{ shopDragged=false; },50); } else shopDragged=false;
+    s.classList.remove("grabbing"); down=null;
+  };
+  s.addEventListener("pointerup",up); s.addEventListener("pointercancel",up);
+})();
 let grow=null;
 function expandCafe(){
   if(mode!=="design") return; if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
@@ -597,6 +697,9 @@ $("#aPlace").onclick=()=>{ if(!ghost) return; const e=validate(S.layout,ghost.it
   S.layout.push(ghost.it); const p=ghost.it; ghost=null; buildFurn(); save(); drawShop(); updHUD(); sfx("place"); sfx("sparkle"); const [cx,cz]=center(p); floater("✨",cx,1,cz); refreshGhost(); };
 $("#aCancel").onclick=()=>{ cancelGhost(); dsel=null; refreshGhost(); };
 $("#btnOpen").onclick=()=>{ unlockAudio(); openCafe(); };
+$("#btnEnd").onclick=e=>{ e.stopPropagation(); if(!canEndEarly()) return; unlockAudio(); sfx("pop"); $("#endAsk").classList.remove("hide"); };
+$("#endNo").onclick=()=>{ $("#endAsk").classList.add("hide"); sfx("tap"); };
+$("#endYes").onclick=()=>{ sfx("place"); startEarlyClose(); };
 $("#btnResetL").onclick=()=>{ unlockAudio(); resetLayout(); };
 // pointer → cell
 const ray=new T.Raycaster(), NDC=new T.Vector2(), PLANE=new T.Plane(new T.Vector3(0,1,0),0);
@@ -646,6 +749,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
