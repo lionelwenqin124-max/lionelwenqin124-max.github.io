@@ -179,8 +179,42 @@ function nearestTable(cx,cz,pref){
   for(const [dx,dz] of dirs){ const tx=cx+dx, tz=cz+dz; if(tx<0||tz<0||tx>=W||tz>=D) continue;
     const o=OCC[tz][tx]; if(o&&(o.t==="table"||o.t==="rtable")) return o; }
   return null; }
+function walkableTile(x,z,occ){ if(x<0||z<0||x>=W||z>=D) return false; return !occ[z][x]; }
+function buildQueuePath(){
+  QPATH=[];
+  if(!counterOf()) return;
+  const sc=serviceCell(), occ=OCC||occGrid(S.layout);
+  if(!sc||sc[0]<0||sc[1]<0||sc[0]>=W||sc[1]>=D) return;
+  const door=[DOOR.x,DOOR.z], used=new Set();
+  const add=(x,z)=>{
+    const k=z*W+x; if(used.has(k)) return false;
+    if(x===door[0]&&z===door[1]) return false;
+    if(!(x===sc[0]&&z===sc[1]) && !walkableTile(x,z,occ)) return false;
+    used.add(k); QPATH.push([x,z]); return true;
+  };
+  const raw=bfs(occ,door,sc);
+  if(raw&&raw.length){ for(let i=raw.length-1;i>=0;i--) add(raw[i][0],raw[i][1]); }
+  else if(walkableTile(sc[0],sc[1],occ)||true) add(sc[0],sc[1]);
+  // If the shortest path is short, try to grow a line that bends around furniture
+  const MAX=Math.max(6,5+(S.lvl||0));
+  while(QPATH.length<MAX){
+    const last=QPATH[QPATH.length-1]; if(!last) break;
+    const cands=[];
+    for(const [dx,dz] of DIRS){
+      const x=last[0]+dx, z=last[1]+dz;
+      if(x===door[0]&&z===door[1]) continue;
+      if(!walkableTile(x,z,occ)||used.has(z*W+x)) continue;
+      const away=(Math.abs(x-sc[0])+Math.abs(z-sc[1]))-(Math.abs(last[0]-sc[0])+Math.abs(last[1]-sc[1]));
+      const toDoor=-(Math.abs(x-door[0])+Math.abs(z-door[1]));
+      cands.push({x,z,s:away*3+toDoor});
+    }
+    cands.sort((a,b)=>b.s-a.s);
+    if(!cands.length) break;
+    add(cands[0].x,cands[0].z);
+  }
+}
 function analyze(){
-  OCC=occGrid(S.layout); SEATS=[]; if(!counterOf()){ QPATH=[[DOOR.x,DOOR.z]]; return; } const sc=serviceCell(); QPATH=bfs(OCC,[DOOR.x,DOOR.z],sc)||[[DOOR.x,DOOR.z],sc];
+  OCC=occGrid(S.layout); SEATS=[]; buildQueuePath();
   for(const it of S.layout){ const f=FURN[it.t]; if(!f.seat) continue;
     const pts=f.seat===2?[local2w(it,0,0),local2w(it,1,0)]:[center(it)];
     for(const [x,z] of pts){ const cx=Math.round(x), cz=Math.round(z);
@@ -224,8 +258,92 @@ const chars=new T.Group(); scene.add(chars);
 const barista=D3.makeChar({skin:"#F3B79B",shirt:"#ffffff",pants:"#1A2035",apron:"#3A5998",hat:"barista",hairStyle:"short",hair:"#2b1d14",face:"grin"}); chars.add(barista.root); barista.root.scale.setScalar(1.2);
 function placeBarista(){ const c=counterOf(); barista.root.visible=!!c&&mode!=="design"; if(!c) return; const [x,z]=local2w(c,0,0); barista.root.position.set(x,0,z); barista.root.rotation.y=(c.r&3)*Math.PI/2; }
 let custs=[], queue=[];
-function slotCell(k){ const i=QPATH.length-1-k; return QPATH[Math.max(0,i)]; }
-function maxQ(){ return Math.max(1,Math.min(5+(S.lvl||0),QPATH.length-1)); }
+function slotCell(k){ return (k>=0&&k<QPATH.length)?QPATH[k]:null; }
+function maxQ(){ return QPATH.length; }
+function partySize(c){ return 1+((c.kids&&c.kids.length)||0); }
+function indoorCount(){ return queue.reduce((n,c)=>n+partySize(c),0); }
+let waitOut=[];
+function waitingCount(){ return waitOut.reduce((n,c)=>n+partySize(c),0); }
+const MIN_SEP=0.9;
+function liveAgents(){ return custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating"); }
+function atSlot(c,cell){ if(!cell) return false; const p=c.ch.root.position; return Math.hypot(p.x-cell[0],p.z-cell[1])<0.2; }
+function occupantNear(x,z,self,min){
+  min=min==null?MIN_SEP:min;
+  for(const o of liveAgents()){
+    if(o===self) continue;
+    const p=o.ch.root.position;
+    if(Math.hypot(p.x-x,p.z-z)<min) return o;
+  }
+  return null;
+}
+function nextBlocked(c){
+  if(!c.pts||!c.pts.length) return false;
+  const t=c.pts[0];
+  for(const o of liveAgents()){
+    if(o===c) continue;
+    const p=o.ch.root.position;
+    const d=Math.hypot(p.x-t.x,p.z-t.z);
+    if(d>=MIN_SEP) continue;
+    // Anyone already at / nearer this point, or anyone ahead in line, blocks the tile
+    if(o.slot!=null&&c.slot!=null&&o.slot<c.slot) return true;
+    const cd=Math.hypot(c.ch.root.position.x-t.x,c.ch.root.position.z-t.z);
+    if(d+0.04<=cd) return true;
+  }
+  return false;
+}
+function goToSlot(c){
+  const dest=slotCell(c.slot);
+  if(!dest) return;
+  const p=c.ch.root.position;
+  if(p.z>D-0.25){
+    const rest=bfs(OCC,[DOOR.x,DOOR.z],dest)||[dest];
+    c.pts=[{x:DOOR.x,z:WALKZ},{x:DOOR.x,z:DOOR.z}].concat(rest.map(([x,z])=>({x,z})));
+  } else {
+    const rest=bfs(OCC,curCell(c),dest)||[dest];
+    c.pts=rest.map(([x,z])=>({x,z}));
+  }
+}
+function snapToSlot(c){ const dest=slotCell(c.slot); if(!dest) return; c.ch.root.position.x=dest[0]; c.ch.root.position.z=dest[1]; c.pts=[]; }
+function assignSlots(){
+  let k=0;
+  for(const c of queue){
+    for(const m of [c,...(c.kids||[])]){
+      const prev=m.slot; m.slot=k++;
+      if(m.st==="order"&&m.slot!==0){ m.st="queue"; removeEl(m,"bub"); removeEl(m,"pat"); }
+      if(m.st==="queue"||m.st==="order"||m.st==="enter"){ m.needPath=false; m.pts=[]; }
+    }
+  }
+}
+function outsideSpot(i){
+  const side=(i%2)?1:-1, n=Math.floor(i/2);
+  return {x:DOOR.x+side*(1.15+n*0.95), z:WALKZ};
+}
+function parkOutside(c){
+  if(!waitOut.includes(c)) waitOut.push(c);
+  const base=waitingCount()-partySize(c);
+  [c,...(c.kids||[])].forEach((m,i)=>{
+    m.st="waitOut"; m.slot=-1; m.needPath=false; m.pts=[]; m.noRate=1;
+    const s=outsideSpot(base+i);
+    m.ch.root.position.set(s.x,0,s.z); m.ch.mode="idle";
+    m.ch.root.rotation.y=0;
+  });
+}
+function sendPasserby(c){
+  c.noRate=1; c.st="leaving"; c.ch.mode="walk";
+  const dest=c.side<0?-4:W+4;
+  c.pts=[{x:dest,z:WALKZ,gone:1}];
+  (c.kids||[]).forEach((k,i)=>{ k.noRate=1; k.st="leaving"; k.ch.mode="walk"; k.pts=[{x:dest+(c.side<0?-0.7*(i+1):0.7*(i+1)),z:WALKZ+(i%2?0.2:-0.1),gone:1}]; });
+}
+function tryAdmit(){
+  while(waitOut.length){
+    const c=waitOut[0];
+    if(indoorCount()+partySize(c)>maxQ()) break;
+    waitOut.shift();
+    c.st="enter"; c.needPath=true; c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk";
+    (c.kids||[]).forEach(k=>{ k.st="enter"; k.needPath=true; k.pts=[{x:DOOR.x,z:WALKZ}]; k.ch.mode="walk"; });
+    queue.push(c); assignSlots();
+  }
+}
 function newCust(item,kid,leader){
   const g=kid?(rnd()<.5?"f":"m"):(item.v==="iris"?"f":"m");
   const look=D3.randomLook(g,kid); const ch=D3.makeChar(look); ch.root.scale.setScalar(kid?.85:1.2);
@@ -265,18 +383,24 @@ function pickItem(family){
   const it=pickA(fresh); S.used.push(it.id); return it;
 }
 function spawn(forceFam){
-  if(queue.length>=maxQ()) return false;
   const we=isWeekend(S.day), famP=we?.45:(gm>15*60?.12:.04);
   const family=(forceFam||rnd()<famP) && DATA.orders.some(o=>o.kids>0);
   const item=pickItem(family);
+  const need=1+(family?(item.kids||0):0);
   const c=newCust(item,false,null); const rush=!!rushName();
-  c.patMax=c.pat=rush?55:75; c.slot=queue.length; queue.push(c);
-  for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.st="follow"; k.side=c.side; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.6*(i+1)):(.6*(i+1))),0,WALKZ); }
-  c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk"; sfx("door");
-  return true;
+  c.patMax=c.pat=rush?55:75;
+  if(family){ for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.side=c.side; c.kids.push(k); k.ch.root.position.set(c.ch.root.position.x+(c.side<0?-(.85*(i+1)):(.85*(i+1))),0,WALKZ); } }
+  if(indoorCount()+need<=maxQ()){
+    queue.push(c); assignSlots();
+    c.st="enter"; c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk";
+    (c.kids||[]).forEach(k=>{ k.st="enter"; k.pts=[{x:DOOR.x,z:WALKZ}]; k.ch.mode="walk"; });
+    sfx("door"); return true;
+  }
+  if(waitingCount()+need<=4){ parkOutside(c); return true; }
+  sendPasserby(c); return true;
 }
-function reslot(){ queue.forEach((c,k)=>{ if(c.slot!==k){ c.slot=k; if(!c.needPath && (c.st==="queue"||c.st==="order"||c.st==="enter")){ const p=bfs(OCC,curCell(c),slotCell(k)); if(p) setPath(c,p); c.st="queue"; } } }); }
-function leaveQueue(c){ const i=queue.indexOf(c); if(i>=0){ queue.splice(i,1); reslot(); } removeEl(c,"bub"); removeEl(c,"pat"); }
+function reslot(){ assignSlots(); tryAdmit(); }
+function leaveQueue(c){ const i=queue.indexOf(c); if(i>=0){ queue.splice(i,1); } removeEl(c,"bub"); removeEl(c,"pat"); reslot(); }
 function leaveAll(c,how){ // send leader + kids out
   for(const m of [c,...c.kids]){ if(m.seat){ m.seat.by=null; m.seat=null; } m.st="leaving"; m.ch.mode="walk"; exitRoute(m); }
 }
@@ -299,14 +423,24 @@ function hideHand(){ if(hand){ hand.remove(); hand=null; } }
 // ---------------- service update ----------------
 const tmpV=new T.Vector3();
 function separateAgents(){
-  const list=custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating"&&c.st!=="asking");
+  const list=custs.filter(c=>!c.dead&&c.st!=="gone"&&c.st!=="eating");
   for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
-    const A=list[i], B=list[j]; if(A.st==="order"&&B.st==="order") continue;
+    const A=list[i], B=list[j];
     const a=A.ch.root.position, b=B.ch.root.position;
     let dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz);
-    const min=(A.kid||B.kid)?0.5:0.62;
-    if(d<0.04){ dx=.4; dz=.2; d=Math.hypot(dx,dz); }
-    if(d<min){ const push=(min-d)*0.55; a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push; }
+    const min=(A.kid&&B.kid)?0.74:(A.kid||B.kid)?0.82:MIN_SEP;
+    if(d<0.04){ dx=.45; dz=.2; d=Math.hypot(dx,dz); }
+    if(d>=min) continue;
+    const queued=s=>s==="queue"||s==="order"||s==="enter"||s==="asking"||s==="served";
+    if(queued(A.st)&&queued(B.st)&&A.slot!=null&&B.slot!=null&&A.slot!==B.slot){
+      const rear=A.slot>B.slot?A:B, front=rear===A?B:A;
+      const rp=rear.ch.root.position, fp=front.ch.root.position;
+      let rx=rp.x-fp.x, rz=rp.z-fp.z, rd=Math.hypot(rx,rz)||1;
+      rp.x=fp.x+rx/rd*min; rp.z=fp.z+rz/rd*min;
+    } else {
+      const push=(min-d)*0.75;
+      a.x+=dx/d*push; b.x-=dx/d*push; a.z+=dz/d*push; b.z-=dz/d*push;
+    }
   }
 }
 function updService(dt){
@@ -319,7 +453,7 @@ function updService(dt){
     if(!paused && gm<20.75*60 && !ending && !closing){ const h=Math.floor(gm/60); let r=(RATE[h]||1)*(1+.15*(S.lvl||0)); const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35); if(evRain>0) r*=2.2;
       accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
     else if(!paused && gm>=20.75*60 && !closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
-    if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } }
+    if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } for(const c of [...waitOut]){ waitOut=waitOut.filter(x=>x!==c); c.noRate=1; leaveAll(c); } }
     // phone
     if(!phone && dayLog.phoneAt.length && gm>=dayLog.phoneAt[0]){ dayLog.phoneAt.shift(); ringPhone(); }
     if(phone && !phone.open){ phone.age+=sdt*GM_PER_SEC; phone.rt-=sdt; if(phone.rt<=0){ phone.rt=3.2; sfx("ring"); }
@@ -327,19 +461,29 @@ function updService(dt){
     // end of day
     if((gm>=21*60 || ending) && !modalOpen && !phone && !evUI && custs.every(c=>c.st==="gone"||c.dead)){ endDay(); }
     if(!paused && !ending) tickEvents(sdt);
+    if(!paused) tryAdmit();
   }
   // customers
   for(const c of custs){
     const ch=c.ch, p=ch.root.position;
     if(c.kid&&c.st==="follow"){ const L=c.leader.ch.root; const fx=Math.sin(L.rotation.y), fz=Math.cos(L.rotation.y); const i=c.leader.kids.indexOf(c);
-      const back=.58*(i+1); const tx=L.position.x-fx*back, tz=L.position.z-fz*back; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
+      const back=.95*(i+1); const tx=L.position.x-fx*back, tz=L.position.z-fz*back; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
       if(d>.07){ const sp=Math.min(d,2.5*sdt); p.x+=dx/d*sp; p.z+=dz/d*sp; ch.root.rotation.y=Math.atan2(dx,dz); ch.mode="walk"; } else { ch.mode=c.leader.ch.mode==="happy"?"happy":"idle"; ch.root.rotation.y=L.rotation.y; } }
+    else if(c.st==="waitOut"){ ch.mode="idle"; }
     else if(c.st==="enter"||c.st==="queue"||c.st==="order"){
-      const moving=moveAlong(c,sdt);
-      if(!moving && c.needPath && c.pts.length===0){ c.needPath=false; const pth=bfs(OCC,[DOOR.x,DOOR.z],slotCell(c.slot)); setPath(c,pth||[]); }
-      else if(!moving){ c.st=c.slot===0?"order":"queue"; ch.mode="idle"; if(c.slot===0){ const sc=serviceCell(); const cc=counterOf(); ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; } }
-      else ch.mode="walk";
-      if(c.st==="order"&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); if(c.grace==null) c.grace=1.25; }
+      const dest=slotCell(c.slot);
+      if(dest && (!c.pts.length) && !atSlot(c,dest)) goToSlot(c);
+      if(c.pts.length && nextBlocked(c)){ ch.mode="idle"; }
+      else {
+        const moving=moveAlong(c,sdt);
+        if(!moving){
+          if(dest) snapToSlot(c);
+          const front=!c.kid && c.slot===0 && dest && atSlot(c,dest);
+          c.st=front?"order":"queue"; ch.mode="idle";
+          if(front){ const cc=counterOf(); if(cc) ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; }
+        } else ch.mode="walk";
+      }
+      if(c.st==="order"&&!c.kid&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); if(c.grace==null) c.grace=1.25; }
       // Patience starts only at the front, after the ! appears. No bar while walking or waiting in line.
       if(c.st==="order"&&c.el.bub){
         if(!c.el.pat){ const b=document.createElement("div"); b.className="pat"; b.innerHTML="<i></i>"; ov.appendChild(b); c.el.pat=b; }
@@ -661,7 +805,7 @@ function openCafe(){
   const c=counterOf(); if(!c){ repairLayout(); buildFurn(); toast("The counter was restored","櫃台已放回，請再按一次開店"); return; }
   const bad=validate(S.layout,c); if(bad){ toast("Can't open: "+bad.split(" ").slice(0,6).join(" "),"無法開店："+(bad.match(/[\u4e00-\u9fff].*$/)||[""])[0]); sfx("buzz"); return; }
   mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze(); placeBarista(); barista.mode="idle"; barista.busy=0;
-  gm=8*60; accSpawn=1; closing=false; ended=false; ending=false; dayLog=newDayLog(); planEvents(); clearEvent(true); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
+  gm=8*60; accSpawn=1; waitOut=[]; closing=false; ended=false; ending=false; dayLog=newDayLog(); planEvents(); clearEvent(true); $("#btnEnd").classList.add("hide"); document.body.classList.remove("has-end"); setBGV(.05); save(); updHUD();
   sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
 }
 function politeLeave(c){
@@ -1073,7 +1217,7 @@ function startEvent(type){
         ok=>{ evPay(ok,ok?8:0, ok?"Calm and safe +$8":"The lights come back on", ok?"冷靜安全 +$8":"燈又亮了"); $("#shade").classList.add("hide"); ev=null; }); },
     critic(){ evBanner("A food writer is here!","美食評論家來了！","good",4000);
       const item={id:"ev_critic",v:"iris",lv:2,kids:0,t:"Hello. I'm a food writer. I'd like a vegetable pasta and a small tea, for here.",zh:"你好，我是美食專欄作家。我要一份蔬菜義大利麵和一杯小杯紅茶，內用。",o:[{i:"pasta",s:"",q:1},{i:"tea",s:"S",q:1}],pl:"here",kw:[["food writer","美食專欄作家"],["vegetable pasta","蔬菜義大利麵"],["small tea","小杯紅茶"]],type:"build"};
-      const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; c.slot=Math.max(0,queue.length-1); if(!queue.includes(c)) queue.unshift(c); reslot();
+      const c=newCust(item,false,null); c.critic=1; c.patMax=c.pat=90; if(!queue.includes(c)) queue.unshift(c); assignSlots(); c.st="enter"; c.pts=[]; goToSlot(c); if(indoorCount()>maxQ() && queue.length>1){ const last=queue.pop(); parkOutside(last); assignSlots(); }
       c.ch.setFace("smile"); c.ch.root.scale.setScalar(1.25);
       ev=null; /* event is the customer herself */ if(dayLog) dayLog.evOk=(dayLog.evOk||0); },
     rain(){ evBanner("A rain shower!","下雨了！","rain",3500); $("#rainFX").classList.remove("hide"); sfx("rain"); evRain=2.2*60;
@@ -1143,6 +1287,6 @@ $("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furn
 document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
 // test hooks
 window.__dbg={ ghost:()=>ghost&&{t:ghost.it.t,c:ghost.it.c,x:ghost.it.x,z:ghost.it.z,r:ghost.it.r,isNew:!!ghost.isNew,fromInv:!!ghost.fromInv,shopDrag:!!ghost.shopDrag,ok:!validate(S.layout,ghost.it)}, act:()=>[...document.querySelectorAll("#actBar .act")].filter(b=>!b.classList.contains("hide")).map(b=>({id:b.id,text:b.innerText.replace(/\s+/g," ").trim(),disabled:!!b.disabled})), buyAsk:()=>{const e=document.getElementById("buyAsk"); if(!e) return false; const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&!!e.innerHTML&&!e.classList.contains("hide");},  st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,almost:dayLog.almost,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
-  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; updHUD(); }, ending:()=>ending, event:startEvent, ev:()=>ev&&ev.type, evData:()=>ev, pickDash:i=>{ if(ev&&ev.chars) evPickDash(ev.chars[i]||ev.chars.find(c=>c._ok)||ev.chars[0]); }, item:()=>cur&&cur.item, fillOrder:mode=>{ if(!cur||!cur.item||cur.item.type==='mcq') return null; const want=answerOf(cur.item); if(mode==='right'){ cur.sel={...want}; cur.pl=cur.item.pl; } else if(mode==='almost'){ cur.sel={...want}; const k=Object.keys(cur.sel)[0]; if(k&&k.endsWith('|S')){ cur.sel[k.replace('|S','|L')]=cur.sel[k]; delete cur.sel[k]; } else if(k&&k.endsWith('|L')){ cur.sel[k.replace('|L','|S')]=cur.sel[k]; delete cur.sel[k]; } cur.pl=cur.item.pl==='here'?'togo':'here'; } else { cur.sel={...want}; cur.pl=cur.item.pl==='here'?'togo':'here'; } if(typeof drawTray==='function' && $('#mTray')) drawTray(); if(mbox) mbox.querySelectorAll('[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl===cur.pl)); return {sel:cur.sel,pl:cur.pl,want,plWant:cur.item.pl,id:cur.item.id,type:cur.item.type,tried:!!cur.tried}; }, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, cash:n=>{ S.money=n; updHUD(); if(mode==="design") drawShop(); }, day:n=>{ if(n!=null){ S.day=n; if(mode==="design") drawShop(); } return S.day; }, size:()=>[W,D,S.lvl], barista:()=>({vis:barista.root.visible,x:barista.root.position.x,z:barista.root.position.z,ry:barista.root.rotation.y}), svc:()=>serviceCell(), qpath:()=>QPATH, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>({cx:s.cx,cz:s.cz,kind:s.kind,tid:s.table&&s.table.id,tt:s.table&&s.table.t,dir:s.dir,by:!!s.by})), pats:()=>custs.filter(c=>!c.dead&&!c.kid).map(c=>({st:c.st,slot:c.slot,pat:Math.round((c.pat||0)*10)/10,grace:c.grace,hasBar:!!c.el.pat,hasBub:!!c.el.bub,eat:c.st==='eating',table:c.seat&&c.seat.table&&c.seat.table.t})), qpos:()=>custs.filter(c=>!c.dead&&c.st!=="gone").map(c=>({st:c.st,slot:c.slot,kid:!!c.kid,x:+c.ch.root.position.x.toFixed(2),z:+c.ch.root.position.z.toFixed(2),cell:[Math.round(c.ch.root.position.x),Math.round(c.ch.root.position.z)]})), maxQ:()=>maxQ(), wait:()=>waitOut.length, setLay:arr=>{ S.layout=arr.map(o=>(o.id=o.id||uid++,o)); buildFurn(); save(); }, occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
 boot();
 })();
