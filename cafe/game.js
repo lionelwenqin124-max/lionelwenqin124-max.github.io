@@ -120,13 +120,10 @@ const room=new T.Group(); scene.add(room);
   for(const px of [.5,1.5]) box(.12,2.0,.16,"#ffffff",px,1.0,fz,room);
   box(1.12,.14,.18,"#CD5C5C",1,2.0,fz,room);
   const mat2=box(.9,.02,.7,"#3A5998",1,.012,D-1.05,room);
-  // street
-  box(W+8,.12,1.9,"#c9ccd6",(W-1)/2,-.06,D+.43,room); box(W+8,.06,.12,"#a9adb8",(W-1)/2,0,D+1.35,room);
-  box(W+8,.1,3,"#4a4f60",(W-1)/2,-.12,D+2.9,room); for(let i=0;i<8;i++) box(.7,.02,.1,"#FFD700",-3+i*2,-.06,D+2.6,room);
-  for(const tx of [-2.4,W+1.4]){ cyl(.08,.1,.9,"#7a5a3a",tx,.45,D+.9,room,6); const c=new T.Mesh(new T.ConeGeometry(.55,1.1,6),mat("#4caf50")); c.position.set(tx,1.35,D+.9); room.add(c); const c2=new T.Mesh(new T.ConeGeometry(.42,.8,6),mat("#5BBE8A")); c2.position.set(tx,1.85,D+.9); room.add(c2); D3.shadow(.9,.9,tx,D+.9,room); }
   // awning over door
   for(let i=0;i<4;i++){ const a=box(.3,.06,.55,i%2?"#ffffff":"#CD5C5C",.55+i*.3,2.12,fz+.3,room); a.rotation.x=.35; }
 })();
+const CITY=window.buildCity?window.buildCity(scene,W,D):null;
 // grid overlay (design)
 const gridTex=D3.canvasTex(W*32,D*32,(g,w,h)=>{ g.strokeStyle="rgba(255,255,255,.75)"; g.lineWidth=2; for(let x=0;x<=W;x++){g.beginPath();g.moveTo(x*32,0);g.lineTo(x*32,h);g.stroke();} for(let z=0;z<=D;z++){g.beginPath();g.moveTo(0,z*32);g.lineTo(w,z*32);g.stroke();} g.fillStyle="rgba(58,89,152,.45)"; g.fillRect(DOOR.x*32+2,DOOR.z*32+2,28,28); });
 const gridM=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshBasicMaterial({map:gridTex,transparent:true,depthWrite:false})); gridM.rotation.x=-Math.PI/2; gridM.position.set((W-1)/2,.02,(D-1)/2); gridM.visible=false; scene.add(gridM);
@@ -569,6 +566,7 @@ let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now; if(document.hidden) return;
   if(mode==="service"||mode==="summary") updService(dt); else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
+  if(CITY) CITY.update(dt);
   if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
   if(mode==="service"){ const r=rushName(); const key=r?r[0]:""; if(key!==banCur&&gm<21*60){ banCur=key; if(r) banner(r[0],r[1]); else $("#banner").classList.add("hide"); } if(Math.floor(now/250)!==frame.lt){ frame.lt=Math.floor(now/250); updHUD(); } }
   const [hh,mh]=room.userData.clock; const tm=mode==="service"?gm:8*60; mh.rotation.z=-(tm%60)/60*Math.PI*2; hh.rotation.z=-((tm/60)%12)/12*Math.PI*2;
