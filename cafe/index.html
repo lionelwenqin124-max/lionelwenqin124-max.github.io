@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#FFB6C1">
+<title>Listen Up Café · 聽力咖啡廳</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="font.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<div id="hud" class="hide">
+  <div class="pill" id="hClock"><span id="hDay">FRI</span> <span id="hTime">8:00 AM</span></div>
+  <div class="pill money" id="hMoney">$0</div>
+  <div class="pill" id="hStars">★ 5.0</div>
+</div>
+<button id="btnMusic" class="round hide" aria-label="Music on/off">🎵</button>
+<div id="banner" class="hide"></div>
+<div id="hint" class="hide"></div>
+<div id="toast"></div>
+
+<div id="designBar" class="hide">
+  <div id="actBar">
+    <button class="act" id="aRot">⟳<small>Rotate 轉向</small></button>
+    <button class="act" id="aMove">✥<small>Move 移動</small></button>
+    <button class="act" id="aStore">📦<small>Store 收起</small></button>
+    <button class="act ok" id="aPlace">✔<small>Place 放置</small></button>
+    <button class="act no" id="aCancel">✖<small>Cancel 取消</small></button>
+  </div>
+  <div id="shop"></div>
+  <button id="btnOpen" class="big">Open Café ▶<small>開門營業</small></button>
+</div>
+
+<div id="modal" class="hide"><div id="mbox"></div></div>
+
+<div id="title">
+  <div class="tbox">
+    <div class="logo">Listen Up<br>Café</div>
+    <div class="sub">Listen &amp; serve · 聽力咖啡廳</div>
+    <div id="loadbar"><i id="loadfill"></i></div>
+    <div id="tBtns" class="hide">
+      <button class="big" id="btnStart">Start 開始</button>
+      <button class="link" id="btnReset" class="hide">New café 重新開始</button>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="packs/index.js?v=1"></script>
+<script src="models.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

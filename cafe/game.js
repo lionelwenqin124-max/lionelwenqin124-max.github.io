@@ -1,0 +1,604 @@
+(function(){
+"use strict";
+const T=THREE, D3=window.M3, DATA=window.CAFE_DATA, $=s=>document.querySelector(s);
+const W=7, D=6, DOOR={x:1,z:D-1}, WALKZ=D+0.45, GM_PER_SEC=780/330;
+const DAYN=["FRI","SAT","SUN","MON","TUE","WED","THU"], DAYF=["Friday","Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday"], DAYZ=["星期五","星期六","星期日","星期一","星期二","星期三","星期四"];
+const MENU={}; DATA.menu.forEach(m=>MENU[m.id]=m); const GROC={}; DATA.groc.forEach(g=>GROC[g.id]=g);
+const SAVEKEY="cafeRush_v2";
+const rnd=Math.random, R=(a,b)=>a+rnd()*(b-a), pickA=a=>a[Math.floor(rnd()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let uid=1;
+// ---------------- save ----------------
+function starter(){ return [
+  {t:"counter",x:3,z:0,r:0},{t:"menu",x:2,z:1,r:0},
+  {t:"table",x:5,z:3,r:0},{t:"chair",x:6,z:3,r:3,c:"#CD5C5C"},{t:"chair",x:5,z:4,r:2,c:"#CD5C5C"},
+  {t:"table",x:6,z:1,r:0},{t:"chair",x:5,z:1,r:1,c:"#3A5998"},{t:"chair",x:6,z:2,r:2,c:"#3A5998"},
+  {t:"plant",x:0,z:0,r:0},{t:"plant",x:6,z:0,r:0}].map(o=>(o.id=uid++,o)); }
+function fresh(){ return {v:1,day:1,money:50,layout:starter(),inv:{},used:[],usedR:[],tot:{right:0,wrong:0,earned:0},seen:{},ratings:[]}; }
+let S;
+try{ S=JSON.parse(localStorage.getItem(SAVEKEY)||"null"); }catch(e){ S=null; }
+const hadSave=!!(S&&S.v===1&&S.layout&&S.layout.length);
+if(!hadSave) S=fresh(); else { S.layout.forEach(o=>{ o.id=uid++; }); }
+function save(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify(S)); }catch(e){} }
+const isWeekend=d=>{ const n=DAYN[(d-1)%7]; return n==="SAT"||n==="SUN"; };
+// ---------------- audio ----------------
+let actx=null, bgmG=null, voxG=null, sfxG=null, bgmSrc=null, musicOn=true, BGV=.06, voiceSrc=null, voiceCb=null;
+const BUF={};
+function unlockAudio(){
+  if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; actx=new AC();
+    bgmG=actx.createGain(); bgmG.gain.value=0; bgmG.connect(actx.destination);
+    voxG=actx.createGain(); voxG.gain.value=1; voxG.connect(actx.destination);
+    sfxG=actx.createGain(); sfxG.gain.value=.45; sfxG.connect(actx.destination);
+    const b=actx.createBuffer(1,1,22050), s=actx.createBufferSource(); s.buffer=b; s.connect(actx.destination); s.start(0); }
+  if(actx.state==="suspended") actx.resume();
+}
+function b64buf(uri){ const s=atob(uri.slice(uri.indexOf(",")+1)), n=s.length, u=new Uint8Array(n); for(let i=0;i<n;i++) u[i]=s.charCodeAt(i); return u.buffer; }
+function loadBuf(path){
+  if(BUF[path]) return BUF[path];
+  BUF[path]=new Promise((res,rej)=>{
+    const go=()=>{ const uri=window.SA&&window.SA[path]; if(!uri){ setTimeout(go,150); return; } if(!actx){ setTimeout(go,150); return; }
+      try{ actx.decodeAudioData(b64buf(uri),res,e=>{ console.warn("decode",path); res(null); }); }catch(e){ res(null); } };
+    go(); });
+  return BUF[path];
+}
+function bgmVol(v){ if(bgmG) bgmG.gain.setTargetAtTime(musicOn?v:0,actx.currentTime,.15); }
+function setBGV(v){ BGV=v; bgmVol(voiceSrc?v*.25:v); }
+async function startMusic(){ if(!actx||bgmSrc) return; const b=await loadBuf("sfx/bgm.mp3"); if(!b||bgmSrc) return; bgmSrc=actx.createBufferSource(); bgmSrc.buffer=b; bgmSrc.loop=true; bgmSrc.connect(bgmG); bgmSrc.start(0); bgmVol(BGV); }
+$("#btnMusic").onclick=e=>{ e.stopPropagation(); unlockAudio(); musicOn=!musicOn; $("#btnMusic").textContent=musicOn?"🎵":"🔕"; if(musicOn) startMusic(); bgmVol(voiceSrc?BGV*.25:BGV); };
+function stopVoice(){ if(voiceSrc){ const s=voiceSrc; voiceSrc=null; s.onended=null; try{s.stop();}catch(e){} bgmVol(BGV); const cb=voiceCb; voiceCb=null; cb&&cb(); } }
+async function playVoice(id,cb){
+  if(!actx){ cb&&cb(); return; }
+  stopVoice(); const tok={}; playVoice.tok=tok;
+  const b=await loadBuf("audio/"+id+".mp3"); if(playVoice.tok!==tok) return;
+  if(!b){ cb&&cb(); return; }
+  const s=actx.createBufferSource(); s.buffer=b; s.connect(voxG); voiceSrc=s; voiceCb=cb; bgmVol(BGV*.25);
+  s.onended=()=>{ if(voiceSrc===s){ voiceSrc=null; bgmVol(BGV); const c=voiceCb; voiceCb=null; c&&c(); } };
+  s.start(0);
+}
+function tone(f0,f1,dur,type="sine",g=.5,when=0){ if(!actx) return; const t=actx.currentTime+when, o=actx.createOscillator(), a=actx.createGain();
+  o.type=type; o.frequency.setValueAtTime(f0,t); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  a.gain.setValueAtTime(0,t); a.gain.linearRampToValueAtTime(g,t+.008); a.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(a); a.connect(sfxG); o.start(t); o.stop(t+dur+.02); }
+function noise(dur,g=.3,when=0,hp=2000){ if(!actx) return; const t=actx.currentTime+when, n=Math.floor(actx.sampleRate*dur), b=actx.createBuffer(1,n,actx.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=actx.createBufferSource(); s.buffer=b; const f=actx.createBiquadFilter(); f.type="highpass"; f.frequency.value=hp; const a=actx.createGain(); a.gain.value=g; s.connect(f); f.connect(a); a.connect(sfxG); s.start(t); }
+const SFX={
+  pop:()=>{ tone(520,1250,.09,"sine",.55); },
+  tap:()=>{ tone(900,700,.05,"triangle",.25); },
+  ding:()=>{ tone(1318,1318,.5,"sine",.35); tone(1760,1760,.6,"sine",.25,.09); tone(2637,2637,.3,"sine",.08,.09); },
+  cash:()=>{ noise(.06,.35,0,3000); tone(2093,2093,.35,"triangle",.25,.05); tone(2637,2637,.5,"triangle",.25,.13); noise(.12,.12,.13,5000); },
+  buzz:()=>{ tone(160,120,.28,"square",.18); tone(110,90,.3,"square",.12,.05); },
+  ring:()=>{ for(let k=0;k<2;k++) for(let i=0;i<8;i++){ tone(i%2?1180:980,i%2?1180:980,.05,"square",.06,k*.5+i*.05); } },
+  place:()=>{ tone(180,60,.14,"sine",.6); noise(.04,.15,0,800); },
+  door:()=>{ tone(1046,1046,.35,"sine",.2); tone(784,784,.5,"sine",.2,.16); },
+  sparkle:()=>{ [1568,2093,2637,3136].forEach((f,i)=>tone(f,f,.25,"sine",.12,i*.06)); },
+  angry:()=>{ tone(300,180,.2,"sawtooth",.12); tone(280,160,.25,"sawtooth",.1,.18); },
+  fanfare:()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,f,i<3?.16:.6,"triangle",.3,i*.13)); },
+};
+const sfx=n=>{ try{ SFX[n]&&SFX[n](); }catch(e){} };
+// ---------------- three setup ----------------
+const cv=$("#cv"), renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); renderer.outputColorSpace=T.SRGBColorSpace;
+const scene=new T.Scene();
+scene.add(new T.HemisphereLight(0xffffff,0xd9c6b2,2.1)); const sun=new T.DirectionalLight(0xffffff,1.5); sun.position.set(-4,10,6); scene.add(sun);
+const cam=new T.OrthographicCamera(-5,5,5,-5,.1,200); const CT=new T.Vector3((W-1)/2,0,(D-1)/2+.6);
+cam.position.copy(CT).add(new T.Vector3(.95,1.3,1.3).normalize().multiplyScalar(40)); cam.lookAt(CT);
+let insets={top:64,bottom:60};
+function fit(){
+  const w=window.innerWidth, h=window.innerHeight; renderer.setSize(w,h,false);
+  cam.updateMatrixWorld(); const inv=cam.matrixWorldInverse, pts=[];
+  for(const x of [-.6,W-.4]) for(const z of [-.6,D+.45]) for(const y of [0,2.5]) pts.push(new T.Vector3(x,y,z).applyMatrix4(inv));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; pts.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
+  const aw=w-12, ah=Math.max(120,h-insets.top-insets.bottom), sc=Math.min(aw/(x1-x0),ah/(y1-y0));
+  const acx=w/2, acy=insets.top+ah/2, bx=(x0+x1)/2, by=(y0+y1)/2;
+  cam.left=bx-acx/sc; cam.right=cam.left+w/sc; cam.top=by+acy/sc; cam.bottom=cam.top-h/sc; cam.updateProjectionMatrix();
+}
+window.addEventListener("resize",()=>{ setInsets(); fit(); });
+// ---------------- room ----------------
+const room=new T.Group(); scene.add(room);
+(function buildRoom(){
+  const {box,cyl,canvasTex,mat}=D3;
+  const ft=canvasTex(W*32,D*32,(g)=>{ for(let x=0;x<W;x++)for(let z=0;z<D;z++){ g.fillStyle=(x+z)%2?"#E2AE78":"#D49A60"; g.fillRect(x*32,z*32,32,32); g.fillStyle="rgba(0,0,0,.06)"; g.fillRect(x*32,z*32+15,32,2);} });
+  ft.magFilter=T.NearestFilter; ft.minFilter=T.LinearFilter;
+  const fl=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshLambertMaterial({map:ft})); fl.rotation.x=-Math.PI/2; fl.position.set((W-1)/2,0,(D-1)/2); room.add(fl); fl.name="floor";
+  box(W+.3,.3,D+.15,"#8C5A33",(W-1)/2-.15,-.151,(D-1)/2-.07,room);
+  // walls
+  box(W+.3,2.5,.18,"#FFE0CC",(W-1)/2-.15,1.25,-.59,room); box(W+.3,.85,.22,"#F4A9A0",(W-1)/2-.15,.425,-.58,room); box(W+.3,.06,.26,"#ffffff",(W-1)/2-.15,.87,-.58,room);
+  box(.18,2.5,D,"#CDEBDF",-.59,1.25,(D-1)/2,room); box(.22,.85,D,"#86C9AE",-.58,.425,(D-1)/2,room); box(.26,.06,D,"#ffffff",-.58,.87,(D-1)/2,room);
+  for(const wx of [.8,5.7]){ box(1.3,1.0,.06,"#ffffff",wx,1.55,-.49,room); box(1.14,.84,.07,"#9ED8F5",wx,1.55,-.48,room); box(.05,.84,.08,"#ffffff",wx,1.55,-.47,room); box(1.14,.05,.08,"#ffffff",wx,1.55,-.47,room); box(1.4,.08,.18,"#ffffff",wx,1.02,-.44,room); }
+  const st=canvasTex(256,80,(g,w,h)=>{g.fillStyle="#1A2035";g.fillRect(0,0,w,h);g.font="bold 54px Fredoka,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#FFB6C1";g.fillText("CAFÉ",w/2,h/2+3);});
+  const sign=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshBasicMaterial({map:st})); sign.position.set(3.5,2.05,-.49); room.add(sign);
+  for(let i=0;i<12;i++){ const b=new T.Mesh(new T.BoxGeometry(.08,.1,.08),new T.MeshBasicMaterial({color:["#FFD700","#FFB6C1","#9BD35A","#7fd1ff"][i%4]})); b.position.set(-.3+i*.56,2.38-Math.abs(Math.sin(i*.9))*.12,-.46); room.add(b); }
+  // wall clock (left wall)
+  const ck=new T.Group(); ck.position.set(-.49,1.7,2.6); ck.rotation.y=Math.PI/2; room.add(ck);
+  const face=cyl(.32,.32,.05,"#ffffff",0,0,0,ck,16); face.rotation.x=Math.PI/2; const rim=cyl(.35,.35,.04,"#1A2035",0,0,-.02,ck,16); rim.rotation.x=Math.PI/2;
+  const hh=new T.Group(), mh=new T.Group(); ck.add(hh); ck.add(mh); hh.position.z=mh.position.z=.04; box(.04,.17,.02,"#1A2035",0,.08,0,hh); box(.03,.25,.02,"#CD5C5C",0,.12,0,mh); room.userData.clock=[hh,mh];
+  // shelf with cups on left wall
+  box(.25,.05,1.4,"#8C5A33",-.42,1.25,4.6,room); for(let i=0;i<4;i++) cyl(.07,.06,.13,["#FFD700","#FFB6C1","#ffffff","#3A5998"][i],-.4,1.34,4.1+i*.33,room,8);
+  // front low wall + door
+  const fz=D-.5+.08; box(1.0,.42,.16,"#B97A4A",0,.21,fz,room); box(W-2.0,.42,.16,"#B97A4A",1.5+(W-2)/2,.21,fz,room);
+  box(.16,.42,D,"#B97A4A",W-.5+.08,.21,(D-1)/2,room);
+  for(const px of [.5,1.5]) box(.12,2.0,.16,"#ffffff",px,1.0,fz,room);
+  box(1.12,.14,.18,"#CD5C5C",1,2.0,fz,room);
+  const mat2=box(.9,.02,.7,"#3A5998",1,.012,D-1.05,room);
+  // street
+  box(W+8,.12,1.9,"#c9ccd6",(W-1)/2,-.06,D+.43,room); box(W+8,.06,.12,"#a9adb8",(W-1)/2,0,D+1.35,room);
+  box(W+8,.1,3,"#4a4f60",(W-1)/2,-.12,D+2.9,room); for(let i=0;i<8;i++) box(.7,.02,.1,"#FFD700",-3+i*2,-.06,D+2.6,room);
+  for(const tx of [-2.4,W+1.4]){ cyl(.08,.1,.9,"#7a5a3a",tx,.45,D+.9,room,6); const c=new T.Mesh(new T.ConeGeometry(.55,1.1,6),mat("#4caf50")); c.position.set(tx,1.35,D+.9); room.add(c); const c2=new T.Mesh(new T.ConeGeometry(.42,.8,6),mat("#5BBE8A")); c2.position.set(tx,1.85,D+.9); room.add(c2); D3.shadow(.9,.9,tx,D+.9,room); }
+  // awning over door
+  for(let i=0;i<4;i++){ const a=box(.3,.06,.55,i%2?"#ffffff":"#CD5C5C",.55+i*.3,2.12,fz+.3,room); a.rotation.x=.35; }
+})();
+// grid overlay (design)
+const gridTex=D3.canvasTex(W*32,D*32,(g,w,h)=>{ g.strokeStyle="rgba(255,255,255,.75)"; g.lineWidth=2; for(let x=0;x<=W;x++){g.beginPath();g.moveTo(x*32,0);g.lineTo(x*32,h);g.stroke();} for(let z=0;z<=D;z++){g.beginPath();g.moveTo(0,z*32);g.lineTo(w,z*32);g.stroke();} g.fillStyle="rgba(58,89,152,.45)"; g.fillRect(DOOR.x*32+2,DOOR.z*32+2,28,28); });
+const gridM=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshBasicMaterial({map:gridTex,transparent:true,depthWrite:false})); gridM.rotation.x=-Math.PI/2; gridM.position.set((W-1)/2,.02,(D-1)/2); gridM.visible=false; scene.add(gridM);
+// ---------------- layout / grid ----------------
+const FURN=D3.FURN, furnG=new T.Group(); scene.add(furnG);
+const rot=(a,b,r)=>{ for(let i=0;i<(r&3);i++){ const t=a; a=b; b=-t; } return [a,b]; };
+const DIRS=[[0,1],[1,0],[0,-1],[-1,0]];
+function fp(it){ const f=FURN[it.t]; return (it.r&1)?[f.d,f.w]:[f.w,f.d]; }
+function center(it){ const [fw,fd]=fp(it); return [it.x+(fw-1)/2, it.z+(fd-1)/2]; }
+function cells(it){ const [fw,fd]=fp(it), o=[]; for(let i=0;i<fw;i++)for(let j=0;j<fd;j++) o.push([it.x+i,it.z+j]); return o; }
+function local2w(it,lx,lz){ const [cx,cz]=center(it), f=FURN[it.t]; const [a,b]=rot(lx-(f.w-1)/2,lz-(f.d-1)/2,it.r); return [cx+a,cz+b]; }
+function counterOf(L){ return (L||S.layout).find(o=>o.t==="counter"); }
+function serviceCell(L){ const c=counterOf(L); const [x,z]=local2w(c,0,2); return [Math.round(x),Math.round(z)]; }
+function occGrid(L,skipId){ const g=[]; for(let z=0;z<D;z++){ g.push(new Array(W).fill(null)); }
+  for(const it of L){ if(it.id===skipId||FURN[it.t].floor) continue; for(const [x,z] of cells(it)) if(x>=0&&x<W&&z>=0&&z<D) g[z][x]=it; } return g; }
+let OCC=null;
+function bfs(occ,from,to,allowTarget){
+  const key=(x,z)=>z*W+x, prev=new Map(), q=[from]; prev.set(key(...from),null);
+  while(q.length){ const [x,z]=q.shift(); if(x===to[0]&&z===to[1]){ const p=[]; let k=key(x,z), c=[x,z]; while(c){ p.unshift(c); c=prev.get(key(...c)); } return p; }
+    for(const [dx,dz] of DIRS){ const nx=x+dx, nz=z+dz; if(nx<0||nz<0||nx>=W||nz>=D) continue; if(prev.has(key(nx,nz))) continue;
+      const o=occ[nz][nx]; if(o && !(allowTarget&&nx===to[0]&&nz===to[1])) continue; prev.set(key(nx,nz),[x,z]); q.push([nx,nz]); } }
+  return null;
+}
+function validate(L,it){ // returns null if ok, else reason
+  const f=FURN[it.t];
+  for(const [x,z] of cells(it)){ if(x<0||z<0||x>=W||z>=D) return "Out of the café 超出範圍"; }
+  for(const o of L){ if(o.id===it.id) continue; const of=FURN[o.t]; if(!!of.floor!==!!f.floor) continue;
+    const cs=cells(o); for(const [x,z] of cells(it)) if(cs.some(c=>c[0]===x&&c[1]===z)) return "Something is there 已有東西"; }
+  if(f.floor) return null;
+  const L2=L.filter(o=>o.id!==it.id).concat([it]);
+  if(cells(it).some(([x,z])=>x===DOOR.x&&z===DOOR.z)) return "Keep the door free 門口要淨空";
+  const sc=serviceCell(L2); if(sc[0]<0||sc[1]<0||sc[0]>=W||sc[1]>=D) return "Counter needs space in front 櫃台前要有空間";
+  const occ=occGrid(L2); if(occ[sc[1]][sc[0]]) return "Keep the counter front free 櫃台前要淨空";
+  if(!bfs(occ,[DOOR.x,DOOR.z],sc)) return "Customers can't reach the counter 客人走不到櫃台";
+  return null;
+}
+let SEATS=[], QPATH=[];
+function analyze(){
+  OCC=occGrid(S.layout); const sc=serviceCell(); QPATH=bfs(OCC,[DOOR.x,DOOR.z],sc)||[[DOOR.x,DOOR.z],sc];
+  SEATS=[];
+  for(const it of S.layout){ const f=FURN[it.t]; if(!f.seat) continue;
+    const pts=f.seat===2?[local2w(it,0,0),local2w(it,1,0)]:[center(it)];
+    for(const [x,z] of pts){ const cx=Math.round(x), cz=Math.round(z); const [dx,dz]=DIRS[it.r&3];
+      if(!bfs(OCC,[DOOR.x,DOOR.z],[cx,cz],true)) continue;
+      const tx=cx+dx, tz=cz+dz; const tb=(tx>=0&&tz>=0&&tx<W&&tz<D)?OCC[tz][tx]:null;
+      SEATS.push({x,z,cx,cz,r:it.r,dir:[dx,dz],table:(tb&&(tb.t==="table"||tb.t==="rtable"))?tb:null,stool:it.t==="stool",by:null}); } }
+}
+function cozy(){ let s=0; for(const it of S.layout) s+=FURN[it.t].dec||0; return s; }
+function cozyLvl(){ return clamp(Math.floor(cozy()/7),0,5); }
+const meshOf=new Map();
+function buildFurn(){
+  furnG.clear(); meshOf.clear();
+  for(const it of S.layout){ const g=D3.makeFurn(it.t,{color:it.c}); const [cx,cz]=center(it); g.position.set(cx,0,cz); g.rotation.y=(it.r&3)*Math.PI/2; g.userData.id=it.id; furnG.add(g); meshOf.set(it.id,g); }
+  analyze(); placeBarista();
+}
+// ---------------- characters ----------------
+const chars=new T.Group(); scene.add(chars);
+const barista=D3.makeChar({skin:"#F3B79B",shirt:"#ffffff",pants:"#1A2035",apron:"#3A5998",hat:"barista",hairStyle:"short",hair:"#2b1d14",face:"grin"}); chars.add(barista.root); barista.root.scale.setScalar(1.2);
+function placeBarista(){ const c=counterOf(); const [x,z]=local2w(c,0,0); barista.root.position.set(x,0,z); barista.root.rotation.y=(c.r&3)*Math.PI/2; }
+let custs=[], queue=[];
+function slotCell(k){ const i=QPATH.length-1-k; return QPATH[Math.max(0,i)]; }
+function maxQ(){ return Math.max(1,Math.min(5,QPATH.length-1)); }
+function newCust(item,kid,leader){
+  const g=kid?(rnd()<.5?"f":"m"):(item.v==="iris"?"f":"m");
+  const look=D3.randomLook(g,kid); const ch=D3.makeChar(look); ch.root.scale.setScalar(kid?.85:1.2);
+  const side=rnd()<.5?-1:1; const sx=side<0?-3.2:W+2.2;
+  ch.root.position.set(sx+(kid?R(-.4,.4):0),0,WALKZ+(kid?R(-.2,.2):0)); chars.add(ch.root);
+  const c={ch,g,kid,item,leader,kids:[],st:"enter",pts:[],needPath:true,pat:1,patMax:1,slot:-1,seat:null,tray:null,timer:0,el:{},side,face:0};
+  custs.push(c); return c;
+}
+function curCell(c){ return [clamp(Math.round(c.ch.root.position.x),0,W-1),clamp(Math.round(c.ch.root.position.z),0,D-1)]; }
+function setPath(c,cellsArr){ c.pts=cellsArr.map(([x,z])=>({x,z})); }
+function exitRoute(c){ const p=c.ch.root.position; let path=[];
+  if(p.z<D-.3){ path=bfs(OCC,curCell(c),[DOOR.x,DOOR.z],true)||[[DOOR.x,DOOR.z]]; }
+  c.pts=path.map(([x,z])=>({x,z})).concat([{x:DOOR.x,z:WALKZ},{x:c.side<0?-3.6:W+2.6,z:WALKZ,gone:1}]); }
+function moveAlong(c,dt){
+  const p=c.ch.root.position; if(!c.pts.length) return false;
+  const t=c.pts[0], dx=t.x-p.x, dz=t.z-p.z, d=Math.hypot(dx,dz), sp=(c.kid?2.3:2.0)*dt;
+  if(d<=sp){ p.x=t.x; p.z=t.z; c.pts.shift(); if(t.gone) c.st="gone"; }
+  else { p.x+=dx/d*sp; p.z+=dz/d*sp; }
+  if(d>.001){ const want=Math.atan2(dx,dz); c.ch.root.rotation.y=want; }
+  return true;
+}
+// ---------------- clock / day ----------------
+let mode="title", gm=8*60, simK=1, dbgK=1, accSpawn=1, phone=null, dayLog=null, modalOpen=false, closing=false, ended=false;
+function fmtTime(m){ m=Math.min(m,21*60); let h=Math.floor(m/60), mm=Math.floor(m%60); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(mm).padStart(2,"0")+" "+ap; }
+const RATE={8:2.6,9:1.4,10:.8,11:1.2,12:3.6,13:2.0,14:.8,15:1.0,16:.8,17:1.3,18:2.6,19:1.2,20:.7};
+function rushName(){ const h=gm/60; if(h<9.5) return ["Morning coffee rush ☕ 早晨咖啡潮","rush"]; if(h>=12&&h<13.5) return ["LUNCH RUSH! 午餐尖峰 🍔","rush"]; if(h>=18&&h<19.25) return ["Dinner time 晚餐時段 🌙","rush"]; return null; }
+function pickItem(family){
+  const d=S.day, maxLv=d<=1?1:d===2?2:3; const morning=gm<9.5*60;
+  let pool=DATA.orders.filter(o=> family? o.kids>0 : (o.kids===0 && o.lv<=maxLv && (o.type==="build" || o.lv<=maxLv+1)));
+  if(!family){ const wantMcq=rnd()<.3; const p2=pool.filter(o=>(o.type==="mcq")===wantMcq); if(p2.length) pool=p2; }
+  if(morning&&!family){ const p3=pool.filter(o=>o.o.some(l=>l.i==="coffee"||l.i==="tea")); if(p3.length&&rnd()<.75) pool=p3; }
+  let fresh=pool.filter(o=>!S.used.includes(o.id)); if(!fresh.length){ S.used=S.used.filter(id=>!pool.some(o=>o.id===id)); fresh=pool; }
+  const recent=custs.map(c=>c.item&&c.item.id); const f2=fresh.filter(o=>!recent.includes(o.id)); if(f2.length) fresh=f2;
+  const it=pickA(fresh); S.used.push(it.id); return it;
+}
+function spawn(forceFam){
+  if(queue.length>=maxQ()) return false;
+  const we=isWeekend(S.day), famP=we?.45:(gm>15*60?.12:.04);
+  const family=(forceFam||rnd()<famP) && DATA.orders.some(o=>o.kids>0);
+  const item=pickItem(family);
+  const c=newCust(item,false,null); const rush=!!rushName();
+  c.patMax=c.pat=rush?55:75; c.slot=queue.length; queue.push(c);
+  for(let i=0;i<item.kids;i++){ const k=newCust(item,true,c); k.st="follow"; k.side=c.side; c.kids.push(k); k.ch.root.position.x=c.ch.root.position.x+(c.side<0?-.5-.4*i:.5+.4*i); }
+  c.pts=[{x:DOOR.x,z:WALKZ}]; c.ch.mode="walk"; sfx("door");
+  return true;
+}
+function reslot(){ queue.forEach((c,k)=>{ if(c.slot!==k){ c.slot=k; if(!c.needPath && (c.st==="queue"||c.st==="order"||c.st==="enter")){ const p=bfs(OCC,curCell(c),slotCell(k)); if(p) setPath(c,p); c.st="queue"; } } }); }
+function leaveQueue(c){ const i=queue.indexOf(c); if(i>=0){ queue.splice(i,1); reslot(); } removeEl(c,"bub"); removeEl(c,"pat"); }
+function leaveAll(c,how){ // send leader + kids out
+  for(const m of [c,...c.kids]){ if(m.seat){ m.seat.by=null; m.seat=null; } m.st="leaving"; m.ch.mode="walk"; exitRoute(m); }
+}
+// ---------------- overlays ----------------
+const ov=$("#ov"), V3=new T.Vector3();
+function scr(x,y,z){ V3.set(x,y,z).project(cam); return [(V3.x+1)/2*window.innerWidth,(1-V3.y)/2*window.innerHeight]; }
+function removeEl(c,k){ if(c.el[k]){ c.el[k].remove(); c.el[k]=null; } }
+function floater(txt,x,y,z,color){ const e=document.createElement("div"); e.className="flo ol"; e.innerHTML=txt; if(color) e.style.color=color; const [sx,sy]=scr(x,y,z); e.style.left=sx+"px"; e.style.top=sy+"px"; ov.appendChild(e); setTimeout(()=>e.remove(),1700); }
+let hand=null;
+function updOverlays(){
+  for(const c of custs){
+    const p=c.ch.root.position;
+    if(c.el.bub){ const [x,y]=scr(p.x,1.55,p.z); c.el.bub.style.left=x+'px'; c.el.bub.style.top=y+'px'; if(hand&&hand._for===c){ hand.style.left=x+'px'; hand.style.top=y+'px'; } }
+    if(c.el.pat){ const [x,y]=scr(p.x,1.5,p.z); c.el.pat.style.left=x+'px'; c.el.pat.style.top=y+'px'; const f=c.pat/c.patMax; const i=c.el.pat.firstChild; i.style.width=(f*100)+"%"; i.style.background=f>.5?"#3c3":f>.25?"#f5b700":"#e33"; }
+  }
+  if(phone&&phone.el){ const w=new T.Vector3(); phone.obj.getWorldPosition(w); const [x,y]=scr(w.x,w.y+.55,w.z); phone.el.style.left=x+'px'; phone.el.style.top=y+'px'; }
+}
+function showHand(c){ if(S.seen.hand) return; hideHand(); hand=document.createElement("div"); hand.className="hand"; hand.textContent="👆"; hand._for=c; ov.appendChild(hand); }
+function hideHand(){ if(hand){ hand.remove(); hand=null; } }
+// ---------------- service update ----------------
+const tmpV=new T.Vector3();
+function updService(dt){
+  const k=(modalOpen?.45:1);
+  const sdt=dt*k*dbgK;
+  if(mode==="service"&&!ended){
+    gm+=sdt*GM_PER_SEC;
+    // spawning
+    if(gm<20.75*60){ const h=Math.floor(gm/60); let r=RATE[h]||1; const we=isWeekend(S.day); if(we) r*=(h<10?.75:1.35);
+      accSpawn+=r/60*sdt*GM_PER_SEC; if(accSpawn>=1){ if(spawn()) accSpawn-=R(.75,1.25); else accSpawn=.9; } }
+    else if(!closing){ closing=true; banner("Closing time 打烊囉 🌙","calm",3500); }
+    if(gm>=21.6*60){ for(const c of [...queue]) if(c.st!=="asking"){ leaveQueue(c); leaveAll(c); } }
+    // phone
+    if(!phone && dayLog.phoneAt.length && gm>=dayLog.phoneAt[0]){ dayLog.phoneAt.shift(); ringPhone(); }
+    if(phone && !phone.open){ phone.age+=sdt*GM_PER_SEC; phone.rt-=sdt; if(phone.rt<=0){ phone.rt=3.2; sfx("ring"); }
+      if(phone.age>90){ missPhone(); } }
+    // end of day
+    if(gm>=21*60 && !modalOpen && !phone && custs.every(c=>c.st==="gone")){ endDay(); }
+  }
+  // customers
+  for(const c of custs){
+    const ch=c.ch, p=ch.root.position;
+    if(c.kid&&c.st==="follow"){ const L=c.leader.ch.root; const fx=Math.sin(L.rotation.y), fz=Math.cos(L.rotation.y); const i=c.leader.kids.indexOf(c);
+      const tx=L.position.x-fx*.42+(i?-1:1)*fz*.3, tz=L.position.z-fz*.42-(i?-1:1)*fx*.3; const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
+      if(d>.06){ const sp=Math.min(d,2.6*sdt); p.x+=dx/d*sp; p.z+=dz/d*sp; ch.root.rotation.y=Math.atan2(dx,dz); ch.mode="walk"; } else { ch.mode=c.leader.ch.mode==="happy"?"happy":"idle"; ch.root.rotation.y=L.rotation.y; } }
+    else if(c.st==="enter"||c.st==="queue"||c.st==="order"){
+      const moving=moveAlong(c,sdt);
+      if(!moving && c.needPath && c.pts.length===0){ c.needPath=false; const pth=bfs(OCC,[DOOR.x,DOOR.z],slotCell(c.slot)); setPath(c,pth||[]); }
+      else if(!moving){ c.st=c.slot===0?"order":"queue"; ch.mode="idle"; if(c.slot===0){ const sc=serviceCell(); const cc=counterOf(); ch.root.rotation.y=((cc.r&3)*Math.PI/2)+Math.PI; } }
+      else ch.mode="walk";
+      if(c.st==="order"&&!c.el.bub&&!modalOpen){ const b=document.createElement("div"); b.className="bub"; b.textContent="!"; b.onpointerdown=e=>{e.stopPropagation(); openOrder(c);}; ov.appendChild(b); c.el.bub=b; sfx("pop"); showHand(c); if(!S.seen.hand) hint("Tap the ! to take the order","點擊驚嘆號接單"); }
+      if(!c.el.pat && !c.needPath){ const b=document.createElement("div"); b.className="pat"; b.innerHTML="<i></i>"; ov.appendChild(b); c.el.pat=b; }
+      c.pat-=sdt; if(c.pat<=0){ // lost customer
+        leaveQueue(c); ch.setFace("angry"); ch.mode="angry"; c.st="angry"; c.timer=1.1; sfx("angry"); floater("💢 Too slow! 等太久",p.x,1.6,p.z,"#ffb3b3"); c.lost=1;
+        dayLog.lost++; S.ratings.push(1); dayLog.stars.push(1); if(hand&&hand._for===c) hideHand(); for(const kk of c.kids){ kk.ch.setFace("sad"); } }
+    }
+    else if(c.st==="asking"){ ch.mode="idle"; }
+    else if(c.st==="angry"){ c.timer-=sdt; if(c.timer<=0){ leaveAll(c); } }
+    else if(c.st==="served"){ c.timer-=sdt; if(c.timer<=0){ afterServe(c); } }
+    else if(c.st==="toSeat"){ if(!moveAlong(c,sdt)) sitDown(c); else ch.mode="walk"; }
+    else if(c.st==="eating"){ c.timer-=sdt; if(c.tray){ const f=clamp(c.timer/c.eatT,0,1); c.tray.children.forEach((m,i)=>{ if(m.userData.food) m.scale.setScalar(m.userData.s*(.35+.65*f)); }); }
+      if(c.timer<=0){ standUp(c); } }
+    else if(c.st==="leaving"){ if(!moveAlong(c,sdt)){ if(c.st!=="gone") exitRoute(c); } ch.mode="walk"; }
+    D3.animChar(ch,dt);
+  }
+  // remove gone
+  for(const c of custs) if(c.st==="gone"&&!c.dead){ c.dead=1; chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); }
+  if(custs.length>40) custs=custs.filter(c=>!c.dead);
+  // barista
+  if(barista.busy>0){ barista.busy-=dt; if(barista.busy<=0) barista.mode="idle"; }
+  else if(rnd()<dt*.08 && barista.mode==="idle") barista.huss=1.2;
+  D3.animChar(barista,dt);
+}
+// ---------------- serving ----------------
+function orderLines(item){ return item.o; }
+function price(item){ let p=0; for(const l of item.o){ p+=(MENU[l.i].p+(l.s==="L"?1:0))*l.q; } return p; }
+function makeTray(lines,togo){
+  const g=new T.Group();
+  if(togo){ D3.box(.3,.3,.2,"#c9925a",0,.15,0,g); D3.box(.3,.04,.2,"#a87440",0,.31,0,g); D3.box(.08,.08,.01,"#CD5C5C",0,.18,.1,g); return g; }
+  D3.box(.5,.03,.34,"#CD5C5C",0,0,0,g); const items=[]; lines.forEach(l=>{ for(let i=0;i<l.q;i++) items.push(l); });
+  const n=Math.min(items.length,4); for(let i=0;i<n;i++){ const f=D3.makeFood(items[i].i,items[i].s); const s=1.25*(items[i].s==="L"?1.25:1); f.scale.setScalar(s); f.userData.food=1; f.userData.s=s; f.position.set(n===1?0:-.15+.3*(i%2),.02,n<=2?0:(i<2?-.08:.08)); g.add(f); }
+  return g;
+}
+function splitLines(item,n){ const items=[]; item.o.forEach(l=>{ for(let i=0;i<l.q;i++) items.push({i:l.i,s:l.s,q:1}); }); const out=[]; for(let k=0;k<n;k++) out.push([]); items.forEach((it,i)=>out[i%n].push(it)); return out; }
+function freeSeats(){ return SEATS.filter(s=>!s.by); }
+function serveCorrect(c){
+  const item=c.item, pay=price(item), tip=Math.round(pay*(.1+.05*cozyLvl())+2*(c.pat/c.patMax));
+  S.money+=pay+tip; dayLog.earned+=pay+tip; dayLog.right++; S.tot.right++; S.tot.earned+=pay+tip; updHUD();
+  const p=c.ch.root.position; floater(`+$${pay} <small>+$${tip} tip</small>`,p.x,1.7,p.z,"#9BFF9B"); sfx("cash");
+  c.st="served"; c.timer=1.0; c.ch.mode="happy"; c.ch.setFace("happy"); barista.mode="cheer"; barista.busy=1.0; barista.setFace("happy"); setTimeout(()=>barista.setFace("grin"),1400);
+  c.kids.forEach(k=>{ k.ch.setFace("happy"); });
+  c.ok=1; leaveQueue(c);
+  setTimeout(()=>{ if(!modalOpen) playVoice((c.g==="f"?"thx_iris":"thx_orion")); },350);
+}
+function serveWrong(c){
+  dayLog.wrong++; S.tot.wrong++; const p=c.ch.root.position;
+  floater("✗ Wrong order 點錯了",p.x,1.7,p.z,"#ffb3b3"); sfx("buzz");
+  c.st="angry"; c.timer=1.3; c.ch.mode="angry"; c.ch.setFace("angry"); barista.mode="facepalm"; barista.busy=1.2; c.kids.forEach(k=>k.ch.setFace("sad"));
+  leaveQueue(c); S.ratings.push(1); dayLog.stars.push(1);
+  setTimeout(()=>{ if(!modalOpen) playVoice(c.g==="f"?"bad_iris":"bad_orion"); },300);
+}
+function afterServe(c){
+  const item=c.item, group=[c,...c.kids], togo=item.pl==="togo";
+  const fs=freeSeats(); let seats=null;
+  if(!togo && fs.length>=group.length){ seats=[]; const start=fs.slice().sort((a,b)=>dist2(a,c)-dist2(b,c))[0]; seats.push(start);
+    while(seats.length<group.length){ const rest=fs.filter(s=>!seats.includes(s)).sort((a,b)=>Math.hypot(a.x-start.x,a.z-start.z)-Math.hypot(b.x-start.x,b.z-start.z)); seats.push(rest[0]); } }
+  const parts=splitLines(item,group.length);
+  c.stars=5-(c.pat/c.patMax<.35?1:0);
+  if(!togo && !seats){ c.stars-=2; const p=c.ch.root.position; floater("No seats! 沒位子 🪑",p.x,1.9,p.z,"#ffd27f"); }
+  group.forEach((m,i)=>{
+    m.ch.mode="walk";
+    if(seats){ const st=seats[i]; st.by=m; m.seat=st; const pth=bfs(OCC,curCell(m),[st.cx,st.cz],true)||[[st.cx,st.cz]]; setPath(m,pth); m.st="toSeat"; m.tray=makeTray(parts[i].length?parts[i]:[],false); }
+    else { m.st="leaving"; m.tray=makeTray([],true); exitRoute(m); if(m===c){ c.rated=1; rate(c); } }
+    if(m.tray){ m.tray.position.set(0,.66,.3); if(m.kid) m.tray.scale.setScalar(1.2); m.ch.body.add(m.tray); m.ch.hold=true; }
+  });
+}
+const dist2=(s,c)=>{ const p=c.ch.root.position; return (s.x-p.x)**2+(s.z-p.z)**2; };
+function sitDown(m){
+  const st=m.seat; const p=m.ch.root.position; const [dx,dz]=st.dir; p.x=st.x-dx*.06; p.z=st.z-dz*.06; m.ch.root.rotation.y=Math.atan2(dx,dz);
+  m.ch.mode="eat"; m.ch.hold=false; m.st="eating"; m.eatT=m.timer=R(11,15); if(m.kid) m.ch.root.position.y=.1;
+  if(m.tray){ m.ch.body.remove(m.tray); m.tray.scale.setScalar(1);
+    if(st.table){ const [tx,tz]=center(st.table); const top=.77; m.tray.position.set(tx-dx*.2,top,tz-dz*.2); m.tray.rotation.y=Math.atan2(dx,dz); scene.add(m.tray); }
+    else { m.tray.position.set(0,.62,.28); m.tray.scale.setScalar(m.kid?1.2:1); m.ch.body.add(m.tray); } }
+  if(rnd()<.35 && !modalOpen && !voiceSrc && !m.kid) setTimeout(()=>{ if(!modalOpen&&!voiceSrc) playVoice(m.g==="f"?"yum_iris":"yum_orion"); },1500);
+}
+function standUp(m){
+  if(m.tray&&m.tray.parent) m.tray.parent.remove(m.tray); m.tray=null; m.ch.setFace("smile"); m.ch.root.position.y=0;
+  if(!m.kid && !m.rated){ m.rated=1; rate(m); }
+  m.st="leaving"; m.ch.mode="walk"; const st=m.seat; if(st){ st.by=null; m.seat=null; } exitRoute(m);
+}
+function rate(c){ const s=clamp(c.stars||5,1,5); S.ratings.push(s); dayLog.stars.push(s); const p=c.ch.root.position; floater("★".repeat(s)+"<span style='opacity:.35'>"+"★".repeat(5-s)+"</span>",p.x,1.75,p.z,"#FFD700"); updHUD(); if(s>=5) sfx("sparkle"); }
+// ---------------- phone / restock ----------------
+function ringPhone(){
+  const c=meshOf.get(counterOf().id); const obj=c.userData.phone; const pool=DATA.restock.filter(r=>!S.usedR.includes(r.id)); const list=pool.length?pool:DATA.restock; if(!pool.length) S.usedR=[];
+  const item=pickA(list); S.usedR.push(item.id);
+  const el=document.createElement("div"); el.className="bub phone"; el.textContent="📞"; ov.appendChild(el);
+  phone={item,obj,el,age:0,rt:0,open:false}; el.onpointerdown=e=>{ e.stopPropagation(); openRestock(); };
+  banner("📞 The manager is calling! 店長來電","calm",3000);
+}
+function missPhone(){ if(!phone) return; phone.el.remove(); S.money=Math.max(0,S.money-5); dayLog.earned-=5; dayLog.phoneMiss++; toast("Missed call -$5","沒接到電話"); phone=null; updHUD(); }
+// ---------------- UI helpers ----------------
+let TH={};
+function updHUD(){ $("#hDay").textContent=DAYN[(S.day-1)%7]; $("#hTime").textContent=mode==="design"?"Prepare 準備中":(gm>=21*60?"CLOSED":fmtTime(gm)); $("#hMoney").textContent="$"+S.money;
+  const st=dayLog&&dayLog.stars.length?dayLog.stars:S.ratings.slice(-20); $("#hStars").textContent="★ "+(st.length?(st.reduce((a,b)=>a+b,0)/st.length).toFixed(1):"–"); }
+let toastT=0; function toast(en,zh,col){ const t=$("#toast"); t.innerHTML=`<span class="ol" style="${col?"color:"+col:""}">${en}</span>`+(zh?`<small class="ol">${zh}</small>`:""); t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),1500); }
+let banT=0, banCur=""; function banner(txt,cls,ms){ const b=$("#banner"); b.textContent=txt; b.className=cls||""; clearTimeout(banT); if(ms) banT=setTimeout(()=>{ b.classList.add("hide"); banCur=""; },ms); }
+function hint(en,zh){ const h=$("#hint"); h.innerHTML=en+(zh?`<small>${zh}</small>`:""); h.classList.remove("hide"); }
+function setInsets(){ document.body.className="m-"+mode; const land=window.innerWidth>window.innerHeight; insets=mode==="design"?{top:land?60:100,bottom:land?150:165}:{top:mode==="title"?20:64,bottom:mode==="title"?20:56}; }
+function img(src,cls){ return `<img src="${src}" alt="" ${cls?`class="${cls}"`:""}>`; }
+// ---------------- modal: orders ----------------
+const mbox=$("#mbox");
+let cur=null; // {c,item,kind,sel,pl,replays}
+function openModal(html){ mbox.innerHTML=html; $("#modal").classList.remove("hide"); modalOpen=true; mbox.scrollTop=0; }
+function closeModal(){ $("#modal").classList.add("hide"); modalOpen=false; cur=null; }
+function faceURL(c){ return TH["face_"+c.g]||""; }
+function replayBtn(){ return `<button class="replay" id="mRep">🔊 Replay <b id="mRepN">${cur.replays}</b></button>`; }
+function bindReplay(){ const b=$("#mRep"); const play=()=>{ b.classList.add("playing"); playVoice(cur.item.id,()=>{ const bb=$("#mRep"); bb&&bb.classList.remove("playing"); }); };
+  b.onclick=()=>{ unlockAudio(); if(cur.replays<=0) return; cur.replays--; $("#mRepN").textContent=cur.replays; if(cur.replays<=0) b.disabled=true; sfx("tap"); play(); };
+  play(); }
+function openOrder(c){
+  if(modalOpen||c.st!=="order") return; unlockAudio(); hideHand(); S.seen.hand=1; removeEl(c,"bub");
+  $("#hint").classList.add("hide"); c.st="asking"; c.ch.setFace("wink"); setTimeout(()=>c.ch.setFace("grin"),600); sfx("pop");
+  cur={c,item:c.item,sel:{},pl:null,replays:3}; const it=c.item;
+  if(it.type==="mcq") return openMcq();
+  const cards=DATA.menu.map(m=>m.dr?
+    `<div class="mi dr" data-i="${m.id}">${img(TH["f_"+m.id])}<div>${m.en}</div><div class="gq"><button data-i="${m.id}" data-s="S">S</button><button data-i="${m.id}" data-s="L" style="width:30px;height:28px">L</button></div><span class="n hide"></span></div>`:
+    `<button class="mi" data-i="${m.id}">${img(TH["f_"+m.id])}<div>${m.en}</div><span class="n hide"></span></button>`).join("");
+  openModal(`<div class="mh"><div class="face" style="background-image:url(${faceURL(c)})"></div><div class="tt">Listen &amp; make the order<small>聽客人點餐，選出餐點</small></div>${replayBtn()}</div>
+    <div class="tray" id="mTray"></div>
+    <div class="grid" id="mGrid">${cards}</div>
+    <div class="row"><button class="tog" data-pl="here">🍽️ For here<small>內用</small></button><button class="tog" data-pl="togo">🛍️ To go<small>外帶</small></button></div>
+    <button class="big serve" id="mServe" disabled>Serve ✓ <small>出餐</small></button>`);
+  bindReplay(); drawTray();
+  $("#mGrid").onclick=e=>{ const b=e.target.closest("[data-i]"); if(!b) return; const m=MENU[b.dataset.i];
+    if(m.dr && !b.dataset.s){ b.classList.add("pulse"); toast("Choose S or L","選小杯或大杯"); return; }
+    const key=m.id+"|"+(m.dr?b.dataset.s:""); cur.sel[key]=(cur.sel[key]||0)+1; sfx("tap"); drawTray(); };
+  mbox.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{ cur.pl=b.dataset.pl; sfx("tap"); mbox.querySelectorAll("[data-pl]").forEach(x=>x.classList.toggle("on",x===b)); drawTray(); });
+  $("#mServe").onclick=()=>submitBuild();
+}
+function lineName(i,s,q){ const m=MENU[i]; const sz=s==="S"?"small ":s==="L"?"large ":""; return (q>1?q+"× ":"")+sz+m.en; }
+function drawTray(){
+  const t=$("#mTray"); const keys=Object.keys(cur.sel).filter(k=>cur.sel[k]>0);
+  t.innerHTML=keys.length?keys.map(k=>{ const [i,s]=k.split("|"); return `<button class="chip" data-k="${k}">${img(TH["f_"+i])}${esc(lineName(i,s,cur.sel[k]))}<b>✕</b></button>`; }).join(""):`<span class="empty">Your tray is empty · 點下方餐點放上托盤</span>`;
+  t.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; cur.sel[k]--; if(cur.sel[k]<=0) delete cur.sel[k]; sfx("tap"); drawTray(); });
+  mbox.querySelectorAll(".mi").forEach(el=>{ const i=el.dataset.i; let n=0; for(const k in cur.sel) if(k.split("|")[0]===i) n+=cur.sel[k]; const b=el.querySelector(".n"); b.textContent=n; b.classList.toggle("hide",!n); });
+  $("#mServe").disabled=!(keys.length&&cur.pl);
+}
+function answerOf(item){ const m={}; item.o.forEach(l=>{ m[l.i+"|"+l.s]=(m[l.i+"|"+l.s]||0)+l.q; }); return m; }
+function submitBuild(){
+  const want=answerOf(cur.item), got=cur.sel; let ok=cur.pl===cur.item.pl;
+  const ks=new Set([...Object.keys(want),...Object.keys(got)]); for(const k of ks) if((want[k]||0)!==(got[k]||0)) ok=false;
+  finish(ok, ()=>chipsHTML(got)+placeHTML(cur.pl));
+}
+function chipsHTML(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>{ const [i,s]=k.split("|"); return `<span class="chip">${img(TH["f_"+i])}${esc(lineName(i,s,m[k]))}</span>`; }).join(" ")||"—"; }
+function placeHTML(pl){ return pl?` <span class="chip">${pl==="here"?"🍽️ For here 內用":"🛍️ To go 外帶"}</span>`:""; }
+function openMcq(){
+  const c=cur.c, it=cur.item; const order=[0,1,2].sort(()=>rnd()-.5); cur.order=order;
+  openModal(`<div class="mh"><div class="face" style="background-image:url(${faceURL(c)})"></div><div class="tt">Listen to the customer<small>仔細聽客人說什麼</small></div>${replayBtn()}</div>
+   <div class="q">${esc(it.q)}<small>${esc(it.qzh)}</small></div>
+   ${order.map(i=>`<button class="opt" data-o="${i}">${esc(it.opts[i])}</button>`).join("")}`);
+  bindReplay();
+  mbox.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ const i=+b.dataset.o; cur.picked=i; finish(i===it.ans, ()=>esc(it.opts[i])); });
+}
+function markKW(text,kw){ let h=esc(text); const list=kw.map(k=>k[0]).sort((a,b)=>b.length-a.length);
+  for(const k of list){ const re=new RegExp("(?![^<]*>)("+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i"); h=h.replace(re,"<mark>$1</mark>"); } return h; }
+function finish(ok, yourHTML){
+  const c=cur.c, it=cur.item; stopVoice(); dayLog.items.push({id:it.id,ok});
+  if(ok){ closeModal(); toast(pickA(["Perfect!","Great job!","Awesome!","Nice!"]),"完全正確 ✓","#9BFF9B"); sfx("ding"); serveCorrect(c); return; }
+  it.kw.forEach(([en,zh])=>{ if(!dayLog.missed.some(w=>w[0]===en)) dayLog.missed.push([en,zh]); });
+  const right= it.type==="mcq"? esc(it.opts[it.ans]) : chipsHTML(answerOf(it))+placeHTML(it.pl);
+  sfx("buzz");
+  openModal(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Oops! 不對喔</h2>
+    <div class="sec"><span class="lab">Correct answer 正確答案</span>${right}</div>
+    <div class="sec bad"><span class="lab">Your answer 你的答案</span>${yourHTML()}</div>
+    <div class="sec"><span class="lab">What the customer said 客人說的話</span>“${markKW(it.t,it.kw)}”<div class="zh">${esc(it.zh)}</div></div>
+    <div class="btns"><button class="big" id="fbL" style="background:#7fd1ff">🔊 Listen<small>再聽一次</small></button><button class="big" id="fbOK">OK<small>了解</small></button></div></div>`);
+  $("#fbL").onclick=()=>playVoice(it.id); $("#fbOK").onclick=()=>{ stopVoice(); closeModal(); serveWrong(c); };
+  modalOpen=true; cur={c,item:it,fb:1};
+}
+// ---------------- modal: restock ----------------
+function openRestock(){
+  if(modalOpen||!phone) return; unlockAudio(); phone.open=true; phone.el.remove(); sfx("pop");
+  cur={item:phone.item,sel:{},replays:3,restock:1};
+  const cards=DATA.groc.map(g=>`<div class="mi" data-g="${g.id}">${img(TH["g_"+g.id])}<div>${g.en}</div><div class="gq"><button data-g="${g.id}" data-d="-1">−</button><b id="gq_${g.id}">0</b><button data-g="${g.id}" data-d="1">+</button></div></div>`).join("");
+  openModal(`<div class="mh"><div class="face" style="background:#7fd1ff;display:flex;align-items:center;justify-content:center;font-size:28px">📞</div><div class="tt">Manager's call: order groceries<small>店長來電：聽清楚要訂什麼、訂多少</small></div>${replayBtn()}</div>
+    <div class="grid" id="gGrid">${cards}</div><button class="big serve" id="gGo" disabled>Order ✓ <small>送出訂單</small></button>`);
+  bindReplay();
+  $("#gGrid").onclick=e=>{ const b=e.target.closest("button[data-g]"); if(!b) return; const id=b.dataset.g; cur.sel[id]=clamp((cur.sel[id]||0)+(+b.dataset.d),0,5); $("#gq_"+id).textContent=cur.sel[id]; b.closest(".mi").classList.toggle("has",cur.sel[id]>0); sfx("tap"); $("#gGo").disabled=!Object.values(cur.sel).some(v=>v>0); };
+  $("#gGo").onclick=()=>{ const want=cur.item.g; let ok=true; for(const g of DATA.groc){ if((want[g.id]||0)!==(cur.sel[g.id]||0)) ok=false; } finishRestock(ok); };
+}
+function grocList(m){ return Object.keys(m).filter(k=>m[k]>0).map(k=>`<span class="chip">${img(TH["g_"+k])}${m[k]}× ${esc(GROC[k].en)}</span>`).join(" ")||"—"; }
+function finishRestock(ok){
+  const it=cur.item, sel=cur.sel; stopVoice(); dayLog.items.push({id:it.id,ok}); phone=null;
+  if(ok){ dayLog.restockOK++; S.money+=10; dayLog.earned+=10; updHUD(); closeModal(); toast("Restocked! +$10","進貨完成 ✓","#9BFF9B"); sfx("cash"); barista.mode="cheer"; barista.busy=1; return; }
+  dayLog.restockBad++; S.money=Math.max(0,S.money-10); dayLog.earned-=10; updHUD(); sfx("buzz");
+  it.kw.forEach(([en,zh])=>{ if(!dayLog.missed.some(w=>w[0]===en)) dayLog.missed.push([en,zh]); });
+  openModal(`<div class="fb"><h2 class="ol" style="color:#ffb3b3">Wrong delivery! -$10<br><small style="font-size:16px">送錯貨了</small></h2>
+    <div class="sec"><span class="lab">Correct order 正確訂單</span>${grocList(it.g)}</div>
+    <div class="sec bad"><span class="lab">Your order 你的訂單</span>${grocList(sel)}</div>
+    <div class="sec"><span class="lab">What the manager said 店長說的話</span>“${markKW(it.t,it.kw)}”<div class="zh">${esc(it.zh)}</div></div>
+    <div class="btns"><button class="big" id="fbL" style="background:#7fd1ff">🔊 Listen<small>再聽一次</small></button><button class="big" id="fbOK">OK<small>了解</small></button></div></div>`);
+  cur={item:it,fb:1}; $("#fbL").onclick=()=>playVoice(it.id); $("#fbOK").onclick=()=>{ stopVoice(); closeModal(); };
+}
+// ---------------- day flow ----------------
+function newDayLog(){ const we=isWeekend(S.day); return {earned:0,right:0,wrong:0,lost:0,stars:[],missed:[],items:[],restockOK:0,restockBad:0,phoneMiss:0,phoneAt:we?[10*60+15,16*60]:[10*60+40,15*60+30]}; }
+function clearCusts(){ for(const c of custs){ chars.remove(c.ch.root); removeEl(c,"bub"); removeEl(c,"pat"); if(c.tray&&c.tray.parent) c.tray.parent.remove(c.tray); } custs=[]; queue=[]; SEATS.forEach(s=>s.by=null); if(phone){ phone.el.remove(); phone=null; } hideHand(); }
+function enterDesign(){
+  mode="design"; clearCusts(); gm=8*60; dayLog=newDayLog(); closeModal(); setInsets(); fit();
+  $("#hud").classList.remove("hide"); $("#btnMusic").classList.remove("hide"); $("#designBar").classList.remove("hide"); $("#hint").classList.add("hide");
+  gridM.visible=true; setBGV(.07); dsel=null; ghost=null; drawShop(); drawAct(); updHUD();
+  const we=isWeekend(S.day);
+  banner(`Day ${S.day} · ${DAYF[(S.day-1)%7]} ${DAYZ[(S.day-1)%7]}${we?" · Weekend 週末 (busy!)":""}`,we?"":"calm",3500);
+  hint("Design your café! Tap furniture to move it.","設計你的咖啡廳：點家具移動，下方可買新家具");
+  setTimeout(()=>{ if(mode==="design") $("#hint").classList.add("hide"); },5000);
+}
+function openCafe(){
+  if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
+  mode="service"; gridM.visible=false; dsel=null; ghost=null; clearHL(); $("#designBar").classList.add("hide"); setInsets(); fit(); analyze();
+  gm=8*60; accSpawn=1; closing=false; ended=false; dayLog=newDayLog(); setBGV(.05); save(); updHUD();
+  sfx("door"); hint("Customers are coming!","客人來了！點擊 ！ 接單"); setTimeout(()=>{ if(mode==="service"&&S.seen.hand) $("#hint").classList.add("hide"); },4000);
+}
+function endDay(){
+  if(ended) return; ended=true; mode="summary"; S.day++; save(); sfx("fanfare"); $("#hint").classList.add("hide"); banner("","",1);
+  const L=dayLog, st=L.stars.length?(L.stars.reduce((a,b)=>a+b,0)/L.stars.length):0;
+  const words=L.missed.map(([en,zh])=>`<div><span>${esc(en)}</span><span>${esc(zh)}</span></div>`).join("")||"<div><span>No missed words! 全對 🎉</span></div>";
+  openModal(`<div class="sum"><h2 class="ol">${DAYF[(S.day-2)%7]} is over!<small>今天營業結束</small></h2>
+    <div class="stats"><div class="stat">$${L.earned}<small>Earned today 今日收入</small></div><div class="stat">$${S.money}<small>Total money 總金額</small></div>
+    <div class="stat" style="color:#1f8a3a">✓ ${L.right}<small>Right orders 正確</small></div><div class="stat" style="color:#CD5C5C">✗ ${L.wrong}<small>Wrong orders 錯誤</small></div>
+    <div class="stat">${st?"★ "+st.toFixed(1):"–"}<small>Rating 評價</small></div><div class="stat">${L.lost}<small>Left angry 等太久離開</small></div>
+    <div class="stat">📦 ${L.restockOK}/${L.restockOK+L.restockBad}<small>Restock right 進貨正確</small></div><div class="stat">${cozyLvl()}/5<small>Cozy level 舒適度</small></div></div>
+    <div class="words"><b>Words to review 複習單字</b>${words}</div>
+    <div class="btns"><button class="big" id="sNext">Next day ▶<small>下一天：${DAYF[(S.day-1)%7]}</small></button></div></div>`);
+  $("#sNext").onclick=()=>{ sfx("pop"); enterDesign(); };
+}
+// ---------------- design mode ----------------
+let dsel=null, ghost=null; const hlM=new T.MeshBasicMaterial({color:0x5BBE8A,transparent:true,opacity:.55,depthWrite:false}); const hl=new T.Group(); scene.add(hl);
+function clearHL(){ hl.clear(); }
+function showHL(it,okc){ hl.clear(); hlM.color.set(okc==="bad"?0xff5050:okc==="sel"?0xFFD700:0x5BBE8A); for(const [x,z] of cells(it)){ const m=new T.Mesh(new T.PlaneGeometry(.94,.94),hlM); m.rotation.x=-Math.PI/2; m.position.set(x,.03,z); hl.add(m); } }
+function drawShop(){
+  const order=["chair","table","stool","rtable","plant","menu","lamp","rug","bigplant","sofa","shelf","cakecase","bear","jukebox"];
+  $("#shop").innerHTML=order.map(t=>{ const f=FURN[t], own=S.inv[t]||0, lock=f.day&&S.day<f.day;
+    return `<button class="card ${lock?"lock":""} ${!own&&!lock&&S.money<f.price?"poor":""}" data-t="${t}">${img(TH["u_"+t])}${f.name}<br><small>${f.zh}</small><span class="pr ${own?"own":""}">${lock?"🔒 Day "+f.day:own?"Stored ×"+own:"$"+f.price}</span></button>`; }).join("");
+  $("#shop").querySelectorAll(".card").forEach(b=>b.onclick=()=>shopTap(b.dataset.t));
+}
+function drawAct(){
+  const a=$("#actBar"); const show=(id,v)=>$(id).classList.toggle("hide",!v);
+  show("#aRot",!!(ghost||dsel)); show("#aMove",!!dsel&&!ghost); show("#aStore",!!dsel&&!ghost&&!FURN[dsel.t].fixed); show("#aPlace",!!ghost); show("#aCancel",!!(ghost||dsel));
+  if(ghost) $("#aPlace").disabled=!!validate(S.layout,ghost.it);
+}
+function findSpot(it){ for(let r=0;r<12;r++) for(let z=D-2;z>=0;z--) for(let x=W-1;x>=0;x--){ const t={...it,x,z}; if(!validate(S.layout,t)) return t; } return null; }
+function shopTap(t){
+  if(ghost){ toast("Place or cancel first","先放好或取消"); return; }
+  const f=FURN[t]; if(f.day&&S.day<f.day){ toast("Unlocks on Day "+f.day,"第 "+f.day+" 天解鎖"); sfx("buzz"); return; }
+  const own=S.inv[t]||0; if(!own&&S.money<f.price){ toast("Need $"+f.price,"錢不夠，多接幾單吧！"); sfx("buzz"); return; }
+  const cols={chair:["#CD5C5C","#3A5998","#FFD700","#5BBE8A","#FFB6C1"],table:[null,"#ffffff","#FFB6C1"],stool:["#FFD700","#CD5C5C","#3A5998"],sofa:["#8E6CCF","#5BBE8A","#3A5998"]}[t];
+  let it={id:uid++,t,x:0,z:0,r:t==="chair"?2:0,c:cols?pickA(cols):undefined}; const sp=findSpot(it);
+  if(!sp){ toast("No space 沒有空間"); sfx("buzz"); return; }
+  ghost={it:sp,isNew:true,fromInv:own>0}; dsel=null; sfx("pop"); refreshGhost();
+}
+let ghostMesh=null;
+function refreshGhost(){
+  if(ghostMesh){ scene.remove(ghostMesh); ghostMesh=null; }
+  if(ghost){ ghostMesh=D3.makeFurn(ghost.it.t,{color:ghost.it.c}); const [cx,cz]=center(ghost.it); ghostMesh.position.set(cx,.12,cz); ghostMesh.rotation.y=(ghost.it.r&3)*Math.PI/2; scene.add(ghostMesh);
+    showHL(ghost.it,validate(S.layout,ghost.it)?"bad":"ok"); }
+  else if(dsel){ showHL(dsel,"sel"); } else clearHL();
+  drawAct();
+}
+$("#aRot").onclick=()=>{ sfx("tap");
+  if(ghost){ ghost.it={...ghost.it,r:(ghost.it.r+1)&3}; refreshGhost(); return; }
+  if(dsel){ const t={...dsel,r:(dsel.r+1)&3}; const e=validate(S.layout,t); if(e){ toast("No space to turn","沒有空間轉向"); sfx("buzz"); return; } Object.assign(dsel,t); buildFurn(); save(); sfx("place"); refreshGhost(); } };
+$("#aMove").onclick=()=>{ if(!dsel) return; const it=dsel; S.layout=S.layout.filter(o=>o!==it); buildFurn(); ghost={it:{...it},orig:it}; dsel=null; sfx("pop"); refreshGhost(); };
+$("#aStore").onclick=()=>{ if(!dsel||FURN[dsel.t].fixed) return; S.inv[dsel.t]=(S.inv[dsel.t]||0)+1; S.layout=S.layout.filter(o=>o!==dsel); dsel=null; buildFurn(); save(); drawShop(); sfx("place"); refreshGhost(); };
+$("#aPlace").onclick=()=>{ if(!ghost) return; const e=validate(S.layout,ghost.it); if(e){ toast(e.split(" ")[0]==="Keep"?e:e); sfx("buzz"); return; }
+  if(ghost.isNew){ if(ghost.fromInv) S.inv[ghost.it.t]--; else S.money-=FURN[ghost.it.t].price; }
+  S.layout.push(ghost.it); const p=ghost.it; ghost=null; buildFurn(); save(); drawShop(); updHUD(); sfx("place"); sfx("sparkle"); const [cx,cz]=center(p); floater("✨",cx,1,cz); refreshGhost(); };
+$("#aCancel").onclick=()=>{ if(ghost&&ghost.orig){ S.layout.push(ghost.orig); buildFurn(); } ghost=null; dsel=null; sfx("tap"); refreshGhost(); };
+$("#btnOpen").onclick=()=>{ unlockAudio(); openCafe(); };
+// pointer → cell
+const ray=new T.Raycaster(), NDC=new T.Vector2(), PLANE=new T.Plane(new T.Vector3(0,1,0),0);
+function cellAt(ev){ NDC.set(ev.clientX/window.innerWidth*2-1,-(ev.clientY/window.innerHeight)*2+1); ray.setFromCamera(NDC,cam); const p=new T.Vector3(); if(!ray.ray.intersectPlane(PLANE,p)) return null; return [Math.round(p.x),Math.round(p.z)]; }
+function furnAt(ev){ NDC.set(ev.clientX/window.innerWidth*2-1,-(ev.clientY/window.innerHeight)*2+1); ray.setFromCamera(NDC,cam); const hits=ray.intersectObjects(furnG.children,true); for(const h of hits){ let o=h.object; while(o&&o.parent!==furnG) o=o.parent; if(o) return S.layout.find(it=>it.id===o.userData.id); } return null; }
+let down=null;
+function moveGhostTo(cell){ if(!ghost||!cell) return; const [fw,fd]=fp(ghost.it); const nx=clamp(cell[0]-Math.floor((fw-1)/2),0,W-fw), nz=clamp(cell[1]-Math.floor((fd-1)/2),0,D-fd); if(nx!==ghost.it.x||nz!==ghost.it.z){ ghost.it={...ghost.it,x:nx,z:nz}; refreshGhost(); } }
+cv.addEventListener("pointerdown",e=>{ unlockAudio(); down={x:e.clientX,y:e.clientY,drag:false}; if(mode==="design"&&ghost){ const c=cellAt(e); if(c&&cells(ghost.it).some(q=>q[0]===c[0]&&q[1]===c[1])) down.drag=true; } });
+cv.addEventListener("pointermove",e=>{ if(!down||mode!=="design"||!ghost) return; if(down.drag||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){ down.drag=true; moveGhostTo(cellAt(e)); } });
+cv.addEventListener("pointerup",e=>{ const d=down; down=null; if(!d) return; if(mode!=="design") return;
+  if(ghost){ if(!d.drag) moveGhostTo(cellAt(e)); return; }
+  const it=furnAt(e); if(it){ dsel=it; sfx("tap"); refreshGhost(); const g=meshOf.get(it.id); if(g){ g.position.y=.25; setTimeout(()=>g.position.y=0,140); } } else { dsel=null; refreshGhost(); } });
+// ---------------- loop ----------------
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); last=now; if(document.hidden) return;
+  if(mode==="service"||mode==="summary") updService(dt); else { D3.animChar(barista,dt); if(rnd()<dt*.15&&barista.mode==="idle") barista.huss=1.2; }
+  if(ghostMesh){ ghostMesh.position.y=.12+Math.abs(Math.sin(now/180))*.08; }
+  if(mode==="service"){ const r=rushName(); const key=r?r[0]:""; if(key!==banCur&&gm<21*60){ banCur=key; if(r) banner(r[0],r[1]); else $("#banner").classList.add("hide"); } if(Math.floor(now/250)!==frame.lt){ frame.lt=Math.floor(now/250); updHUD(); } }
+  const [hh,mh]=room.userData.clock; const tm=mode==="service"?gm:8*60; mh.rotation.z=-(tm%60)/60*Math.PI*2; hh.rotation.z=-((tm/60)%12)/12*Math.PI*2;
+  updOverlays(); renderer.render(scene,cam);
+}
+// ---------------- boot ----------------
+function loadPacks(group,onp){ const list=(window.PK&&window.PK[group])||[]; let i=0;
+  return new Promise(res=>{ const next=()=>{ if(i>=list.length){ res(); return; } const s=document.createElement("script"); s.src="packs/"+list[i]+"?v="+(window.PKV||1); s.onload=s.onerror=()=>{ i++; onp&&onp(i/list.length); next(); }; document.head.appendChild(s); }; next(); }); }
+function makeThumbs(){
+  const list=[]; DATA.menu.forEach(m=>list.push(["f_"+m.id,D3.makeFood(m.id,"S")])); DATA.groc.forEach(g=>list.push(["g_"+g.id,D3.makeGroc(g.id)]));
+  Object.keys(FURN).forEach(t=>list.push(["u_"+t,D3.makeFurn(t,{color:t==="chair"?"#CD5C5C":undefined})]));
+  for(const g of ["f","m"]){ const c=D3.makeChar({...D3.randomLook(g,false),face:"grin",skin:"#F3B79B"}); const h=c.head; h.position.set(0,0,0); list.push(["face_"+g,h]); }
+  TH=D3.thumbs(list);
+}
+async function boot(){
+  buildFurn(); setInsets(); fit(); requestAnimationFrame(frame);
+  // idle crowd for the title
+  const fill=$("#loadfill");
+  await (document.fonts&&document.fonts.load?document.fonts.load("700 20px Fredoka").catch(()=>{}):0);
+  makeThumbs(); fill.style.width="30%";
+  await loadPacks("common",p=>fill.style.width=(30+p*70)+"%");
+  $("#loadbar").classList.add("hide"); $("#tBtns").classList.remove("hide");
+  if(hadSave){ $("#btnStart").innerHTML=`Continue · Day ${S.day}<small style="display:block;font-size:14px">繼續</small>`; $("#btnReset").classList.remove("hide"); } else $("#btnReset").classList.add("hide");
+  loadPacks("voice");
+}
+$("#btnStart").onclick=()=>{ unlockAudio(); startMusic(); sfx("pop"); $("#title").classList.add("hide"); enterDesign(); };
+$("#btnReset").onclick=()=>{ if(!confirm("Start a new café? Your money and furniture will reset.\n重新開始？金錢與家具會重設。")) return; S=fresh(); save(); buildFurn(); $("#btnReset").classList.add("hide"); $("#btnStart").textContent="Start 開始"; };
+document.addEventListener("visibilitychange",()=>{ if(!actx) return; if(document.hidden) actx.suspend(); else actx.resume(); });
+// test hooks
+window.__dbg={ st:()=>({mode,gm,day:S.day,money:S.money,q:queue.length,custs:custs.filter(c=>!c.dead).length,modal:modalOpen,cur:cur&&cur.item?{id:cur.item.id,type:cur.item.type,restock:!!cur.restock,fb:!!cur.fb}:null,phone:!!phone,front:queue[0]&&queue[0].st,seats:SEATS.length,free:freeSeats().length,log:dayLog&&{right:dayLog.right,wrong:dayLog.wrong,lost:dayLog.lost,restockOK:dayLog.restockOK,restockBad:dayLog.restockBad}}),
+  speed:k=>{ dbgK=k; }, setTime:m=>{ gm=m; }, item:()=>cur&&cur.item, ring:()=>{ if(!phone) ringPhone(); }, openFront:()=>{ const c=queue[0]; if(c&&c.st==="order") openOrder(c); }, scrOf:id=>{ const it=S.layout.find(o=>o.id===id); const [x,z]=center(it); const [sx,sy]=scr(x,.4,z); return {x:sx,y:sy}; }, scrCell:(x,z)=>{ const [sx,sy]=scr(x,0,z); return {x:sx,y:sy}; }, calls:()=>renderer.info.render.calls, fam:()=>spawn(true), layout:()=>S.layout, seats:()=>SEATS.map(s=>[s.cx,s.cz,!!s.table]), occ:()=>OCC.map(r=>r.map(o=>o?o.t[0]:".").join("")) };
+boot();
+})();
