@@ -320,7 +320,155 @@
     return best;
   }
 
-  /* ---------- speech ---------- */
+  /* ---------- speech / recorded audio ---------- */
+
+  var recAudio = null;
+  var recAudioUnlocked = false;
+  var SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAAGAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+  function ensureRecAudio() {
+    if (!recAudio) {
+      recAudio = new Audio();
+      recAudio.setAttribute("playsinline", "true");
+      recAudio.setAttribute("webkit-playsinline", "true");
+      recAudio.preload = "auto";
+    }
+    return recAudio;
+  }
+
+  function unlockAudio() {
+    var a = ensureRecAudio();
+    if (recAudioUnlocked) {
+      try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (err) { /* ignore */ }
+      return;
+    }
+    try {
+      a.muted = true;
+      a.src = SILENT_WAV;
+      var p = a.play();
+      function done() {
+        try { a.pause(); a.removeAttribute("src"); a.load(); } catch (err) { /* ignore */ }
+        a.muted = false;
+        recAudioUnlocked = true;
+      }
+      if (p && p.then) p.then(done).catch(function () { a.muted = false; });
+      else done();
+    } catch (err) {
+      a.muted = false;
+    }
+    try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (err2) { /* ignore */ }
+  }
+
+  var recBlobUrl = null;
+
+  function revokeRecBlob() {
+    if (!recBlobUrl) return;
+    try { URL.revokeObjectURL(recBlobUrl); } catch (err) { /* ignore */ }
+    recBlobUrl = null;
+  }
+
+  function stopFile() {
+    if (!recAudio) return;
+    try {
+      recAudio.onended = recAudio.onerror = recAudio.onpause = null;
+      recAudio.pause();
+      recAudio.removeAttribute("src");
+      recAudio.load();
+    } catch (err) { /* ignore */ }
+    revokeRecBlob();
+  }
+
+  function audioUrl(testId, clipId) {
+    return "audio/" + testId + "/" + clipId + ".mp3";
+  }
+
+  function urlExists(url) {
+    return fetch(url, { method: "GET", cache: "no-store" }).then(function (res) {
+      return !!res && res.ok;
+    }).catch(function () { return false; });
+  }
+
+  function b64UrlFor(mp3Url) {
+    if (!mp3Url) return null;
+    return mp3Url.replace(/\.mp3(\?.*)?$/i, ".b64$1");
+  }
+
+  function blobUrlFromB64(text) {
+    var s = String(text || "").replace(/\s+/g, "");
+    if (!s) throw new Error("empty b64");
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    var i;
+    for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+  }
+
+  async function resolvePlayableUrl(mp3Url) {
+    if (!mp3Url) return null;
+    if (await urlExists(mp3Url)) return { url: mp3Url, kind: "mp3" };
+    var b64path = b64UrlFor(mp3Url);
+    try {
+      var res = await fetch(b64path, { method: "GET", cache: "no-store" });
+      if (!res || !res.ok) return null;
+      var blobUrl = blobUrlFromB64(await res.text());
+      revokeRecBlob();
+      recBlobUrl = blobUrl;
+      return { url: blobUrl, kind: "b64" };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function playFile(url, token) {
+    return new Promise(function (resolve) {
+      if (token !== speechToken) return resolve({ ok: false, cancelled: true, missing: false });
+      var a = ensureRecAudio();
+      try { a.pause(); } catch (err) { /* ignore */ }
+      var done = false;
+      function finish(ok, missing) {
+        if (done) return;
+        done = true;
+        a.onended = a.onerror = null;
+        if (token !== speechToken) return resolve({ ok: false, cancelled: true, missing: false });
+        resolve({ ok: !!ok, cancelled: false, missing: !!missing });
+      }
+      a.muted = false;
+      a.onended = function () { finish(true, false); };
+      a.onerror = function () { finish(false, true); };
+      a.src = url;
+      try {
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { finish(false, true); });
+      } catch (err) {
+        finish(false, true);
+      }
+    });
+  }
+
+  async function playFilesOrSpeak(files, token) {
+    var ok = true;
+    var i;
+    for (i = 0; i < files.length; i++) {
+      if (token !== speechToken) return false;
+      var file = files[i];
+      var played = false;
+      if (file.url) {
+        var resolved = await resolvePlayableUrl(file.url);
+        if (token !== speechToken) return false;
+        if (resolved && resolved.url) {
+          var result = await playFile(resolved.url, token);
+          if (result.cancelled || token !== speechToken) return false;
+          if (result.ok) played = true;
+        }
+      }
+      if (!played) {
+        var spoke = await speakClips(file.clips || [], token);
+        if (token !== speechToken) return false;
+        if (!spoke) ok = false;
+      }
+    }
+    return ok;
+  }
 
   function loadVoices() {
     if (!window.speechSynthesis) return;
@@ -358,6 +506,7 @@
 
   function stopSpeech() {
     speechToken += 1;
+    stopFile();
     if (window.speechSynthesis) {
       try { speechSynthesis.cancel(); } catch (err) { /* ignore */ }
     }
@@ -400,8 +549,9 @@
     return bits.length ? bits : [text];
   }
 
-  async function speakClips(clips) {
-    var token = speechToken;
+  async function speakClips(clips, token) {
+    if (token == null) token = speechToken;
+    if (!clips || !clips.length) return true;
     if (!window.speechSynthesis) return false;
     var ok = true;
     for (var i = 0; i < clips.length; i++) {
@@ -846,11 +996,21 @@
       state.audioLock = false;
       return;
     }
+    var test = currentTest();
+    var testId = test && test.id;
+    var files = [];
     var clips = [];
-    if (item.playFirst && !state.session.played[item.groupId]) clips = clips.concat(item.playFirst);
-    if (!state.session.played[item.id]) clips = clips.concat(item.clips || []);
+    if (item.playFirst && !state.session.played[item.groupId]) {
+      files.push({ url: testId ? audioUrl(testId, item.groupId) : null, clips: item.playFirst.slice() });
+      clips = clips.concat(item.playFirst);
+    }
+    if (!state.session.played[item.id]) {
+      var clipId = item.groupId ? item.id + "-stem" : item.id;
+      files.push({ url: testId ? audioUrl(testId, clipId) : null, clips: (item.clips || []).slice() });
+      clips = clips.concat(item.clips || []);
+    }
     state.audioLock = true;
-    state.pendingAudio = { item: item, clips: clips };
+    state.pendingAudio = { item: item, clips: clips, files: files };
   }
 
   async function playPending(pending) {
@@ -859,7 +1019,10 @@
     var status = document.getElementById("listen-status");
     if (status) status.textContent = "Playing. This recording will not be repeated.";
     state.speechFailed = false;
-    var ok = await speakClips(pending.clips);
+    var token = speechToken;
+    var ok;
+    if (pending.files && pending.files.length) ok = await playFilesOrSpeak(pending.files, token);
+    else ok = await speakClips(pending.clips || [], token);
     if (!document.body.contains(pulse)) return;
     if (pulse) pulse.classList.remove("on");
     if (!ok) {
@@ -1049,16 +1212,28 @@
   }
 
   function queueIBTAudio(step) {
+    var test = currentTest();
+    var testId = test && test.id;
+    var files = [];
     var clips = [];
     if (step.type === "choose" && !state.session.played[step.id]) {
-      clips = [{ who: step.who, text: step.text }];
+      var one = [{ who: step.who, text: step.text }];
+      files.push({ url: testId ? audioUrl(testId, step.id) : null, clips: one });
+      clips = one;
     } else if (step.type === "dialog-q") {
-      if (step.first && !state.session.played[step.parent.id]) clips = clips.concat(step.parent.clips);
-      if (!state.session.played[step.id]) clips = clips.concat([{ who: "N", text: step.q.stem }]);
+      if (step.first && !state.session.played[step.parent.id]) {
+        files.push({ url: testId ? audioUrl(testId, step.parent.id) : null, clips: step.parent.clips.slice() });
+        clips = clips.concat(step.parent.clips);
+      }
+      if (!state.session.played[step.id]) {
+        var stem = [{ who: "N", text: step.q.stem }];
+        files.push({ url: testId ? audioUrl(testId, step.id + "-stem") : null, clips: stem });
+        clips = clips.concat(stem);
+      }
     }
     if (!clips.length) { state.audioLock = false; return; }
     state.audioLock = true;
-    state.pendingAudio = { item: { id: step.id, groupId: step.parent && step.parent.id, playFirst: step.first ? true : null }, clips: clips, ibt: step };
+    state.pendingAudio = { item: { id: step.id, groupId: step.parent && step.parent.id, playFirst: step.first ? true : null }, clips: clips, files: files, ibt: step };
   }
 
   function renderCTW(step) {
@@ -2221,6 +2396,7 @@
   }
 
   function onClick(e) {
+    unlockAudio();
     var t = e.target.closest("[data-act]");
     if (!t) return;
     var act = t.getAttribute("data-act");
@@ -2487,6 +2663,8 @@
       loadVoices();
       speechSynthesis.addEventListener("voiceschanged", loadVoices);
     }
+    document.addEventListener("click", unlockAudio, true);
+    document.addEventListener("touchstart", unlockAudio, { capture: true, passive: true });
     document.addEventListener("click", onClick);
     document.addEventListener("input", onInput);
     document.addEventListener("keydown", onKey);
