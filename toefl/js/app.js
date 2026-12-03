@@ -324,6 +324,9 @@
 
   var recAudio = null;
   var recAudioUnlocked = false;
+  var recUnlockPending = false;
+  var recActive = false;
+  var recBlobUrl = null;
   var SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAAGAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
   function ensureRecAudio() {
@@ -336,30 +339,41 @@
     return recAudio;
   }
 
+  function onSilentSrc(a) {
+    return !!a && a.getAttribute("src") === SILENT_WAV;
+  }
+
+  /* iOS needs one user-gesture play() on the shared element. This runs at most once,
+     never while a recorded clip is active, and never pauses or clears a real clip. */
   function unlockAudio() {
+    if (recAudioUnlocked || recUnlockPending || recActive) return;
     var a = ensureRecAudio();
-    if (recAudioUnlocked) {
-      try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (err) { /* ignore */ }
-      return;
-    }
+    if (a.getAttribute("src") && !onSilentSrc(a)) return;
+    try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (err0) { /* ignore */ }
+    recUnlockPending = true;
     try {
       a.muted = true;
       a.src = SILENT_WAV;
       var p = a.play();
-      function done() {
-        try { a.pause(); a.removeAttribute("src"); a.load(); } catch (err) { /* ignore */ }
-        a.muted = false;
-        recAudioUnlocked = true;
-      }
-      if (p && p.then) p.then(done).catch(function () { a.muted = false; });
-      else done();
-    } catch (err) {
-      a.muted = false;
+      var settle = function (granted) {
+        recUnlockPending = false;
+        if (granted) recAudioUnlocked = true;
+        if (onSilentSrc(a)) {
+          try { a.pause(); a.removeAttribute("src"); } catch (err1) { /* ignore */ }
+          a.muted = false;
+        }
+      };
+      if (p && p.then) {
+        p.then(function () { settle(true); }).catch(function (err) {
+          /* AbortError means a real clip replaced the silent one, so the element is unlocked */
+          settle(!!err && err.name === "AbortError");
+        });
+      } else settle(true);
+    } catch (err2) {
+      recUnlockPending = false;
+      if (onSilentSrc(a)) a.muted = false;
     }
-    try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (err2) { /* ignore */ }
   }
-
-  var recBlobUrl = null;
 
   function revokeRecBlob() {
     if (!recBlobUrl) return;
@@ -367,10 +381,13 @@
     recBlobUrl = null;
   }
 
+  /* Called only by stopSpeech (new render, leaving the test, new clip). Answer taps never reach it. */
   function stopFile() {
+    recActive = false;
     if (!recAudio) return;
+    if (onSilentSrc(recAudio)) { revokeRecBlob(); return; }
     try {
-      recAudio.onended = recAudio.onerror = recAudio.onpause = null;
+      recAudio.onended = recAudio.onerror = recAudio.onpause = recAudio.onplaying = null;
       recAudio.pause();
       recAudio.removeAttribute("src");
       recAudio.load();
@@ -382,15 +399,8 @@
     return "audio/" + testId + "/" + clipId + ".mp3";
   }
 
-  function urlExists(url) {
-    return fetch(url, { method: "GET", cache: "no-store" }).then(function (res) {
-      return !!res && res.ok;
-    }).catch(function () { return false; });
-  }
-
   function b64UrlFor(mp3Url) {
-    if (!mp3Url) return null;
-    return mp3Url.replace(/\.mp3(\?.*)?$/i, ".b64$1");
+    return mp3Url ? mp3Url.replace(/\.mp3(\?.*)?$/i, ".b64$1") : null;
   }
 
   function blobUrlFromB64(text) {
@@ -403,44 +413,70 @@
     return URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
   }
 
-  async function resolvePlayableUrl(mp3Url) {
+  /* kind: "mp3" | "b64" when a recorded file exists; null only when neither file exists */
+  async function resolveSource(mp3Url, skipMp3) {
     if (!mp3Url) return null;
-    if (await urlExists(mp3Url)) return { url: mp3Url, kind: "mp3" };
-    var b64path = b64UrlFor(mp3Url);
-    try {
-      var res = await fetch(b64path, { method: "GET", cache: "no-store" });
-      if (!res || !res.ok) return null;
-      var blobUrl = blobUrlFromB64(await res.text());
-      revokeRecBlob();
-      recBlobUrl = blobUrl;
-      return { url: blobUrl, kind: "b64" };
-    } catch (err) {
-      return null;
+    if (!skipMp3) {
+      try {
+        var r1 = await fetch(mp3Url, { method: "GET", cache: "no-store" });
+        if (r1 && r1.ok) return { url: mp3Url, kind: "mp3" };
+      } catch (e1) { /* try b64 */ }
     }
+    try {
+      var r2 = await fetch(b64UrlFor(mp3Url), { method: "GET", cache: "no-store" });
+      if (r2 && r2.ok) {
+        var blobUrl = blobUrlFromB64(await r2.text());
+        revokeRecBlob();
+        recBlobUrl = blobUrl;
+        return { url: blobUrl, kind: "b64" };
+      }
+    } catch (e2) { /* missing or undecodable */ }
+    return null;
   }
 
+  /* Resolves {state}: "ended" | "cancelled" | "failed" (never started) | "interrupted" (stopped after starting). */
   function playFile(url, token) {
     return new Promise(function (resolve) {
-      if (token !== speechToken) return resolve({ ok: false, cancelled: true, missing: false });
+      if (token !== speechToken) return resolve({ state: "cancelled" });
       var a = ensureRecAudio();
-      try { a.pause(); } catch (err) { /* ignore */ }
       var done = false;
-      function finish(ok, missing) {
+      var started = false;
+      var resumed = false;
+      var startWatch = null;
+      function finish(state) {
         if (done) return;
         done = true;
-        a.onended = a.onerror = null;
-        if (token !== speechToken) return resolve({ ok: false, cancelled: true, missing: false });
-        resolve({ ok: !!ok, cancelled: false, missing: !!missing });
+        clearTimeout(startWatch);
+        a.onended = a.onerror = a.onpause = a.onplaying = null;
+        recActive = false;
+        if (token !== speechToken) return resolve({ state: "cancelled" });
+        resolve({ state: state });
       }
+      recActive = true;
       a.muted = false;
-      a.onended = function () { finish(true, false); };
-      a.onerror = function () { finish(false, true); };
+      a.onplaying = function () { started = true; clearTimeout(startWatch); };
+      a.onended = function () { finish("ended"); };
+      a.onerror = function () { finish(started ? "interrupted" : "failed"); };
+      a.onpause = function () {
+        if (done || a.ended || token !== speechToken) return;
+        if (started && !resumed) {
+          resumed = true;
+          var rp = a.play();
+          if (rp && rp.catch) rp.catch(function () { finish("interrupted"); });
+        } else if (started) finish("interrupted");
+      };
+      startWatch = setTimeout(function () { if (!started) finish("failed"); }, 20000);
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (err) { /* ignore */ }
       a.src = url;
       try {
         var p = a.play();
-        if (p && p.catch) p.catch(function () { finish(false, true); });
-      } catch (err) {
-        finish(false, true);
+        if (p && p.catch) p.catch(function (err) {
+          if (token !== speechToken) return finish("cancelled");
+          if (err && err.name === "AbortError" && started) return;
+          finish(started ? "interrupted" : "failed");
+        });
+      } catch (err2) {
+        finish(started ? "interrupted" : "failed");
       }
     });
   }
@@ -451,17 +487,25 @@
     for (i = 0; i < files.length; i++) {
       if (token !== speechToken) return false;
       var file = files[i];
-      var played = false;
+      var handled = false;
       if (file.url) {
-        var resolved = await resolvePlayableUrl(file.url);
+        var src = await resolveSource(file.url, false);
         if (token !== speechToken) return false;
-        if (resolved && resolved.url) {
-          var result = await playFile(resolved.url, token);
-          if (result.cancelled || token !== speechToken) return false;
-          if (result.ok) played = true;
+        if (src) {
+          handled = true;
+          var res = await playFile(src.url, token);
+          if (token !== speechToken || res.state === "cancelled") return false;
+          if (res.state === "failed") {
+            /* never started: retry once from the b64 blob (or re-decode it), no TTS */
+            var again = await resolveSource(file.url, true);
+            if (token !== speechToken) return false;
+            res = again ? await playFile(again.url, token) : { state: "failed" };
+            if (token !== speechToken || res.state === "cancelled") return false;
+          }
+          if (res.state !== "ended") ok = false;
         }
       }
-      if (!played) {
+      if (!handled) {
         var spoke = await speakClips(file.clips || [], token);
         if (token !== speechToken) return false;
         if (!spoke) ok = false;
@@ -2396,7 +2440,6 @@
   }
 
   function onClick(e) {
-    unlockAudio();
     var t = e.target.closest("[data-act]");
     if (!t) return;
     var act = t.getAttribute("data-act");
@@ -2669,7 +2712,7 @@
       speechSynthesis.addEventListener("voiceschanged", loadVoices);
     }
     document.addEventListener("click", unlockAudio, true);
-    document.addEventListener("touchstart", unlockAudio, { capture: true, passive: true });
+    document.addEventListener("touchend", unlockAudio, { capture: true, passive: true });
     document.addEventListener("click", onClick);
     document.addEventListener("input", onInput);
     document.addEventListener("keydown", onKey);
