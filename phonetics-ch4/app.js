@@ -21,7 +21,7 @@ function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 function addXP(n){st.xp+=n;const t=today();if(st.last!==t){const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();st.streak=st.last===ys?st.streak+1:1;st.last=t}save()}
 function hud(){$('#xp b').textContent=st.xp;$('#streak b').textContent=st.streak}
 function mark(key,ok){st.done[key]=ok?1:0;save()}
-function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang));if(v)u.voice=v;u.rate=S.get('rate',0.9);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function say(t){const rate=S.get('rate',0.9);if(window.IRIS)return IRIS.say(t,rate);try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang));if(v)u.voice=v;u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function live(m){const l=$('#live');l.textContent='';setTimeout(()=>l.textContent=m,30)}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1400)}
 let timers=[];function clearTimers(){timers.forEach(clearInterval);timers=[]}
@@ -79,7 +79,7 @@ function voiceOk(v,c){const n=norm(v);return n===c.voice||(c.voice==='voiceless'
 
 /* ---------- router ---------- */
 const routes={'':home,learn,lab,chart:lab,challenge,figs,ex,battle,mock};
-function go(){clearTimers();try{speechSynthesis.cancel()}catch(e){}
+function go(){clearTimers();if(window.IRIS)IRIS.stop();else try{speechSynthesis.cancel()}catch(e){}
  const h=location.hash.replace(/^#\/?/,'').split('/');const r=routes[h[0]]?h[0]:'';
  $$('[data-nav]').forEach(a=>{const on=a.dataset.nav===r||(a.dataset.nav==='lab'&&r==='chart');if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  routes[r](h.slice(1));window.scrollTo(0,0);if(r)main.focus({preventScroll:true})}
