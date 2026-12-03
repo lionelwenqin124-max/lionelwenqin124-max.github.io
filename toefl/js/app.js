@@ -2606,11 +2606,16 @@
     var status = document.getElementById("audio-status");
     if (status) status.textContent = "Playing the sample…";
     stopSpeech();
-    var ok = await speakClips([
-      { who: "N", text: "Audio check." },
-      { who: "M", text: "This is the first speaker." },
-      { who: "W", text: "This is the second speaker." }
-    ]);
+    var checkToken = speechToken;
+    var ok = await playFilesOrSpeak([{
+      url: "audio/common/check.mp3",
+      clips: [
+        { who: "N", text: "Audio check." },
+        { who: "M", text: "This is the first speaker." },
+        { who: "W", text: "This is the second speaker." }
+      ]
+    }], checkToken);
+    if (checkToken !== speechToken) return;
     if (status) status.textContent = ok ? "Sample finished. If you heard the voices, continue." : "Speech synthesis did not play. Try another browser, or continue and use Show script if a clip fails.";
   }
 
