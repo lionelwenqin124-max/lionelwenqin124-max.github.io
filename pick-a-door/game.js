@@ -230,8 +230,13 @@ function enterLand(itemIdx){
   const land = $('#land');
   $('#landStill').src = A['lands/'+it.key+'_land.webp'] || '';
   const v = $('#landVideo');
-  const vsrc = A['video/'+it.key+'.mp4'];
-  if (vsrc){ v.src=vsrc; v.classList.remove('hidden'); v.play().catch(()=>{});} else { v.removeAttribute('src'); v.classList.add('hidden'); }
+  v.muted = true; v.loop = true; v.playsInline = true;
+  v.poster = A['lands/'+it.key+'_land.webp'] || '';
+  v.onerror = ()=>{ v.classList.add('hidden'); v.removeAttribute('src'); };
+  v.onplaying = ()=>{ v.classList.remove('hidden'); };
+  const vsrc = A['video/'+it.key+'.mp4'] || ((window.VIDEOS||[]).includes(it.key) ? ('video/'+it.key+'.mp4?b='+(window.BUILD||'')) : null);
+  v.classList.add('hidden');
+  if (vsrc){ v.src=vsrc; v.play().catch(()=>{});} else { v.removeAttribute('src'); }
   $('#landTitle').textContent = it.land + '!';
   $('#landWord').textContent = it.word;
   const w = $('#landWarn');

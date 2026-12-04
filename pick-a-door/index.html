@@ -48,10 +48,11 @@ html,body{margin:0;height:100%;background:#bfe6ea;overflow:hidden;font-family:'F
 
 #land{position:absolute;inset:0;background:#bfe6ea;}
 #landStill,#landVideo{position:absolute;inset:0;width:1920px;height:1080px;object-fit:cover;}
-#landTitle{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:110px;font-weight:700;color:#fff;-webkit-text-stroke:4px #e8457f;paint-order:stroke fill;background:rgba(255,255,255,.55);border-radius:50px;padding:0 60px;text-shadow:0 8px 0 #d94f80,0 14px 28px rgba(0,0,0,.25);white-space:nowrap;}
-#landWord{position:absolute;bottom:190px;left:60px;font-size:120px;font-weight:700;color:#fff;background:rgba(255,120,160,.85);border:8px solid #fff;border-radius:50px;padding:0 50px;box-shadow:0 10px 0 rgba(160,60,100,.4);}
-#landWarn{position:absolute;bottom:200px;right:60px;max-width:900px;font-size:50px;font-weight:600;color:#7a3b00;background:#fff4c2;border:8px solid #ffc94a;border-radius:40px;padding:16px 36px;box-shadow:0 10px 0 rgba(200,140,20,.35);}
-#landBtns{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:30px;}
+#landVideo{z-index:1;}
+#landTitle{z-index:2;position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:110px;font-weight:700;color:#fff;-webkit-text-stroke:4px #e8457f;paint-order:stroke fill;background:rgba(255,255,255,.55);border-radius:50px;padding:0 60px;text-shadow:0 8px 0 #d94f80,0 14px 28px rgba(0,0,0,.25);white-space:nowrap;}
+#landWord{z-index:2;position:absolute;bottom:190px;left:60px;font-size:120px;font-weight:700;color:#fff;background:rgba(255,120,160,.85);border:8px solid #fff;border-radius:50px;padding:0 50px;box-shadow:0 10px 0 rgba(160,60,100,.4);}
+#landWarn{z-index:2;position:absolute;bottom:200px;right:60px;max-width:900px;font-size:50px;font-weight:600;color:#7a3b00;background:#fff4c2;border:8px solid #ffc94a;border-radius:40px;padding:16px 36px;box-shadow:0 10px 0 rgba(200,140,20,.35);}
+#landBtns{z-index:2;position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:30px;}
 
 #start{position:absolute;inset:0;background:rgba(255,240,250,.35);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;}
 #startCard{background:rgba(255,255,255,.92);border-radius:70px;padding:60px 120px;text-align:center;box-shadow:0 16px 0 rgba(160,100,150,.25),0 30px 60px rgba(0,0,0,.2);border:10px solid #ffd1e3;}
@@ -94,7 +95,7 @@ html,body{margin:0;height:100%;background:#bfe6ea;overflow:hidden;font-family:'F
 
   <div id="land" class="hidden">
     <img id="landStill" alt="">
-    <video id="landVideo" playsinline muted loop></video>
+    <video id="landVideo" class="hidden" playsinline muted autoplay loop preload="auto"></video>
     <div id="landTitle"></div>
     <div id="landWord"></div>
     <div id="landWarn" class="hidden"></div>
@@ -113,7 +114,7 @@ html,body{margin:0;height:100%;background:#bfe6ea;overflow:hidden;font-family:'F
   </div>
 </div>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
-<script>window.ASSET={};</script><script src="assets_1.js?b=2"></script><script src="assets_2.js?b=2"></script><script src="assets_3.js?b=2"></script><script src="assets_4.js?b=2"></script><script src="assets_5.js?b=2"></script><script src="assets_6.js?b=2"></script><script src="assets_7.js?b=2"></script><script src="assets_8.js?b=2"></script><script src="assets_9.js?b=2"></script>
+<script>window.ASSET={};window.VIDEOS=["banana", "coffee", "grapes", "milk", "natto", "orange", "orange_juice", "pear", "pudding", "red_apple", "soda", "tea", "watermelon"];window.BUILD="4";</script><script src="assets_1.js?b=4"></script><script src="assets_2.js?b=4"></script><script src="assets_3.js?b=4"></script><script src="assets_4.js?b=4"></script><script src="assets_5.js?b=4"></script><script src="assets_6.js?b=4"></script><script src="assets_7.js?b=4"></script><script src="assets_8.js?b=4"></script><script src="assets_9.js?b=4"></script><script src="assets_10.js?b=4"></script><script src="assets_11.js?b=4"></script><script src="assets_12.js?b=4"></script><script src="assets_13.js?b=4"></script><script src="assets_14.js?b=4"></script><script src="assets_15.js?b=4"></script><script src="assets_16.js?b=4"></script><script src="assets_17.js?b=4"></script>
 <script type="module" src="./game.js"></script>
 </body>
 </html>
