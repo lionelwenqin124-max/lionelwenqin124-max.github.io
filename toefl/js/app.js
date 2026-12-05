@@ -205,7 +205,7 @@
     var your = answers[item.id];
     var ok = your === item.answer;
     var yourText = your == null ? "(blank)" : (item.choices[your] || "(blank)");
-    return gradeAtom(section, item.skill, item.id, ok, item.stem, yourText, item.choices[item.answer], item.explanation, scriptText(item.script || item.clips));
+    return gradeAtom(section, item.skill, item.id, ok, item.stem || item.sentence, yourText, item.choices[item.answer], item.explanation, scriptText(item.script || item.clips));
   }
 
   function collectITPAtoms(test, answers) {
@@ -1671,7 +1671,7 @@
     body.append(bar);
     var shown = wrongs.filter(function (w) { return state.resultsFilter === "all" || w.section === state.resultsFilter; });
     if (!shown.length) body.append(el("p", {}, ["Nothing in this filter."]));
-    shown.forEach(function (w, i) { body.append(wrongCard(w, i)); });
+    shown.forEach(function (w, i) { body.append(wrongCard(w, i, attempt)); });
     if (attempt.format === "ibt") body.append(modelBlock(attempt));
     app.append(body);
     attachRecordingPlayback();
@@ -1749,11 +1749,113 @@
     return (Math.round(n * 10) / 10).toString();
   }
 
-  function wrongCard(w, i) {
+  function findSourceForWrong(attempt, w) {
+    if (!attempt || !w || !w.id) return null;
+    var found = findTest(attempt.testId);
+    if (!found) return null;
+    var test = found.test;
+    var hit = null;
+    if (found.format === "itp") {
+      prepITP(test).forEach(function (sec) {
+        sec.items.forEach(function (item) {
+          if (item.id === w.id) hit = item;
+        });
+      });
+      return hit;
+    }
+    var route = attempt.route || { reading: "lower", listening: "lower" };
+    function search(blocks) {
+      expandBlocks(blocks || []).forEach(function (step) {
+        if (hit) return;
+        if (step.type === "ctw" && step.pieces) {
+          step.pieces.forEach(function (p) {
+            if (p.type === "gap" && p.id === w.id) hit = { kind: "ctw", stem: (p.show || "") + "___" };
+          });
+        } else if (step.id === w.id) {
+          hit = step;
+        } else if (step.q && step.q.id === w.id) {
+          hit = {
+            kind: "mcq",
+            stem: step.q.stem,
+            choices: step.q.choices,
+            answer: step.q.answer,
+            passage: step.parent && step.parent.title ? { title: step.parent.title } : null
+          };
+        }
+      });
+    }
+    if (test.reading) {
+      search(test.reading.router);
+      if (route.reading) search(test.reading[route.reading]);
+    }
+    if (test.listening) {
+      search(test.listening.router);
+      if (route.listening) search(test.listening[route.listening]);
+    }
+    if (test.writing && test.writing.sentences) search(test.writing.sentences);
+    return hit;
+  }
+
+  function missedChoiceList(choices, answerIndex, yourText) {
+    var box = el("div", { class: "choices" });
+    var yourIndex = -1;
+    var yours = yourText == null ? "" : String(yourText);
+    if (yours && yours !== "(blank)") {
+      for (var i = 0; i < choices.length; i++) {
+        if (String(choices[i]) === yours) { yourIndex = i; break; }
+      }
+      if (yourIndex < 0 && /^[A-D]$/i.test(yours)) yourIndex = yours.toUpperCase().charCodeAt(0) - 65;
+    }
+    choices.forEach(function (text, i) {
+      var cls = "choice";
+      if (i === answerIndex) cls += " good";
+      else if (i === yourIndex && i !== answerIndex) cls += " bad";
+      box.append(el("div", { class: cls }, [
+        el("span", { class: "letter" }, [LETTERS[i]]),
+        el("span", {}, [text])
+      ]));
+    });
+    return box;
+  }
+
+  function missedErrorSentence(item, yourMark, correctMark) {
+    var node = el("div", { class: "sentence" });
+    var yours = (yourMark && yourMark !== "(blank)") ? String(yourMark) : "";
+    item.segments.forEach(function (seg) {
+      if (!seg.mark) {
+        node.append(document.createTextNode(seg.text));
+        return;
+      }
+      var cls = "mark";
+      if (seg.mark === correctMark) cls += " good";
+      else if (yours && seg.mark === yours && seg.mark !== correctMark) cls += " bad";
+      node.append(el("span", { class: cls }, [
+        el("span", { class: "tag" }, [seg.mark]),
+        seg.text
+      ]));
+    });
+    return node;
+  }
+
+  function wrongCard(w, i, attempt) {
+    var src = findSourceForWrong(attempt, w) || {};
+    var isError = src.kind === "error";
+    var stemText = src.sentence || src.stem || "";
+    var title = isError ? "Find the error." : (stemText || w.prompt || "Item");
     var kids = [
-      el("h3", {}, [(i + 1) + ". " + (w.prompt || "Item")]),
+      el("h3", {}, [(i + 1) + ". " + title]),
       el("div", {}, [el("span", { class: "tag" }, [SCORE.skillLabel(w.skill)])])
     ];
+    if (src.passage && src.passage.title) {
+      kids.push(el("p", { class: "fine" }, ["From: " + src.passage.title]));
+    }
+    if (isError && src.segments) {
+      kids.push(el("p", { class: "stem" }, ["Which underlined part must be changed for the sentence to be correct?"]));
+      kids.push(missedErrorSentence(src, w.your, src.answer));
+    } else if (src.choices && src.choices.length) {
+      if (stemText && title !== stemText) kids.push(el("p", { class: "stem" }, [stemText]));
+      kids.push(missedChoiceList(src.choices, src.answer, w.your));
+    }
     if (w.your != null) kids.push(el("p", {}, ["Your answer: " + w.your]));
     if (w.correctText != null) kids.push(el("p", {}, ["Answer: " + w.correctText]));
     if (w.explanation) kids.push(el("div", { class: "explain" }, [w.explanation]));
