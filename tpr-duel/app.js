@@ -99,6 +99,7 @@ function phoneCall() {
   try { P.conn && P.conn.close() } catch (e) { }
   const target = PREFIX + P.code;
   pStatus('Connecting to big screen ' + P.code + '…', 'wait');
+  P.callAt = Date.now();
   const call = P.call = P.peer.call(target, P.stream);
   if (!call) { phoneRetry(2000); return }
   call.on('close', () => { if (P.call === call && P.live) { pStatus('Lost the big screen — reconnecting…', 'bad'); phoneRetry(1500) } });
@@ -107,6 +108,7 @@ function phoneCall() {
   if (pc) pc.addEventListener('iceconnectionstatechange', () => {
     const s = pc.iceConnectionState;
     if (s === 'failed' || s === 'closed') { if (P.call === call) phoneRetry(1000) }
+    if ((s === 'connected' || s === 'completed') && P.call === call) pStatus('✅ Sending video to big screen ' + P.code, 'ok');
   });
   const conn = P.conn = P.peer.connect(target, { reliable: true, metadata: { role: 'camera' } });
   conn.on('open', () => { conn.send({ t: 'hello', facing: P.facing, ua: navigator.userAgent.slice(0, 80) }); P.lastPong = Date.now() });
@@ -118,6 +120,7 @@ function phoneCall() {
   P.hb = setInterval(() => {
     if (!P.live) return;
     try { if (P.conn && P.conn.open) P.conn.send({ t: 'ping', at: Date.now() }) } catch (e) { }
+    if (!P.lastPong && P.callAt && Date.now() - P.callAt > 15000 && !(P.conn && P.conn.open)) { P.callAt = 0; phoneRetry(0); return } // never got through: try again
     if (P.lastPong && Date.now() - P.lastPong > 7000) { P.lastPong = 0; pStatus('Lost the big screen — reconnecting…', 'bad'); phoneRetry(500) }
   }, 2000);
 }
