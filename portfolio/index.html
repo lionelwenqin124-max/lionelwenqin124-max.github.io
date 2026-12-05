@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lionel’s Study Track Race — Portfolio</title>
+  <meta name="description" content="Learning games and study tools for English, French, and phonetics.">
+  <style>
+    :root {
+      --bg: #f3eee5;
+      --ink: #1b1713;
+      --muted: #5e584f;
+      --faint: #8a8378;
+      --line: #ddd4c6;
+      --card: #fffdf9;
+      --accent: #b4451a;
+      --accent-dark: #8f3412;
+      --gold: #8d6940;
+      --gold-line: #c4a572;
+      --tag-bg: #efe8dc;
+      --tag-ink: #3d3428;
+      --chip: #24362f;
+      --shadow: 0 1px 2px rgba(27, 23, 19, .06), 0 10px 28px rgba(27, 23, 19, .05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    .stripe {
+      height: 6px;
+      background: linear-gradient(90deg, var(--accent) 0 28%, var(--gold-line) 28% 52%, var(--chip) 52% 78%, var(--ink) 78% 100%);
+    }
+    .wrap {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+    header.hero { padding: 8px 0 28px; }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .78rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .kicker span.flag { letter-spacing: 0; font-size: 1rem; }
+    h1 {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Songti TC", serif;
+      font-weight: 700;
+      font-size: clamp(1.7rem, 6.2vw, 2.7rem);
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .byline {
+      font-size: .95rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .intro {
+      max-width: 40rem;
+      font-size: 1.02rem;
+      color: var(--ink);
+    }
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 26px 0 8px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 10px 0;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    nav.toc a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+    nav.toc a:hover, nav.toc a:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      outline: none;
+    }
+    section { margin-top: 42px; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px 14px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .sec-head h2 {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Songti TC", serif;
+      font-size: clamp(1.25rem, 3.6vw, 1.65rem);
+      letter-spacing: -.02em;
+    }
+    .count {
+      font-size: .78rem;
+      color: var(--faint);
+      font-weight: 600;
+    }
+    .subhead {
+      margin: 22px 0 12px;
+      font-size: .72rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .subhead .note {
+      letter-spacing: 0;
+      text-transform: none;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 100%;
+    }
+    .card.featured {
+      border-color: color-mix(in srgb, var(--gold-line) 70%, var(--line));
+      background:
+        linear-gradient(180deg, #fff8ec 0 5px, var(--card) 5px);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .tag, .tool {
+      display: inline-block;
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--tag-ink);
+    }
+    .tool {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    h3 {
+      font-size: 1.05rem;
+      letter-spacing: -.01em;
+      line-height: 1.3;
+    }
+    .desc {
+      color: var(--muted);
+      font-size: .92rem;
+      flex: 1;
+    }
+    a.open {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      min-height: 44px;
+      padding: 0 14px;
+      margin-top: 4px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: #f7f3ec;
+      text-decoration: none;
+      font-size: .85rem;
+      font-weight: 700;
+    }
+    a.open:hover, a.open:focus-visible {
+      background: var(--accent);
+      outline: none;
+    }
+    a.open .arrow { margin-left: 6px; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    footer {
+      margin-top: 56px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--faint);
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="stripe" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker"><span class="flag" aria-hidden="true">🏁</span> Study Track Race</p>
+      <h1>Lionel’s Study Track Race — Portfolio</h1>
+      <p class="byline">Lionel · Year-4 English major and teaching assistant at PCCU, Taiwan</p>
+      <p class="intro">Learning games and study tools for English, French, and phonetics, built for real classes. Made with Grok Imagine, Grok voices Iris and Orion, Blender, Higgsfield, and Grok Build.</p>
+    </header>
+
+    <nav class="toc" aria-label="Sections">
+      <a href="#featured">Featured</a>
+      <a href="#english">English Beginners’ Learning</a>
+      <a href="#french">French Beginners’ Learning</a>
+      <a href="#phonetics">Phonetics 101</a>
+      <a href="#test-prep">Test Prep</a>
+      <a href="#tools">Tools & Apps</a>
+    </nav>
+
+    <section id="featured">
+      <div class="sec-head">
+        <h2>Featured</h2>
+        <span class="count">6 projects</span>
+      </div>
+      <div class="grid">
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">Test Prep</span>
+            <span class="tool">Grok voices</span>
+          </div>
+          <h3>TOEFL Practice</h3>
+          <p class="desc">Ten full ITP and iBT practice tests with recorded Grok voices Iris and Orion.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/toefl/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">English for Kids</span>
+            <span class="tool">Blender</span>
+            <span class="tool">Grok Imagine</span>
+            <span class="tool">Grok voices</span>
+          </div>
+          <h3>Pick a Door!</h3>
+          <p class="desc">A kids’ vocab game with 13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">French Beginners’ Learning</span>
+            <span class="tool">Grok Imagine</span>
+          </div>
+          <h3>Le luthier de Venise</h3>
+          <p class="desc">An interactive French story with 11 Grok Imagine Venice clips, plus reader, vocab, grammar, and oral-exam modes.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">English Beginners’ Learning</span>
+            <span class="tool">Grok Build</span>
+          </div>
+          <h3>Hwa Gan Leads Leo</h3>
+          <p class="desc">A Grok Build phone game that teaches English campus directions at PCCU.</p>
+          <a class="open" href="https://hwa-gan-leads-leo.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">Phonetics 101</span>
+          </div>
+          <h3>Mouth Lab</h3>
+          <p class="desc">A mobile vocal-tract simulator in the style of Pink Trombone, for Phonetics Chapters 3–4.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/vocal-tract/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card featured">
+          <div class="meta">
+            <span class="tag">Tools & Apps</span>
+          </div>
+          <h3>Dayframe</h3>
+          <p class="desc">A photo-journal app for vocabulary and writing.</p>
+          <a class="open" href="https://glow-scarlet-king-cloud.grok.me" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="english">
+      <div class="sec-head">
+        <h2>English Beginners’ Learning</h2>
+        <span class="count">27 games</span>
+      </div>
+
+      <h3 class="subhead">University Classes <span class="note">StartUp 3 beginner English at PCCU</span></h3>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Crazy Day in Taipei</h3>
+          <p class="desc">A verb game set in an explorable Taipei world.</p>
+          <a class="open" href="https://verb-quest-taipei.higgsfield.app/game/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Let’s Eat! Unit 4 Quest</h3>
+          <p class="desc">A Duolingo-style grammar game on before, after, and when.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span><span class="tool">Grok voices</span></div>
+          <h3>Unit 4 Vocab Game</h3>
+          <p class="desc">Thirty food words with recorded Iris audio.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-vocab/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Unit 4 Class Showdown</h3>
+          <p class="desc">A team quiz built for the classroom projector.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-class/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Make Room for Dessert!</h3>
+          <p class="desc">A Unit 4 reading game with its article video.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-l4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Alba’s Fiesta!</h3>
+          <p class="desc">A Unit 4 reading game with its article video.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-l5/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Grow Your Tree</h3>
+          <p class="desc">A daily practice game where a tree grows as you earn points.</p>
+          <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-tree/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Friends at Work</h3>
+          <p class="desc">A Unit 1 reading app about friendships at work.</p>
+          <a class="open" href="https://friendship-at-work.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Life-Changing Advice</h3>
+          <p class="desc">A Unit 2 reading app.</p>
+          <a class="open" href="https://life-changing-advice.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Eric’s Recommendation</h3>
+          <p class="desc">A Unit 2 reading app.</p>
+          <a class="open" href="https://eric-recommendation.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Extreme Sports and the Brain</h3>
+          <p class="desc">A Unit 3 reading app.</p>
+          <a class="open" href="https://extreme-sports-brain.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Alba’s Day Trip</h3>
+          <p class="desc">A Unit 3 reading app.</p>
+          <a class="open" href="https://alba-day-trip.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span></div>
+          <h3>Verb Pop</h3>
+          <p class="desc">A Kahoot-style verb-tense quiz for StartUp 3.</p>
+          <a class="open" href="https://verb-pop-startup3.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
+          <h3>Sports Day Dash</h3>
+          <p class="desc">An adverbs grammar game.</p>
+          <a class="open" href="https://startup3-adverbs.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+
+      <h3 class="subhead">University Classes <span class="note">PE-department English · NSTC research</span></h3>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Listen Up Café</h3>
+          <p class="desc">A café-ordering listening game.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/cafe/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>WANTED! Listen & Tag</h3>
+          <p class="desc">Hear a police-radio description and tag the right suspect.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/wanted/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Unit 6 Dress-Up Game</h3>
+          <p class="desc">Dress a 3D character from clothing requests you hear.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/unit6-dressup/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Listening Practice Game</h3>
+          <p class="desc">A listening practice-and-test game.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/listening-game/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Listening Test</h3>
+          <p class="desc">A challenge-mode listening test.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/listening-test/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Week 12 Short-Talk Mock Test</h3>
+          <p class="desc">A short-talk listening mock test with picture answer cards.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/week12-mock-test/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span><span class="tool">Grok Build</span></div>
+          <h3>Hwa Gan Leads Leo</h3>
+          <p class="desc">A Grok Build phone game that teaches English campus directions at PCCU.</p>
+          <a class="open" href="https://hwa-gan-leads-leo.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span></div>
+          <h3>Game Day Meal Planner</h3>
+          <p class="desc">A sports-nutrition English game.</p>
+          <a class="open" href="https://soft-crisp-5ab98e.netlify.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">PE English</span><span class="tool">Higgsfield</span></div>
+          <h3>Midterm Mini Games</h3>
+          <p class="desc">Mini-games for PE-department English midterms.</p>
+          <a class="open" href="https://pe-english-games.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+
+      <h3 class="subhead">English for Kids <span class="note">陽明山國小 English class</span></h3>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span><span class="tool">Grok Imagine</span><span class="tool">Grok voices</span></div>
+          <h3>Pick a Door!</h3>
+          <p class="desc">A kids’ vocab game with 13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span></div>
+          <h3>Yummy Drink Shop</h3>
+          <p class="desc">A café role-play game with six Blender 3D customers.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/drink-shop-v2/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">English for Kids</span></div>
+          <h3>Picture Roulette</h3>
+          <p class="desc">A spinning picker for calling on students in class.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/picture-roulette/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">English for Kids</span></div>
+          <h3>Fox Jigsaw</h3>
+          <p class="desc">A picture jigsaw for a story lesson.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/fox-jigsaw/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="french">
+      <div class="sec-head">
+        <h2>French Beginners’ Learning</h2>
+        <span class="count">8 projects</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Le Petit Café du Français</h3>
+          <p class="desc">A French study web app for beginners.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span><span class="tool">Grok Imagine</span></div>
+          <h3>Le luthier de Venise</h3>
+          <p class="desc">An interactive story with 11 Grok Imagine Venice clips, plus reader, vocab, grammar, and oral-exam modes.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Luthier revision trainer</h3>
+          <p class="desc">Dictation, missed-word drills, a timed synonym game, and a mock retake.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier/blanc" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Final-test practice</h3>
+          <p class="desc">A Kahoot-style quiz for the French final.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/#/final" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Le féminin</h3>
+          <p class="desc">Sixty-two exercises on professions, nationalities, adjectives, and colors.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/feminin/?v=2" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Verbes & Pays</h3>
+          <p class="desc">A 100-question quiz on verbs, countries, and nationalities.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/verbes-pays-100-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>French Grammar 100</h3>
+          <p class="desc">A 100-question quiz on être, avoir, genders, and plurals.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french-100-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
+          <h3>Avoir ou Être ?</h3>
+          <p class="desc">A 19-question Kahoot-style quiz on avoir vs être.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/avoir-etre-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="phonetics">
+      <div class="sec-head">
+        <h2>Phonetics 101</h2>
+        <span class="count">5 projects</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">Phonetics 101</span></div>
+          <h3>Mouth Lab</h3>
+          <p class="desc">A mobile vocal-tract simulator in the style of Pink Trombone, for Chapters 3–4.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/vocal-tract/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
+          <h3>Vowel Quadrangle Lab</h3>
+          <p class="desc">A vowels and diphthongs game with recorded Iris clips.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch3/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
+          <h3>Consonant Classification Lab</h3>
+          <p class="desc">A consonants game with recorded Iris clips.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Phonetics 101</span></div>
+          <h3>Speech Production Lab</h3>
+          <p class="desc">An interactive study site for Phonetics Chapters 1–2.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/phonetics/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Phonetics 101</span></div>
+          <h3>How We Produce Speech</h3>
+          <p class="desc">A Vox-style explainer video for the speech-production unit.</p>
+          <a class="open" href="https://youtu.be/ju3_zgDjBZA" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="test-prep">
+      <div class="sec-head">
+        <h2>Test Prep</h2>
+        <span class="count">1 project</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">Test Prep</span><span class="tool">Grok voices</span></div>
+          <h3>TOEFL Practice</h3>
+          <p class="desc">Ten full ITP and iBT practice tests with recorded Grok voices Iris and Orion.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/toefl/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="sec-head">
+        <h2>Tools & Apps</h2>
+        <span class="count">3 projects</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
+          <h3>Dayframe</h3>
+          <p class="desc">A photo-journal app for vocabulary and writing.</p>
+          <a class="open" href="https://glow-scarlet-king-cloud.grok.me" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
+          <h3>Read & Run</h3>
+          <p class="desc">A reading game.</p>
+          <a class="open" href="https://sensational-tapioca-07bf92.netlify.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
+          <h3>Jellyfish Count</h3>
+          <p class="desc">A classroom counting game: count the jellyfish in the sea.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/jellyfish-count/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <p>A collection of classroom learning games and study tools.</p>
+    </footer>
+  </div>
+</body>
+</html>
