@@ -3,7 +3,7 @@ const C=window.COURSE, L=C.lessons, $=(s,r=document)=>r.querySelector(s), main=$
 const K='lfr_';
 const store={get(k,d){try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}}};
 let P=store.get('progress',{}); // {lessonId:{best:0..n, done:bool, seen:{cardIdx:1}}}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"'}[c]));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'\x26quot;'}[c]));
 const lp=id=>P[id]||(P[id]={best:0,done:false,seen:{}});
 const save=()=>store.set('progress',P);
 const pct=l=>{const p=lp(l.id);const ex=p.best/l.ex.length, v=Object.keys(p.seen).length/l.vocab.length;return Math.round((ex*0.7+Math.min(v,1)*0.3)*100)};
