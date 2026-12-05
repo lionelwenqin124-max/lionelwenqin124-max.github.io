@@ -3,7 +3,7 @@ const C=window.COURSE, L=C.lessons, $=(s,r=document)=>r.querySelector(s), main=$
 const K='lfr_';
 const store={get(k,d){try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}}};
 let P=store.get('progress',{}); // {lessonId:{best:0..n, done:bool, seen:{cardIdx:1}}}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&','<':'<','>':'>','"':'"'}[c]));
 const lp=id=>P[id]||(P[id]={best:0,done:false,seen:{}});
 const save=()=>store.set('progress',P);
 const pct=l=>{const p=lp(l.id);const ex=p.best/l.ex.length, v=Object.keys(p.seen).length/l.vocab.length;return Math.round((ex*0.7+Math.min(v,1)*0.3)*100)};
@@ -33,11 +33,11 @@ function home(){
   <p class="lead">Short lessons, flip-card vocabulary with real French pronunciation, and bite-size exercises. 用繁體中文＋英文解說，從自我介紹開始。</p>
   <div class="ctas"><a class="btn btn-primary" href="#/lesson/${next.id}">${total?'▶ Continuer':'▶ Commencer'} · Leçon ${next.id}</a><a class="btn btn-ghost" href="#/part/1">📘 Voir Part 1</a></div>
   <div class="stats"><div class="stat"><b>${total}%</b><span>Part 1</span></div><div class="stat"><b>${words}</b><span>mots 單字</span></div><div class="stat"><b>${exs}</b><span>exercices</span></div></div>
- </div><figure class="hero-art"><img src="hero.webp" alt="Two students meet at a Paris café terrace: Lionel waves and introduces himself, a student at a table replies." width="1000" height="750">
+ </div><figure class="hero-art"><img src="hero.svg" alt="Two students meet at a Paris café terrace: Lionel waves and introduces himself, a student at a table replies." width="1000" height="750">
  <figcaption class="bubble b-left"><span lang="fr">Bonjour ! Je m'appelle Lionel.</span><button class="say say-inline" data-say="Bonjour ! Je m'appelle Lionel." aria-label="Listen">🔊</button></figcaption>
  <figcaption class="bubble b-right"><span lang="fr">Enchantée !</span><button class="say say-inline" data-say="Enchantée !" aria-label="Listen">🔊</button></figcaption></figure></section>
-<a class="card mt-promo" href="#/luthier/blanc" style="border-color:#c45c26"><div class="emo">📝</div><div style="flex:1"><span class="badge">2 déc. · Révision du test blanc</span><h3>Le luthier — 考後複習</h3><p>Dictée, mots piégés, synonymes, traduction &amp; mock /50, based on today’s test paper. 依 12/2 考卷與錯題設計的聽寫、易錯字、同義詞、翻譯練習。</p></div><span class="btn btn-primary">▶ Go</span></a>
-<a class="card mt-promo" href="#/luthier" style="border-color:#8b5a2b"><div class="emo">🎻</div><div style="flex:1"><span class="badge">文本理解 · Oral</span><h3>Le luthier de Venise</h3><p>Story + audio, lessons, worksheet practice &amp; mock oral test (3 random paragraphs). 故事朗讀＋學習單練習＋模擬口試。</p></div><span class="btn btn-primary">▶ Go</span></a>
+<a class="card mt-promo" href="#/luthier/blanc" style="border-color:#c45c26"><div class="emo">📝</div><div style="flex:1"><span class="badge">2 déc. · Révision du test blanc</span><h3>Le luthier — 考後複習</h3><p>Dictée, mots piégés, synonymes, traduction & mock /50, based on today’s test paper. 依 12/2 考卷與錯題設計的聽寫、易錯字、同義詞、翻譯練習。</p></div><span class="btn btn-primary">▶ Go</span></a>
+<a class="card mt-promo" href="#/luthier" style="border-color:#8b5a2b"><div class="emo">🎻</div><div style="flex:1"><span class="badge">文本理解 · Oral</span><h3>Le luthier de Venise</h3><p>Story + audio, lessons, worksheet practice & mock oral test (3 random paragraphs). 故事朗讀＋學習單練習＋模擬口試。</p></div><span class="btn btn-primary">▶ Go</span></a>
 <a class="card mt-promo" href="#/final" style="border-color:#46178f"><div class="emo">🏁</div><div style="flex:1"><span class="badge">期末考 · Final · Part 1</span><h3>Final test — les verbes en -er</h3><p>Mock exam, Kahoot, listening, dictée, boss battle & conjugator. 模擬考＋聽力＋搶答。</p><div class="bar"><i style="width:${window.FINAL?window.FINAL.mastery():0}%"></i></div></div><span class="btn btn-primary">▶ Go</span></a>
 <a class="card mt-promo" href="#/midterm"><div class="emo">🎯</div><div style="flex:1"><span class="badge">期中考 · Midterm</span><h3>Midterm — the exact exam questions</h3><p>Mock paper, flashcards, boss battle, speed round & matching. 模擬考＋遊戲背題。</p><div class="bar"><i style="width:${window.MIDTERM?window.MIDTERM.mastery():0}%"></i></div></div><span class="btn btn-primary">▶ Go</span></a>
  <div class="section-title"><div><h2>Ton parcours</h2><p>Your learning path · 學習路線</p></div></div>
