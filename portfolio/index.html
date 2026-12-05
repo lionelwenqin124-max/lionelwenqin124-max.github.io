@@ -140,20 +140,52 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
       gap: 12px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 16px;
-      padding: 16px 16px 14px;
+      padding: 14px;
       box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap-reverse;
+      align-items: center;
+      gap: 12px;
+      min-height: 100%;
+    }
+    .card .body {
+      flex: 1 1 230px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-height: 100%;
+      min-width: 0;
+      align-self: stretch;
     }
+    .media {
+      flex: 1 1 230px;
+      min-width: 0;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--tag-bg);
+      border: 1px solid var(--line);
+      position: relative;
+    }
+    .media img, .media video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .media video {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .35s ease;
+    }
+    .media video.on { opacity: 1; }
     .card.featured {
       border-color: color-mix(in srgb, var(--gold-line) 70%, var(--line));
       background:
@@ -247,7 +279,7 @@
       <a href="#french">French Beginners’ Learning</a>
       <a href="#phonetics">Phonetics 101</a>
       <a href="#test-prep">Test Prep</a>
-      <a href="#tools">Tools & Apps</a>
+      <a href="#tools">Tools &amp; Apps</a>
     </nav>
 
     <section id="featured">
@@ -256,7 +288,7 @@
         <span class="count">6 projects</span>
       </div>
       <div class="grid">
-        <article class="card featured">
+        <article class="card featured"><div class="body">
           <div class="meta">
             <span class="tag">Test Prep</span>
             <span class="tool">Grok voices</span>
@@ -264,8 +296,8 @@
           <h3>TOEFL Practice</h3>
           <p class="desc">Ten full ITP and iBT practice tests with recorded Grok voices Iris and Orion.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/toefl/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card featured">
+        </div><div class="media"><img src="previews/toefl.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of TOEFL Practice"><video muted loop playsinline preload="none" data-src="previews/toefl.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card featured"><div class="body">
           <div class="meta">
             <span class="tag">English for Kids</span>
             <span class="tool">Blender</span>
@@ -275,8 +307,8 @@
           <h3>Pick a Door!</h3>
           <p class="desc">A kids’ vocab game with 13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card featured">
+        </div><div class="media"><img src="previews/pick-a-door.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Pick a Door!"><video muted loop playsinline preload="none" data-src="previews/pick-a-door.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card featured"><div class="body">
           <div class="meta">
             <span class="tag">French Beginners’ Learning</span>
             <span class="tool">Grok Imagine</span>
@@ -284,8 +316,8 @@
           <h3>Le luthier de Venise</h3>
           <p class="desc">An interactive French story with 11 Grok Imagine Venice clips, plus reader, vocab, grammar, and oral-exam modes.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card featured">
+        </div><div class="media"><img src="previews/french-luthier.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le luthier de Venise"><video muted loop playsinline preload="none" data-src="previews/french-luthier.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card featured"><div class="body">
           <div class="meta">
             <span class="tag">English Beginners’ Learning</span>
             <span class="tool">Grok Build</span>
@@ -293,23 +325,23 @@
           <h3>Hwa Gan Leads Leo</h3>
           <p class="desc">A Grok Build phone game that teaches English campus directions at PCCU.</p>
           <a class="open" href="https://hwa-gan-leads-leo.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card featured">
+        </div><div class="media"><img src="previews/hwa-gan-leads-leo.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Hwa Gan Leads Leo"><video muted loop playsinline preload="none" data-src="previews/hwa-gan-leads-leo.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card featured"><div class="body">
           <div class="meta">
             <span class="tag">Phonetics 101</span>
           </div>
           <h3>Mouth Lab</h3>
           <p class="desc">A mobile vocal-tract simulator in the style of Pink Trombone, for Phonetics Chapters 3–4.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/vocal-tract/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card featured">
+        </div><div class="media"><img src="previews/vocal-tract.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Mouth Lab"><video muted loop playsinline preload="none" data-src="previews/vocal-tract.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card featured"><div class="body">
           <div class="meta">
-            <span class="tag">Tools & Apps</span>
+            <span class="tag">Tools &amp; Apps</span>
           </div>
           <h3>Dayframe</h3>
           <p class="desc">A photo-journal app for vocabulary and writing.</p>
           <a class="open" href="https://glow-scarlet-king-cloud.grok.me" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/dayframe.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Dayframe"></div></article>
       </div>
     </section>
 
@@ -321,176 +353,176 @@
 
       <h3 class="subhead">University Classes <span class="note">StartUp 3 beginner English at PCCU</span></h3>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Crazy Day in Taipei</h3>
           <p class="desc">A verb game set in an explorable Taipei world.</p>
           <a class="open" href="https://verb-quest-taipei.higgsfield.app/game/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/verb-quest-taipei.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Crazy Day in Taipei"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Let’s Eat! Unit 4 Quest</h3>
           <p class="desc">A Duolingo-style grammar game on before, after, and when.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Let’s Eat! Unit 4 Quest"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span><span class="tool">Grok voices</span></div>
           <h3>Unit 4 Vocab Game</h3>
           <p class="desc">Thirty food words with recorded Iris audio.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-vocab/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4-vocab.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Unit 4 Vocab Game"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Unit 4 Class Showdown</h3>
           <p class="desc">A team quiz built for the classroom projector.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-class/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4-class.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Unit 4 Class Showdown"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Make Room for Dessert!</h3>
           <p class="desc">A Unit 4 reading game with its article video.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-l4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4-l4.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Make Room for Dessert!"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Alba’s Fiesta!</h3>
           <p class="desc">A Unit 4 reading game with its article video.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-l5/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4-l5.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Alba’s Fiesta!"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Grow Your Tree</h3>
           <p class="desc">A daily practice game where a tree grows as you earn points.</p>
           <a class="open" href="https://startup3-when-before-after.higgsfield.app/u4-tree/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/u4-tree.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Grow Your Tree"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Friends at Work</h3>
           <p class="desc">A Unit 1 reading app about friendships at work.</p>
           <a class="open" href="https://friendship-at-work.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/friendship-at-work.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Friends at Work"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Life-Changing Advice</h3>
           <p class="desc">A Unit 2 reading app.</p>
           <a class="open" href="https://life-changing-advice.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/life-changing-advice.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Life-Changing Advice"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Eric’s Recommendation</h3>
           <p class="desc">A Unit 2 reading app.</p>
           <a class="open" href="https://eric-recommendation.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/eric-recommendation.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Eric’s Recommendation"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Extreme Sports and the Brain</h3>
           <p class="desc">A Unit 3 reading app.</p>
           <a class="open" href="https://extreme-sports-brain.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/extreme-sports-brain.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Extreme Sports and the Brain"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Alba’s Day Trip</h3>
           <p class="desc">A Unit 3 reading app.</p>
           <a class="open" href="https://alba-day-trip.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/alba-day-trip.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Alba’s Day Trip"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span></div>
           <h3>Verb Pop</h3>
           <p class="desc">A Kahoot-style verb-tense quiz for StartUp 3.</p>
           <a class="open" href="https://verb-pop-startup3.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/verb-pop.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Verb Pop"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">StartUp 3</span><span class="tool">Higgsfield</span></div>
           <h3>Sports Day Dash</h3>
           <p class="desc">An adverbs grammar game.</p>
           <a class="open" href="https://startup3-adverbs.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/sports-day-dash.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Sports Day Dash"></div></article>
       </div>
 
       <h3 class="subhead">University Classes <span class="note">PE-department English · NSTC research</span></h3>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Listen Up Café</h3>
           <p class="desc">A café-ordering listening game.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/cafe/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/cafe.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Listen Up Café"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
-          <h3>WANTED! Listen & Tag</h3>
+          <h3>WANTED! Listen &amp; Tag</h3>
           <p class="desc">Hear a police-radio description and tag the right suspect.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/wanted/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/wanted.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of WANTED! Listen &amp; Tag"><video muted loop playsinline preload="none" data-src="previews/wanted.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Unit 6 Dress-Up Game</h3>
           <p class="desc">Dress a 3D character from clothing requests you hear.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/unit6-dressup/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/unit6-dressup.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Unit 6 Dress-Up Game"><video muted loop playsinline preload="none" data-src="previews/unit6-dressup.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Listening Practice Game</h3>
           <p class="desc">A listening practice-and-test game.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/listening-game/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/listening-game.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Listening Practice Game"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Listening Test</h3>
           <p class="desc">A challenge-mode listening test.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/listening-test/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/listening-test.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Listening Test"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Week 12 Short-Talk Mock Test</h3>
           <p class="desc">A short-talk listening mock test with picture answer cards.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/week12-mock-test/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/week12-mock-test.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Week 12 Short-Talk Mock Test"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span><span class="tool">Grok Build</span></div>
           <h3>Hwa Gan Leads Leo</h3>
           <p class="desc">A Grok Build phone game that teaches English campus directions at PCCU.</p>
           <a class="open" href="https://hwa-gan-leads-leo.deed.page/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/hwa-gan-leads-leo.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Hwa Gan Leads Leo"><video muted loop playsinline preload="none" data-src="previews/hwa-gan-leads-leo.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Game Day Meal Planner</h3>
           <p class="desc">A sports-nutrition English game.</p>
           <a class="open" href="https://soft-crisp-5ab98e.netlify.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/game-day-meal.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Game Day Meal Planner"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span><span class="tool">Higgsfield</span></div>
           <h3>Midterm Mini Games</h3>
           <p class="desc">Mini-games for PE-department English midterms.</p>
           <a class="open" href="https://pe-english-games.higgsfield.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div></article>
       </div>
 
       <h3 class="subhead">English for Kids <span class="note">陽明山國小 English class</span></h3>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span><span class="tool">Grok Imagine</span><span class="tool">Grok voices</span></div>
           <h3>Pick a Door!</h3>
           <p class="desc">A kids’ vocab game with 13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/pick-a-door.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Pick a Door!"><video muted loop playsinline preload="none" data-src="previews/pick-a-door.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span></div>
           <h3>Yummy Drink Shop</h3>
           <p class="desc">A café role-play game with six Blender 3D customers.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/drink-shop-v2/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/drink-shop.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Yummy Drink Shop"><video muted loop playsinline preload="none" data-src="previews/drink-shop.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">English for Kids</span></div>
           <h3>Picture Roulette</h3>
           <p class="desc">A spinning picker for calling on students in class.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/picture-roulette/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/picture-roulette.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Picture Roulette"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">English for Kids</span></div>
           <h3>Fox Jigsaw</h3>
           <p class="desc">A picture jigsaw for a story lesson.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/fox-jigsaw/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/fox-jigsaw.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Fox Jigsaw"></div></article>
       </div>
     </section>
 
@@ -500,54 +532,54 @@
         <span class="count">8 projects</span>
       </div>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>Le Petit Café du Français</h3>
           <p class="desc">A French study web app for beginners.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/french.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le Petit Café du Français"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span><span class="tool">Grok Imagine</span></div>
           <h3>Le luthier de Venise</h3>
           <p class="desc">An interactive story with 11 Grok Imagine Venice clips, plus reader, vocab, grammar, and oral-exam modes.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/french-luthier.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le luthier de Venise"><video muted loop playsinline preload="none" data-src="previews/french-luthier.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>Luthier revision trainer</h3>
           <p class="desc">Dictation, missed-word drills, a timed synonym game, and a mock retake.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier/blanc" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/french-luthier-blanc.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Luthier revision trainer"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>Final-test practice</h3>
           <p class="desc">A Kahoot-style quiz for the French final.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french/#/final" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/french-final.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Final-test practice"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>Le féminin</h3>
           <p class="desc">Sixty-two exercises on professions, nationalities, adjectives, and colors.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/feminin/?v=2" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/feminin.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le féminin"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
-          <h3>Verbes & Pays</h3>
+          <h3>Verbes &amp; Pays</h3>
           <p class="desc">A 100-question quiz on verbs, countries, and nationalities.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/verbes-pays-100-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/verbes-pays.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Verbes &amp; Pays"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>French Grammar 100</h3>
           <p class="desc">A 100-question quiz on être, avoir, genders, and plurals.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/french-100-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/french-100.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of French Grammar 100"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>Avoir ou Être ?</h3>
           <p class="desc">A 19-question Kahoot-style quiz on avoir vs être.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/avoir-etre-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/avoir-etre.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Avoir ou Être ?"></div></article>
       </div>
     </section>
 
@@ -557,36 +589,36 @@
         <span class="count">5 projects</span>
       </div>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Phonetics 101</span></div>
           <h3>Mouth Lab</h3>
           <p class="desc">A mobile vocal-tract simulator in the style of Pink Trombone, for Chapters 3–4.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/vocal-tract/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/vocal-tract.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Mouth Lab"><video muted loop playsinline preload="none" data-src="previews/vocal-tract.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
           <h3>Vowel Quadrangle Lab</h3>
           <p class="desc">A vowels and diphthongs game with recorded Iris clips.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch3/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/phonetics-ch3.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Vowel Quadrangle Lab"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
           <h3>Consonant Classification Lab</h3>
           <p class="desc">A consonants game with recorded Iris clips.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/phonetics-ch4.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Consonant Classification Lab"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Phonetics 101</span></div>
           <h3>Speech Production Lab</h3>
           <p class="desc">An interactive study site for Phonetics Chapters 1–2.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/phonetics/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
+        </div><div class="media"><img src="previews/phonetics.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Speech Production Lab"></div></article>
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Phonetics 101</span></div>
           <h3>How We Produce Speech</h3>
           <p class="desc">A Vox-style explainer video for the speech-production unit.</p>
           <a class="open" href="https://youtu.be/ju3_zgDjBZA" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/how-we-produce-speech.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of How We Produce Speech"></div></article>
       </div>
     </section>
 
@@ -596,39 +628,39 @@
         <span class="count">1 project</span>
       </div>
       <div class="grid">
-        <article class="card">
+        <article class="card"><div class="body">
           <div class="meta"><span class="tag">Test Prep</span><span class="tool">Grok voices</span></div>
           <h3>TOEFL Practice</h3>
           <p class="desc">Ten full ITP and iBT practice tests with recorded Grok voices Iris and Orion.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/toefl/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/toefl.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of TOEFL Practice"><video muted loop playsinline preload="none" data-src="previews/toefl.mp4.txt" aria-hidden="true"></video></div></article>
       </div>
     </section>
 
     <section id="tools">
       <div class="sec-head">
-        <h2>Tools & Apps</h2>
+        <h2>Tools &amp; Apps</h2>
         <span class="count">3 projects</span>
       </div>
       <div class="grid">
-        <article class="card">
-          <div class="meta"><span class="tag">Tools & Apps</span></div>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
           <h3>Dayframe</h3>
           <p class="desc">A photo-journal app for vocabulary and writing.</p>
           <a class="open" href="https://glow-scarlet-king-cloud.grok.me" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
-          <div class="meta"><span class="tag">Tools & Apps</span></div>
-          <h3>Read & Run</h3>
+        </div><div class="media"><img src="previews/dayframe.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Dayframe"></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
+          <h3>Read &amp; Run</h3>
           <p class="desc">A reading game.</p>
           <a class="open" href="https://sensational-tapioca-07bf92.netlify.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
-        <article class="card">
-          <div class="meta"><span class="tag">Tools & Apps</span></div>
+        </div><div class="media"><img src="previews/read-and-run.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Read &amp; Run"></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
           <h3>Jellyfish Count</h3>
           <p class="desc">A classroom counting game: count the jellyfish in the sea.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/jellyfish-count/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </article>
+        </div><div class="media"><img src="previews/jellyfish-count.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Jellyfish Count"></div></article>
       </div>
     </section>
 
@@ -636,5 +668,42 @@
       <p>A collection of classroom learning games and study tools.</p>
     </footer>
   </div>
+  <script>
+    (function () {
+      var vids = document.querySelectorAll("video[data-src]");
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (calm || !("IntersectionObserver" in window) || !window.fetch) { return; }
+      var cache = {};
+      function load(url) {
+        if (!cache[url]) {
+          cache[url] = fetch(url).then(function (r) { return r.text(); }).then(function (t) {
+            var bin = atob(t.replace(/\s+/g, ""));
+            var arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+            return URL.createObjectURL(new Blob([arr], { type: "video/mp4" }));
+          });
+        }
+        return cache[url];
+      }
+      function start(v) {
+        var p = v.play();
+        if (p && p.then) { p.then(function () { v.classList.add("on"); }).catch(function () {}); }
+        else { v.classList.add("on"); }
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          var v = e.target;
+          if (e.isIntersecting) {
+            if (v.getAttribute("src")) { start(v); return; }
+            load(v.getAttribute("data-src")).then(function (u) {
+              v.setAttribute("src", u);
+              start(v);
+            }).catch(function () {});
+          } else { v.pause(); }
+        });
+      }, { rootMargin: "120px", threshold: 0.25 });
+      vids.forEach(function (v) { io.observe(v); });
+    })();
+  </script>
 </body>
 </html>
