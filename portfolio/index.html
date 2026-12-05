@@ -254,6 +254,28 @@
       white-space: nowrap;
       border: 0;
     }
+
+    .badge {
+      display: inline-block;
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--gold-line) 28%, var(--tag-bg));
+      color: var(--gold);
+      border: 1px solid var(--gold-line);
+    }
+    .sec-lead {
+      max-width: 42rem;
+      margin: -2px 0 16px;
+      font-size: 1.02rem;
+    }
+    .sec-lead .stats {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: .92rem;
+    }
     footer {
       margin-top: 56px;
       padding-top: 18px;
@@ -273,13 +295,57 @@
       <p class="intro">Learning games and study tools for English, French, and phonetics, built for real classes. Made with Grok Imagine, Grok voices Iris and Orion, Blender, Higgsfield, and Grok Build.</p>
     </header>
 
+    <section id="built-with-grok">
+      <div class="sec-head">
+        <h2>Built with Grok</h2>
+        <span class="badge">Built with Grok</span>
+      </div>
+      <div class="sec-lead">
+        <p>I’m an English teacher and teaching assistant. I build classroom tools and games with Grok, using Grok Bot AI agents to design and ship them, and the xAI API for features such as Grok voice audio. Every app here was built with Grok.</p>
+        <p class="stats">43 live apps across 6 categories. These apps are used in my real university and school English classes.</p>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Test Prep</span><span class="tool">Grok voices</span></div>
+          <h3>TOEFL Practice</h3>
+          <p class="desc">Listening sections voiced with xAI Grok TTS, Iris and Orion.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/toefl/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/toefl.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of TOEFL Practice"><video muted loop playsinline preload="none" data-src="previews/toefl.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">English for Kids</span><span class="tool">Grok Imagine</span><span class="tool">Grok voices</span></div>
+          <h3>Pick a Door!</h3>
+          <p class="desc">13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/pick-a-door.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Pick a Door!"><video muted loop playsinline preload="none" data-src="previews/pick-a-door.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">French Beginners’ Learning</span><span class="tool">Grok Imagine</span></div>
+          <h3>Le luthier de Venise</h3>
+          <p class="desc">An interactive story with 11 Grok Imagine Venice clips.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/french/#/luthier" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/french-luthier.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le luthier de Venise"><video muted loop playsinline preload="none" data-src="previews/french-luthier.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
+          <h3>Vowel Quadrangle Lab</h3>
+          <p class="desc">A vowels and diphthongs game with recorded Iris clips.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch3/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/phonetics-ch3.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Vowel Quadrangle Lab"></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">Phonetics 101</span><span class="tool">Grok voices</span></div>
+          <h3>Consonant Classification Lab</h3>
+          <p class="desc">A consonants game with recorded Iris clips.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/phonetics-ch4/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/phonetics-ch4.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Consonant Classification Lab"></div></article>
+      </div>
+    </section>
+
     <nav class="toc" aria-label="Sections">
       <a href="#featured">Featured</a>
       <a href="#english">English Beginners’ Learning</a>
       <a href="#french">French Beginners’ Learning</a>
       <a href="#phonetics">Phonetics 101</a>
+      <a href="#blender">Blender 3D</a>
       <a href="#test-prep">Test Prep</a>
-      <a href="#tools">Tools &amp; Apps</a>
+      <a href="#tools">Tools & Apps</a>
     </nav>
 
     <section id="featured">
@@ -333,7 +399,7 @@
         </div><div class="media"><img src="previews/vocal-tract.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Mouth Lab"><video muted loop playsinline preload="none" data-src="previews/vocal-tract.mp4.txt" aria-hidden="true"></video></div></article>
         <article class="card featured"><div class="body">
           <div class="meta">
-            <span class="tag">Tools &amp; Apps</span>
+            <span class="tag">Tools & Apps</span>
           </div>
           <h3>Dayframe</h3>
           <p class="desc">A photo-journal app for vocabulary and writing.</p>
@@ -446,10 +512,10 @@
         </div><div class="media"><img src="previews/cafe.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Listen Up Café"><video muted loop playsinline preload="none" data-src="previews/cafe.mp4.txt" aria-hidden="true"></video></div></article>
         <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
-          <h3>WANTED! Listen &amp; Tag</h3>
+          <h3>WANTED! Listen & Tag</h3>
           <p class="desc">Hear a police-radio description and tag the right suspect.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/wanted/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </div><div class="media"><img src="previews/wanted.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of WANTED! Listen &amp; Tag"><video muted loop playsinline preload="none" data-src="previews/wanted.mp4.txt" aria-hidden="true"></video></div></article>
+        </div><div class="media"><img src="previews/wanted.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of WANTED! Listen & Tag"><video muted loop playsinline preload="none" data-src="previews/wanted.mp4.txt" aria-hidden="true"></video></div></article>
         <article class="card"><div class="body">
           <div class="meta"><span class="tag">PE English</span></div>
           <h3>Unit 6 Dress-Up Game</h3>
@@ -555,10 +621,10 @@
         </div><div class="media"><img src="previews/feminin.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Le féminin"></div></article>
         <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
-          <h3>Verbes &amp; Pays</h3>
+          <h3>Verbes & Pays</h3>
           <p class="desc">A 100-question quiz on verbs, countries, and nationalities.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/verbes-pays-100-quiz.html" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </div><div class="media"><img src="previews/verbes-pays.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Verbes &amp; Pays"></div></article>
+        </div><div class="media"><img src="previews/verbes-pays.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Verbes & Pays"></div></article>
         <article class="card"><div class="body">
           <div class="meta"><span class="tag">French Beginners’ Learning</span></div>
           <h3>French Grammar 100</h3>
@@ -613,6 +679,28 @@
       </div>
     </section>
 
+
+    <section id="blender">
+      <div class="sec-head">
+        <h2>Blender 3D</h2>
+        <span class="count">2 games</span>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span><span class="tool">Grok Imagine</span><span class="tool">Grok voices</span></div>
+          <h3>Pick a Door!</h3>
+          <p class="desc">A kids’ vocab game with 13 Blender doors, each opening onto a Grok Imagine fairy-tale land, voiced by Iris.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/pick-a-door/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/pick-a-door.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Pick a Door!"><video muted loop playsinline preload="none" data-src="previews/pick-a-door.mp4.txt" aria-hidden="true"></video></div></article>
+        <article class="card"><div class="body">
+          <div class="meta"><span class="tag">English for Kids</span><span class="tool">Blender</span></div>
+          <h3>Yummy Drink Shop</h3>
+          <p class="desc">A café role-play game with six Blender 3D customers.</p>
+          <a class="open" href="https://lionelwenqin124-max.github.io/drink-shop-v2/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </div><div class="media"><img src="previews/drink-shop.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Yummy Drink Shop"><video muted loop playsinline preload="none" data-src="previews/drink-shop.mp4.txt" aria-hidden="true"></video></div></article>
+      </div>
+    </section>
+
     <section id="test-prep">
       <div class="sec-head">
         <h2>Test Prep</h2>
@@ -630,24 +718,24 @@
 
     <section id="tools">
       <div class="sec-head">
-        <h2>Tools &amp; Apps</h2>
+        <h2>Tools & Apps</h2>
         <span class="count">3 projects</span>
       </div>
       <div class="grid">
         <article class="card"><div class="body">
-          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
           <h3>Dayframe</h3>
           <p class="desc">A photo-journal app for vocabulary and writing.</p>
           <a class="open" href="https://glow-scarlet-king-cloud.grok.me" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
         </div><div class="media"><img src="previews/dayframe.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Dayframe"></div></article>
         <article class="card"><div class="body">
-          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
-          <h3>Read &amp; Run</h3>
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
+          <h3>Read & Run</h3>
           <p class="desc">A reading game.</p>
           <a class="open" href="https://sensational-tapioca-07bf92.netlify.app" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
-        </div><div class="media"><img src="previews/read-and-run.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Read &amp; Run"></div></article>
+        </div><div class="media"><img src="previews/read-and-run.svg" width="720" height="450" loading="lazy" decoding="async" alt="Preview of Read & Run"></div></article>
         <article class="card"><div class="body">
-          <div class="meta"><span class="tag">Tools &amp; Apps</span></div>
+          <div class="meta"><span class="tag">Tools & Apps</span></div>
           <h3>Jellyfish Count</h3>
           <p class="desc">A classroom counting game: count the jellyfish in the sea.</p>
           <a class="open" href="https://lionelwenqin124-max.github.io/jellyfish-count/" target="_blank" rel="noopener noreferrer">Open<span class="arrow" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
