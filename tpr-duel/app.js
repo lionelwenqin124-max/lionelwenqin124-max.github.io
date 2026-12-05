@@ -13,7 +13,7 @@ const params = new URLSearchParams(location.search);
 const RULES = {
   wave: 'Wave (hand up, moving)', handsup: 'Hands up (both)', pointself: 'Point to yourself (hand on chest)',
   thumbsup: 'Thumbs up (hand up in front)', rainbow: 'Rainbow (hands meet over head)', jump: 'Jump',
-  touchhead: 'Touch your head', clap: 'Clap'
+  touchhead: 'Touch your head', clap: 'Clap', toes: 'Touch your toes (hands below knees)', armsout: 'Arms out wide (like a T)'
 };
 const DEFAULT_ACTIONS = [
   { id: 'wave', rule: 'wave', icon: '👋', en: 'Wave hello!', zh: '揮揮手說 Hello', on: true },
@@ -24,12 +24,14 @@ const DEFAULT_ACTIONS = [
   { id: 'jump', rule: 'jump', icon: '🦘', en: 'Jump!', zh: '跳一跳', on: true },
   { id: 'touchhead', rule: 'touchhead', icon: '🙆', en: 'Touch your head!', zh: '摸摸頭', on: true },
   { id: 'clap', rule: 'clap', icon: '👏', en: 'Clap your hands!', zh: '拍拍手', on: true },
+  { id: 'toes', rule: 'toes', icon: '🦶', en: 'Touch your toes!', zh: '彎腰摸腳趾', on: true },
+  { id: 'armsout', rule: 'armsout', icon: '✈️', en: 'Arms out wide!', zh: '雙手張開像飛機', on: true },
 ];
 // Iris clips: put recorded files in audio/<key>.mp3 and list the key here. Missing keys use the browser voice (stand-in).
 const IRIS_CLIPS = {}; // e.g. { act_wave: 'audio/act_wave.mp3' }
 
 const DEFAULT_SETTINGS = { sens: 3, fill: 2.5, drain: true, auto: true, zh: true, mirror: true, voice: true, dots: false, model: 'full' };
-const LS_S = 'tprduel_settings_v1', LS_A = 'tprduel_actions_v1', LS_CODE = 'tprduel_code_v1', LS_SCORE = 'tprduel_score_v1';
+const LS_S = 'tprduel_settings_v1', LS_A = 'tprduel_actions_v2', LS_CODE = 'tprduel_code_v1', LS_SCORE = 'tprduel_score_v1';
 let settings = Object.assign({}, DEFAULT_SETTINGS, safeJSON(localStorage.getItem(LS_S)));
 let actions = safeJSON(localStorage.getItem(LS_A)) || clone(DEFAULT_ACTIONS);
 function safeJSON(s) { try { return s ? JSON.parse(s) : null } catch (e) { return null } }
@@ -454,6 +456,21 @@ function ruleMatch(rule, p, now) {
       if (lw && rw && dist(lw, rw) < 0.6 * U * Lf && lw.y > nose.y - 0.5 * U && lw.y < shY + 2.2 * U) p.lastClap = now;
       return now - p.lastClap < 0.55;
     }
+    case 'toes': {
+      if (!lw || !rw) return false;
+      const lk = vis(lm[L.lkn], .3) ? lm[L.lkn] : null, rk = vis(lm[L.rkn], .3) ? lm[L.rkn] : null;
+      const hipY = vis(lm[L.lhip]) && vis(lm[L.rhip]) ? (lm[L.lhip].y + lm[L.rhip].y) / 2 : shY + 1.6 * U;
+      const kneeY = lk && rk ? (lk.y + rk.y) / 2 : lk ? lk.y : rk ? rk.y : hipY + 1.3 * U;
+      const lim = kneeY - 0.2 * U * Lf; // both wrists at or below the knees
+      return lw.y > lim && rw.y > lim;
+    }
+    case 'armsout': {
+      if (!lw || !rw) return false;
+      const lvl = w => Math.abs(w.y - shY) < 0.6 * U * Lf;
+      const far = w => Math.abs(w.x - shm.x) > 1.55 * U / Lf;
+      const opposite = (lw.x - shm.x) * (rw.x - shm.x) < 0;
+      return opposite && lvl(lw) && lvl(rw) && far(lw) && far(rw);
+    }
     case 'jump': {
       if (p.foot.length < 6) return false;
       const ys = p.foot.map(f => f.y).sort((a, b) => a - b);
@@ -765,7 +782,7 @@ function bindSettings() {
     $('#' + id).onchange = e => { settings[key] = e.target.checked; saveSettings(); applyZh() };
   $('#sModel').onchange = e => { settings.model = e.target.value; saveSettings(); S.poseReady = false; try { S.pose && S.pose.close() } catch (x) { } loadPose() };
   $('#addAct').onclick = () => { actions.push({ id: 'c' + Date.now().toString(36), rule: 'handsup', icon: '⭐', en: 'New action!', zh: '', on: true, custom: true }); saveActions(); renderActs() };
-  $('#resetActs').onclick = () => { if (confirm('Restore the 8 default actions?')) { actions = clone(DEFAULT_ACTIONS); saveActions(); renderActs() } };
+  $('#resetActs').onclick = () => { if (confirm('Restore the 10 default actions?')) { actions = clone(DEFAULT_ACTIONS); saveActions(); renderActs() } };
 }
 bindSettings();
 function closeSettings() { $('#settings').classList.add('hidden') }
