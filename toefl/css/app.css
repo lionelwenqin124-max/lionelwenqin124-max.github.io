@@ -126,6 +126,8 @@ details.history summary { cursor: pointer; color: var(--navy-2); }
 }
 .mark .tag { font-size: 12px; font-weight: 750; color: var(--navy); margin-right: 2px; text-decoration: none; display: inline-block; }
 .mark.selected { background: #d5e6f3; }
+.mark.good { background: var(--ok-bg); }
+.mark.bad { background: var(--danger-bg); }
 
 .listen-panel {
   display: flex; gap: 12px; align-items: center;
