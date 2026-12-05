@@ -27,8 +27,8 @@ const DEFAULT_ACTIONS = [
   { id: 'toes', rule: 'toes', icon: '🦶', en: 'Touch your toes!', zh: '彎腰摸腳趾', on: true },
   { id: 'armsout', rule: 'armsout', icon: '✈️', en: 'Arms out wide!', zh: '雙手張開像飛機', on: true },
 ];
-// Iris clips: put recorded files in audio/<key>.mp3 and list the key here. Missing keys use the browser voice (stand-in).
-const IRIS_CLIPS = {}; // e.g. { act_wave: 'audio/act_wave.mp3' }
+// Real Iris clips live in window.IRIS_CLIPS (iris_clips.js, data URIs). Browser voice is only a fallback if a clip fails to load.
+const IRIS_CLIPS = window.IRIS_CLIPS || {};
 
 const DEFAULT_SETTINGS = { sens: 3, fill: 2.5, drain: true, auto: true, zh: true, mirror: true, voice: true, dots: false, model: 'full' };
 const LS_S = 'tprduel_settings_v1', LS_A = 'tprduel_actions_v2', LS_CODE = 'tprduel_code_v1', LS_SCORE = 'tprduel_score_v1';
@@ -203,6 +203,7 @@ function startBig() {
   S.code = localStorage.getItem(LS_CODE) || rand4();
   screenPeer();
   loadPose();
+  preloadClips();
   requestAnimationFrame(loop);
   setInterval(watchdog, 1000);
 }
@@ -716,13 +717,26 @@ function pickVoice() {
   return en.find(v => /en-US/i.test(v.lang)) || en[0] || null;
 }
 const clipCache = {};
+function preloadClips() {
+  for (const [k, url] of Object.entries(IRIS_CLIPS)) {
+    if (clipCache[k]) continue;
+    const a = new Audio(); a.preload = 'auto'; a.src = url; clipCache[k] = a;
+  }
+}
 function say(key, text) {
   if (!settings.voice) return;
-  if (IRIS_CLIPS[key]) { // real Iris clip
-    const a = clipCache[key] || (clipCache[key] = new Audio(IRIS_CLIPS[key]));
-    a.currentTime = 0; a.play().catch(() => speak(text)); return;
-  }
-  speak(text); // STAND-IN: browser voice until Iris is recorded
+  const url = IRIS_CLIPS[key];
+  if (!url) { speak(text); return } // fallback only if this clip is missing
+  const a = clipCache[key] || (clipCache[key] = new Audio(url));
+  const fail = () => speak(text);
+  if (a.error) { fail(); return }
+  const play = () => { try { a.pause(); a.currentTime = 0 } catch (e) {} a.play().catch(fail) };
+  if (a.readyState >= 2) { play(); return }
+  const onErr = () => { a.removeEventListener('canplaythrough', onOk); fail() };
+  const onOk = () => { a.removeEventListener('error', onErr); play() };
+  a.addEventListener('canplaythrough', onOk, { once: true });
+  a.addEventListener('error', onErr, { once: true });
+  try { a.load() } catch (e) { fail() }
 }
 function speak(text) {
   if (!('speechSynthesis' in window)) return;
@@ -811,7 +825,7 @@ function renderActs() {
 }
 
 // test hooks
-window.TPR_API = { nextRound, setIdle, win, snap, settings: () => settings, actions: () => actions, play: id => { nextRound(id); S.phaseT = -99 } };
+window.TPR_API = { nextRound, setIdle, win, snap, say, clips: () => Object.keys(IRIS_CLIPS), settings: () => settings, actions: () => actions, play: id => { nextRound(id); S.phaseT = -99 } };
 
 /* ---------- start ---------- */
 if (params.has('cam') || params.has('camera')) startPhone();
