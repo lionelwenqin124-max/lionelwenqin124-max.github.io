@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF4DE">
+<title>Bring It! ⏱️</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="words.js?v=1"></script>
+<script src="pics.js?v=1"></script>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen">
+  <h1 class="logo"><span class="la">Bring</span> <span class="lb">It!</span> <span class="emo">🏃‍♂️</span></h1>
+  <p class="tag">Hear the word. Find it. Show the camera!</p>
+  <div class="homeBtns">
+    <button id="goBig" class="bigChoice"><span class="ico">🖥️</span><span class="t">Big screen</span><span class="s">computer / TV</span></button>
+    <button id="goCam" class="bigChoice cam"><span class="ico">📱</span><span class="t">Camera</span><span class="s">phone</span></button>
+  </div>
+  <p class="privacy">🔒 The camera picture only goes from your phone to your computer. Nothing is recorded or uploaded.</p>
+</section>
+
+<!-- ============ PHONE CAMERA ============ -->
+<section id="phone" class="screen hidden">
+  <video id="pv" playsinline muted autoplay></video>
+  <div id="pJoin" class="pPanel">
+    <h2>📱 Camera</h2>
+    <p>Type the code on the big screen:</p>
+    <input id="pCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <button id="pStart" class="pBtn">Start camera 📷</button>
+    <p id="pErr" class="pErr"></p>
+  </div>
+  <div id="pLive" class="hidden">
+    <div id="pStatus" class="pStatus wait">Connecting…</div>
+    <div id="pWord" class="pWord"></div>
+    <div class="pCtrls">
+      <button id="pGot" class="pBtn got">✓ Got it!</button>
+      <button id="pFlip" class="pBtn sm">🔄 <span id="pFlipT">Front camera</span></button>
+      <button id="pStop" class="pBtn sm ghost">✖ Stop</button>
+    </div>
+    <div id="pTip" class="pTip">Point the phone at the spot where the child shows things.<br>Keep this page open.</div>
+  </div>
+</section>
+
+<!-- ============ BIG SCREEN ============ -->
+<section id="big" class="screen hidden">
+  <header id="top">
+    <div class="brand">Bring <b>It!</b> 🏃‍♂️</div>
+    <div id="stars" class="stars">⭐ <b id="starN">0</b></div>
+    <div id="modeBadge" class="modeBadge">🐢 30 s</div>
+    <div id="conn" class="conn wait">⏳ Waiting for camera…</div>
+  </header>
+
+  <main id="main">
+    <!-- left: setup picker OR target card -->
+    <aside id="left">
+      <div id="setup">
+        <h2>1 · Pick words</h2>
+        <div id="sections"></div>
+        <h2>2 · Pick a mode</h2>
+        <div class="modes">
+          <button class="modeBtn" data-mode="30"><span class="mi">🐢</span><span class="mt">Easy</span><span class="ms">30 seconds</span></button>
+          <button class="modeBtn" data-mode="15"><span class="mi">🐆</span><span class="mt">Challenge</span><span class="ms">15 seconds</span></button>
+        </div>
+        <div id="pickInfo" class="pickInfo"></div>
+      </div>
+      <div id="target" class="hidden">
+        <div id="tRound" class="tRound"></div>
+        <div id="tPic" class="tPic"></div>
+        <div id="tWord" class="tWord"></div>
+        <div id="tLine" class="tLine">Bring it! 🏃‍♂️</div>
+        <div class="tBtns">
+          <button id="tSay" class="mini" title="Say it again (R)">🔊</button>
+          <button id="tZh" class="mini zh" title="Show Chinese">中文 🙈</button>
+        </div>
+        <div id="tZhText" class="tZhText hidden"></div>
+        <div id="tHow" class="tHow"></div>
+      </div>
+    </aside>
+
+    <!-- right: camera stage -->
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="pair" class="pair">
+        <div class="pairInner">
+          <div class="pairQR" id="qr"></div>
+          <div class="pairTxt">
+            <div class="pStep">On the phone, scan the QR code<br>or open <b id="shortUrl">lionelwenqin124-max.github.io/bring-it</b><br>→ tap <b>Camera</b> → type the code:</div>
+            <div class="code" id="codeBig">····</div>
+            <div class="pairStat" id="pairStat">Starting…</div>
+            <div class="pairBtns">
+              <button id="useLocal" class="mini">💻 Use this computer's camera</button>
+              <button id="noCam" class="mini ghost">✋ Play without a camera</button>
+              <button id="newCode" class="mini ghost">🔁 New code</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="noCamMsg" class="noCamMsg hidden">✋ No camera — tap <b>✓ Got it!</b> when the child shows it.</div>
+      <div id="timer" class="timer hidden">
+        <svg viewBox="0 0 120 120"><circle class="tBg" cx="60" cy="60" r="52"/><circle id="tArc" class="tArc" cx="60" cy="60" r="52"/></svg>
+        <div id="tNum" class="tNum">30</div>
+      </div>
+      <div id="seen" class="seen hidden"></div>
+      <div id="banner" class="banner hidden"></div>
+      <div id="pauseOv" class="pauseOv hidden">
+        <div class="pauseBox">
+          <div class="pIcon">⏸️</div>
+          <div class="pTitle" id="pauseTitle">Paused</div>
+          <div class="pSub" id="pauseSub">Tap ▶ to keep playing</div>
+          <button id="btnResume" class="main">▶ Keep playing</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="bar">
+    <button id="btnGo" class="main">▶ Start</button>
+    <button id="btnGot" class="got hidden">✓ Got it!</button>
+    <button id="btnSkip" class="hidden" title="Next word (N)">⏭ Next</button>
+    <button id="btnPause" class="hidden" title="Pause (P)">⏸</button>
+    <button id="btnMenu" class="ghost hidden" title="Back to word picker">☰ Words</button>
+    <button id="btnPrint" class="ghost" title="Print word cards">🖨️ Cards</button>
+    <button id="btnSettings" title="Settings">⚙️</button>
+    <button id="btnFull" title="Fullscreen (F)">⛶</button>
+  </footer>
+
+  <div id="settings" class="modal hidden">
+    <div class="sheet">
+      <div class="sHead"><h2>⚙️ Settings</h2><button id="sClose" class="mini">Done ✔</button></div>
+      <div class="sBody">
+        <label class="row"><input type="checkbox" id="sObj"> Camera spots real things (cup, bowl, spoon, fork, book, bag, apple, glass)</label>
+        <label class="row"><input type="checkbox" id="sOcr"> Camera reads printed word cards (big letters work best)</label>
+        <label class="row">Object model <select id="sModel"><option value="accurate">Accurate (better, needs a faster computer)</option><option value="fast">Fast (for slow computers)</option></select></label>
+        <label class="row">How easy to count it <select id="sSens"><option value="1">Strict</option><option value="2">Normal</option><option value="3">Easy</option></select></label>
+        <label class="row"><input type="checkbox" id="sVoice"> Voice on <span class="hint">(Iris voice where recorded)</span></label>
+        <label class="row"><input type="checkbox" id="sSfx"> Happy sounds on</label>
+        <label class="row"><input type="checkbox" id="sMirror"> Mirror the video</label>
+        <label class="row"><input type="checkbox" id="sBoxes"> Show what the camera sees (for checking)</label>
+        <label class="row"><input type="checkbox" id="sAuto"> Next word starts by itself</label>
+        <p class="hint">Keys: <b>Space</b> or <b>Enter</b> = ✓ Got it! · <b>N</b> next word · <b>P</b> pause · <b>R</b> say it again · <b>F</b> fullscreen. Settings and progress are saved on this computer.</p>
+        <p class="hint" id="diag"></p>
+        <p><button id="sReset" class="mini ghost">↺ Reset stars to 0</button></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<canvas id="fx"></canvas>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
