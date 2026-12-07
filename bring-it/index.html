@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="words.js?v=1"></script>
-<script src="pics.js?v=1"></script>
+<script src="words.js?v=2"></script>
+<script src="pics.js?v=2"></script>
 </head>
 <body>
 
@@ -22,10 +22,14 @@
   <h1 class="logo"><span class="la">Bring</span> <span class="lb">It!</span> <span class="emo">🏃‍♂️</span></h1>
   <p class="tag">Hear the word. Find it. Show the camera!</p>
   <div class="homeBtns">
-    <button id="goBig" class="bigChoice"><span class="ico">🖥️</span><span class="t">Big screen</span><span class="s">computer / TV</span></button>
-    <button id="goCam" class="bigChoice cam"><span class="ico">📱</span><span class="t">Camera</span><span class="s">phone</span></button>
+    <button id="goPad" class="bigChoice pad"><span class="ico">📱</span><span class="t">iPad (one device)</span><span class="s">this iPad is the screen and the camera</span></button>
   </div>
-  <p class="privacy">🔒 The camera picture only goes from your phone to your computer. Nothing is recorded or uploaded.</p>
+  <p class="or">Or play on two devices:</p>
+  <div class="homeBtns secondary">
+    <button id="goBig" class="bigChoice sm"><span class="ico">🖥️</span><span class="t">Big screen</span><span class="s">computer / TV</span></button>
+    <button id="goCam" class="bigChoice sm cam"><span class="ico">📱</span><span class="t">Camera</span><span class="s">phone only</span></button>
+  </div>
+  <p class="privacy">🔒 The camera stays on your device. Nothing is recorded or uploaded.</p>
 </section>
 
 <!-- ============ PHONE CAMERA ============ -->
@@ -104,6 +108,13 @@
           </div>
         </div>
       </div>
+      <div id="camNeed" class="camNeed hidden">
+        <div class="camNeedInner"><div class="pIcon">📷</div><div>Tap <b>▶ Start</b> and allow the camera when Safari asks.</div></div>
+      </div>
+      <div id="selfCam" class="selfCam hidden">
+        <video id="sv" playsinline muted autoplay></video>
+        <button id="btnFlipCam" type="button" class="flipBtn">🔄 Flip</button>
+      </div>
       <div id="noCamMsg" class="noCamMsg hidden">✋ No camera — tap <b>✓ Got it!</b> when the child shows it.</div>
       <div id="timer" class="timer hidden">
         <svg viewBox="0 0 120 120"><circle class="tBg" cx="60" cy="60" r="52"/><circle id="tArc" class="tArc" cx="60" cy="60" r="52"/></svg>
@@ -126,7 +137,8 @@
     <button id="btnGo" class="main">▶ Start</button>
     <button id="btnGot" class="got hidden">✓ Got it!</button>
     <button id="btnSkip" class="hidden" title="Next word (N)">⏭ Next</button>
-    <button id="btnPause" class="hidden" title="Pause (P)">⏸</button>
+    <button id="btnPause" class="hidden" title="Pause (P)">⏸ Pause</button>
+    <button id="btnSay" class="hidden" title="Say it again (R)">🔊 Again</button>
     <button id="btnMenu" class="ghost hidden" title="Back to word picker">☰ Words</button>
     <button id="btnPrint" class="ghost" title="Print word cards">🖨️ Cards</button>
     <button id="btnSettings" title="Settings">⚙️</button>
@@ -154,7 +166,18 @@
   </div>
 </section>
 
+<div id="ask" class="modal hidden">
+  <div class="sheet askSheet">
+    <div class="pIcon">🤔</div>
+    <div class="pTitle" id="askTitle">Go back to the word picker?</div>
+    <div class="pSub" id="askSub">Stars are kept.</div>
+    <div class="askBtns">
+      <button id="askNo" class="mini ghost">Keep playing</button>
+      <button id="askYes" class="main">Yes, go back</button>
+    </div>
+  </div>
+</div>
 <canvas id="fx"></canvas>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

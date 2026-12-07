@@ -1,7 +1,7 @@
 // Bring It! — big screen + phone camera (PeerJS, same pairing design as TPR Duel) + on-device MediaPipe object detection + optional Tesseract.js word-card reading.
 // Camera frames are processed only in this browser. Nothing is recorded, stored or uploaded; the only video link is phone -> big screen (WebRTC).
 const $ = s => document.querySelector(s);
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PREFIX = 'lionel-bringit-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const DET_MODELS = {
@@ -22,6 +22,7 @@ let settings = Object.assign({}, DEFAULT_SETTINGS, safeJSON(localStorage.getItem
 function saveSettings() { localStorage.setItem(LS_S, JSON.stringify(settings)) }
 
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id) }
+$('#goPad').onclick = () => { history.replaceState(null, '', '?ipad'); startPad() };
 $('#goBig').onclick = () => { history.replaceState(null, '', '?screen'); startBig() };
 $('#goCam').onclick = () => { history.replaceState(null, '', '?camera'); startPhone() };
 
@@ -150,7 +151,7 @@ function phoneStop() {
    BIG SCREEN side
    ===================================================================== */
 const S = {
-  peer: null, code: '', call: null, conn: null, source: 'none', idTries: 0, lastPing: 0, camOk: false,
+  peer: null, code: '', call: null, conn: null, source: 'none', idTries: 0, lastPing: 0, camOk: false, mode: 'screen', facing: 'user', wake: null,
   video: document.createElement('video'), localStream: null,
   det: null, detReady: false, detErr: '', delegate: '', lastDet: 0, detMs: 0, dets: [], lastVT: -1,
   ocr: null, ocrReady: false, ocrBusy: false, ocrErr: '', lastOcr: 0, ocrWords: [],
@@ -166,6 +167,90 @@ function saveG() { localStorage.setItem(LS_G, JSON.stringify(G)); lastSave = per
 window.BRING = { S, get G() { return G }, get settings() { return settings } };
 
 let bigStarted = false;
+function startPad() {
+  S.mode = 'pad';
+  S.facing = S.facing || 'user';
+  document.body.classList.add('pad');
+  startBig();
+}
+function onVis() {
+  if (document.visibilityState === 'hidden') {
+    if (inRound()) pause('hidden');
+    saveG();
+  } else {
+    if (S.mode === 'pad') padResume();
+    else if (S.source === 'local') reLocal();
+  }
+}
+async function startPadCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    pairStat('This browser has no camera.'); conn('✋ No camera · tutor ✓ button', 'ok');
+    S.source = 'nocam'; S.camOk = true; $('#camNeed').classList.add('hidden'); return false;
+  }
+  const facing = S.facing || 'user';
+  try {
+    S.localStream && S.localStream.getTracks().forEach(t => t.stop());
+    const st = S.localStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+    });
+    attachStream(st, 'local');
+    const sv = $('#sv');
+    if (sv) { sv.setAttribute('playsinline', ''); sv.setAttribute('muted', ''); sv.muted = true; sv.playsInline = true; sv.srcObject = st; sv.play().catch(() => { }); }
+    $('#selfCam').classList.remove('hidden');
+    $('#selfCam').classList.toggle('mirror', facing === 'user'); // preview only — detection/OCR use the raw stream
+    $('#camNeed').classList.add('hidden');
+    $('#btnFlipCam').textContent = facing === 'user' ? '🔄 Back camera' : '🔄 Front camera';
+    conn('📷 This iPad’s ' + (facing === 'user' ? 'front' : 'back') + ' camera', 'ok');
+    padWake();
+    return true;
+  } catch (e) {
+    const msg = e.name === 'NotAllowedError'
+      ? 'Camera not allowed. In Safari: tap “aA” → Website Settings → Camera → Allow, then tap ▶ Start again.'
+      : 'Could not open the camera (' + e.name + '). You can still play with the ✓ button.';
+    $('#camNeed').querySelector('.camNeedInner div:last-child').textContent = msg;
+    $('#camNeed').classList.remove('hidden');
+    conn('✋ No camera · tutor ✓ button', 'wait');
+    S.source = 'nocam'; S.camOk = true;
+    return false;
+  }
+}
+async function flipPadCam() {
+  if (S.mode !== 'pad') return;
+  S.facing = (S.facing || 'user') === 'user' ? 'environment' : 'user';
+  await startPadCam();
+}
+async function padWake() {
+  try { if (S.wake) await S.wake.release() } catch (e) { }
+  S.wake = null;
+  try { if ('wakeLock' in navigator) S.wake = await navigator.wakeLock.request('screen') } catch (e) { }
+}
+async function padResume() {
+  padWake();
+  const tr = S.localStream && S.localStream.getVideoTracks()[0];
+  if (!tr || tr.readyState === 'ended') {
+    if (S.source === 'local' || (S.mode === 'pad' && inRound())) await startPadCam();
+  } else {
+    const sv = $('#sv'); if (sv && sv.paused) sv.play().catch(() => { });
+    if (S.video && S.video.paused) S.video.play().catch(() => { });
+  }
+}
+function leaveToSetup() {
+  ask('Go back to the word picker?', 'Stars are kept. The game will stop.', 'Yes, go back', 'Keep playing').then(ok => { if (ok) toSetup() });
+}
+function ask(title, sub, yes, no) {
+  return new Promise(res => {
+    const box = $('#ask');
+    $('#askTitle').textContent = title;
+    $('#askSub').textContent = sub;
+    $('#askYes').textContent = yes;
+    $('#askNo').textContent = no;
+    const done = v => { box.classList.add('hidden'); $('#askYes').onclick = $('#askNo').onclick = null; res(v) };
+    $('#askYes').onclick = () => done(true);
+    $('#askNo').onclick = () => done(false);
+    box.classList.remove('hidden');
+  });
+}
 function startBig() {
   show('big');
   if (bigStarted) return; bigStarted = true;
@@ -176,27 +261,34 @@ function startBig() {
   $('#btnSkip').onclick = () => { unlockAudio(); next() };
   $('#btnPause').onclick = () => { if (G.paused) resume(); else pause('tutor') };
   $('#btnResume').onclick = () => { unlockAudio(); resume() };
-  $('#btnMenu').onclick = () => { if (confirm('Go back to the word picker? (Stars are kept.)')) toSetup() };
   $('#btnPrint').onclick = printCards;
   $('#btnFull').onclick = toggleFull;
   $('#btnSettings').onclick = () => { $('#settings').classList.remove('hidden'); diag() };
   $('#sClose').onclick = () => $('#settings').classList.add('hidden');
   $('#tSay').onclick = () => { unlockAudio(); sayPrompt() };
+  const sayBtn = $('#btnSay'); if (sayBtn) sayBtn.onclick = () => { unlockAudio(); sayPrompt() };
   $('#tZh').onclick = toggleZh;
+  const flip = $('#btnFlipCam'); if (flip) flip.onclick = () => { unlockAudio(); flipPadCam() };
+  $('#btnMenu').onclick = () => leaveToSetup();
   $('#useLocal').onclick = useLocalCam;
   $('#noCam').onclick = () => { S.source = 'nocam'; $('#pair').classList.add('hidden'); $('#noCamMsg').classList.remove('hidden'); conn('✋ No camera · tutor ✓ button', 'ok'); S.camOk = true };
   $('#newCode').onclick = () => { S.code = rand4(); localStorage.setItem(LS_CODE, S.code); S.idTries = 0; screenPeer() };
   document.querySelectorAll('.modeBtn').forEach(b => b.onclick = () => { if (G.phase !== 'setup') return; G.secs = +b.dataset.mode; saveG(); renderSetup() });
   document.addEventListener('keydown', onKey);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (inRound()) pause('hidden') }
-    else if (S.source === 'local') reLocal();
-  });
+  document.addEventListener('visibilitychange', onVis);
   window.addEventListener('pagehide', () => saveG());
+  window.addEventListener('pageshow', () => { if (S.mode === 'pad' && document.visibilityState === 'visible') padResume() });
   window.addEventListener('resize', sizeCanvases);
   sizeCanvases();
-  S.code = localStorage.getItem(LS_CODE) || rand4();
-  screenPeer();
+  if (S.mode === 'pad') {
+    document.body.classList.add('pad');
+    $('#pair').classList.add('hidden');
+    $('#camNeed').classList.remove('hidden');
+    conn('📷 This iPad’s camera', 'wait');
+  } else {
+    S.code = localStorage.getItem(LS_CODE) || rand4();
+    screenPeer();
+  }
   loadVoice();
   if (settings.obj) loadDetector();
   requestAnimationFrame(loop);
@@ -275,7 +367,8 @@ function attachStream(st, src) {
   S.video.play().catch(() => { });
   S.lastVT = -1; S.frozenSince = 0;
   $('#pair').classList.add('hidden'); $('#noCamMsg').classList.add('hidden');
-  conn(src === 'phone' ? '🟢 Phone camera connected · ' + S.code : '💻 This computer’s camera', 'ok');
+  if (S.mode === 'pad') { $('#camNeed').classList.add('hidden'); conn('📷 This iPad’s camera', 'ok') }
+  else conn(src === 'phone' ? '🟢 Phone camera connected · ' + S.code : '💻 This computer’s camera', 'ok');
   if (G.paused && S.pauseWhy === 'camera') resume();
 }
 function phoneLost() {
@@ -299,7 +392,7 @@ function watchdog() {
   if (S.source === 'phone' || S.source === 'local') {
     if (v.currentTime !== S.lastWT) {
       S.lastWT = v.currentTime; S.frozenSince = 0;
-      if (!S.camOk) { S.camOk = true; conn(S.source === 'phone' ? '🟢 Phone camera connected · ' + S.code : '💻 This computer’s camera', 'ok'); if (G.paused && S.pauseWhy === 'camera') resume() }
+      if (!S.camOk) { S.camOk = true; conn(S.mode === 'pad' ? '📷 This iPad’s camera' : S.source === 'phone' ? '🟢 Phone camera connected · ' + S.code : '💻 This computer’s camera', 'ok'); if (G.paused && S.pauseWhy === 'camera') resume() }
     }
     else if (!S.frozenSince) S.frozenSince = Date.now();
     if (S.frozenSince && Date.now() - S.frozenSince > 3000) {
@@ -499,10 +592,12 @@ function goButton() {
   if (G.paused) return resume();
   if (G.phase === 'win' || G.phase === 'timeup') return next();
 }
-function startGame() {
+async function startGame() {
   const words = selectedWords();
   if (!words.length) { $('#pickInfo').textContent = '👆 Tick at least one group of words first.'; return }
-  if (S.source === 'none') { S.source = 'nocam'; $('#pair').classList.add('hidden'); $('#noCamMsg').classList.remove('hidden'); conn('✋ No camera · tutor ✓ button (pair a phone any time: ☰ Words)', 'ok'); S.camOk = true }
+  if (S.mode === 'pad') {
+    if (S.source !== 'local') await startPadCam();
+  } else if (S.source === 'none') { S.source = 'nocam'; $('#pair').classList.add('hidden'); $('#noCamMsg').classList.remove('hidden'); conn('✋ No camera · tutor ✓ button (pair a phone any time: ☰ Words)', 'ok'); S.camOk = true }
   if (settings.ocr) loadOcr();
   if (settings.obj) loadDetector();
   G.deck = shuffle(words); G.idx = 0; G.retried = []; G.round = 0; G.paused = false;
@@ -573,7 +668,7 @@ function allDone() {
   $('#tRound').textContent = ''; $('#tLine').textContent = 'You are a star! 🌟';
   barFor('done'); sendWord();
 }
-function toSetup() { G.phase = 'setup'; G.paused = false; saveG(); hidePause(); setupView(); sendWord() }
+function toSetup() { G.phase = 'setup'; G.paused = false; saveG(); hidePause(); setupView(); sendWord(); if (S.mode === 'pad' && S.source !== 'local') { $('#camNeed').classList.remove('hidden') } }
 function setupView() {
   if (S.source === 'nocam') { S.source = 'none'; S.camOk = false; $('#noCamMsg').classList.add('hidden'); $('#pair').classList.remove('hidden'); conn('⏳ Waiting for phone · code ' + S.code, 'wait') }
   $('#target').classList.add('hidden'); $('#setup').classList.remove('hidden');
@@ -592,13 +687,14 @@ function pause(why) {
 function resume() {
   if (!G.paused) return;
   G.paused = false; S.pauseWhy = ''; hidePause(); saveG();
+  if (S.mode === 'pad') padResume();
   if (G.phase === 'play') { G.left = Math.max(G.left, 3); S.hit.n = 0; sayPrompt() }
   barFor(G.phase === 'play' ? 'play' : 'after');
 }
 function showPause(title, sub) { $('#pauseTitle').textContent = title; $('#pauseSub').textContent = sub; $('#pauseOv').classList.remove('hidden'); $('#btnPause').textContent = '▶' }
 function hidePause() { $('#pauseOv').classList.add('hidden'); $('#btnPause').textContent = '⏸' }
 function barFor(mode) {
-  const vis = { btnGo: mode !== 'play', btnGot: mode === 'play' || mode === 'after', btnSkip: mode === 'play' || mode === 'after', btnPause: mode === 'play', btnMenu: mode !== 'setup' };
+  const vis = { btnGo: mode !== 'play', btnGot: mode === 'play' || mode === 'after', btnSkip: mode === 'play' || mode === 'after', btnPause: mode === 'play', btnSay: mode === 'play' || mode === 'after', btnMenu: mode !== 'setup' };
   for (const [id, on] of Object.entries(vis)) $('#' + id).classList.toggle('hidden', !on);
   $('#btnGo').textContent = mode === 'setup' ? '▶ Start' : mode === 'done' ? '🔁 Play again' : '▶ Next';
   $('#btnGo').classList.toggle('main', true);
@@ -668,9 +764,10 @@ function videoRect() {
 function draw(now) {
   const c = vctx, W = view.width, H = view.height;
   c.fillStyle = '#2B2340'; c.fillRect(0, 0, W, H);
-  if ((S.source === 'phone' || S.source === 'local') && S.video.readyState >= 2 && S.video.videoWidth) {
+  if ((S.source === 'phone' || S.source === 'local') && S.video.readyState >= 2 && S.video.videoWidth && S.mode !== 'pad') {
     const r = videoRect();
     c.save();
+    // never mirror the frame used for boxes here in a way that would affect OCR — OCR reads S.video directly
     if (settings.mirror) { c.translate(W, 0); c.scale(-1, 1) }
     c.drawImage(S.video, settings.mirror ? W - r.x - r.w : r.x, r.y, r.w, r.h);
     c.restore();
@@ -725,7 +822,15 @@ function drawFx(dt) {
 
 /* ---------- sound + voice (Iris clips from AjieLand, device voice for the rest) ---------- */
 let AC = null;
-function unlockAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume() } catch (e) { } decodeAll() }
+let ttsUnlocked = false;
+function unlockAudio() {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume() } catch (e) { }
+  decodeAll();
+  if (!ttsUnlocked && 'speechSynthesis' in window) {
+    ttsUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.rate = 1; speechSynthesis.speak(u) } catch (e) { }
+  }
+}
 function tone(f, t0, d, type = 'sine', g = 0.16) {
   if (!AC || !settings.sfx) return; const o = AC.createOscillator(), a = AC.createGain();
   o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, AC.currentTime + t0);
@@ -741,7 +846,7 @@ function sfx(k) {
 const RAW = {}, BUF = {};
 let voiceLoaded = false;
 async function loadVoice() {
-  try { const r = await fetch('voice.json?v=1'); Object.assign(RAW, await r.json()); voiceLoaded = true; if (AC) decodeAll() } catch (e) { console.warn('voice pack', e) }
+  try { const r = await fetch('voice.json?v=2'); Object.assign(RAW, await r.json()); voiceLoaded = true; if (AC) decodeAll() } catch (e) { console.warn('voice pack', e) }
 }
 function b64ToBuf(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer }
 function decodeAll() {
@@ -812,9 +917,10 @@ function diag() {
 }
 
 /* ---------- test hooks ---------- */
-window.BRING_API = { findCards, award, timeUp, next, pause, resume, startGame, beginRound, toSetup, curWord, setLeft: s => { G.left = s }, selectedWords, tokenIs };
+window.BRING_API = { findCards, award, timeUp, next, pause, resume, startGame, beginRound, toSetup, curWord, setLeft: s => { G.left = s }, selectedWords, tokenIs, startPadCam, flipPadCam, leaveToSetup, ask };
 
 /* ---------- route ---------- */
 if (params.has('cam')) startPhone();
+else if (params.has('ipad') || params.has('pad')) startPad();
 else if (params.has('screen')) startBig();
 else if (params.has('camera')) startPhone();
