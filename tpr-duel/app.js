@@ -1,7 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
 import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, ruleMatch as matchRule } from './pose_rules.js?v=3';
 const $ = s => document.querySelector(s);
-const VERSION = 'v2';
+const VERSION = 'v3';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
@@ -334,6 +334,7 @@ function sizeCanvases() {
   view.width = Math.max(1, Math.round(r.width * DPR)); view.height = Math.max(1, Math.round(r.height * DPR));
   off.width = view.width; off.height = view.height;
   fx.width = Math.round(innerWidth * DPR); fx.height = Math.round(innerHeight * DPR);
+  fitOverlays();
 }
 function loop(t) {
   requestAnimationFrame(loop);
@@ -436,6 +437,7 @@ function resetMeters() { for (const k of ['A', 'B']) { const p = S.pl[k]; p.leve
 function setCard(icon, en, zh) {
   $('#actIcon').textContent = icon; $('#actWord').textContent = en; $('#actZh').textContent = zh || '';
   const c = $('#card'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  fitActTitle();
 }
 function setPhase(t, cls) { const el = $('#phase'); el.textContent = t; el.className = cls }
 function applyZh() { $('#actZh').style.display = settings.zh ? '' : 'none' }
@@ -455,7 +457,10 @@ function updateGame(dt, now) {
     $('#fill' + k).style.height = (p.level * 100).toFixed(1) + '%';
     $('#side' + k).querySelector('.meter').classList.toggle('on', !!(playing && p.match));
     const showMsg = showStepIn(p, now, S.state, S.source, S.poseReady);
-    $('#msg' + k).classList.toggle('hidden', !showMsg);
+    const msgEl = $('#msg' + k);
+    const wasHidden = msgEl.classList.contains('hidden');
+    msgEl.classList.toggle('hidden', !showMsg);
+    if (showMsg && wasHidden) fitStepIn(msgEl);
   }
   if (playing) {
     const a = S.pl.A.level >= 1, b = S.pl.B.level >= 1;
@@ -463,11 +468,67 @@ function updateGame(dt, now) {
   }
   if (S.state === 'win' && settings.auto && now - S.winT > 4.2) nextRound();
 }
+
+function showBanner(w) {
+  const bn = $('#banner');
+  const label = w === 'AB' ? 'Both win!' : `${w} wins!`;
+  bn.className = w; // A / B / AB — also removes .hidden
+  bn.innerHTML = '<span class="bnIcon" aria-hidden="true">🎉</span><span class="bnText"></span><span class="bnIcon" aria-hidden="true">🎉</span>';
+  bn.querySelector('.bnText').textContent = label;
+  fitBanner();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBanner);
+}
+/** Shrink an element’s font so it stays on one line inside maxWidth (px). */
+function fitFont(el, maxWidth, minPx = 14) {
+  if (!el || maxWidth <= 8) return;
+  el.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(el).fontSize) || 32;
+  el.style.fontSize = size + 'px';
+  let guard = 0;
+  while (el.scrollWidth > maxWidth + 0.5 && size > minPx && guard++ < 40) {
+    size = Math.max(minPx, size * (maxWidth / Math.max(el.scrollWidth, 1)) * 0.98);
+    el.style.fontSize = size + 'px';
+  }
+}
+function fitBanner() {
+  const bn = $('#banner'), stage = $('#stage');
+  if (!bn || !stage || bn.classList.contains('hidden') || !bn.querySelector('.bnText')) return;
+  const maxW = Math.max(40, stage.clientWidth * 0.92);
+  bn.style.fontSize = '';
+  const cap = Math.min(stage.clientHeight * 0.22, stage.clientWidth * 0.14, 96);
+  bn.style.fontSize = cap + 'px';
+  fitFont(bn, maxW, 16);
+}
+function fitActTitle() {
+  const word = $('#actWord'), zh = $('#actZh'), card = $('#card'), icon = $('#actIcon'), prompt = $('#prompt');
+  if (!word || !card || !prompt) return;
+  const maxCard = Math.max(80, prompt.clientWidth - 18 * prompt.clientWidth / 100);
+  // available text width: card minus icon and gaps
+  const iconW = icon ? icon.getBoundingClientRect().width : 0;
+  const styles = getComputedStyle(card);
+  const pad = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+  const gap = parseFloat(getComputedStyle(card).gap) || 0;
+  const avail = Math.max(40, Math.min(card.getBoundingClientRect().width, maxCard) - iconW - pad - gap);
+  fitFont(word, avail, 18);
+  if (zh && zh.textContent) fitFont(zh, avail, 12);
+}
+function fitStepIn(el) {
+  const stage = $('#stage');
+  if (!el || !stage || el.classList.contains('hidden')) return;
+  fitFont(el, Math.max(40, stage.clientWidth * 0.44), 14);
+}
+function fitOverlays() {
+  fitBanner();
+  fitActTitle();
+  fitStepIn($('#msgA'));
+  fitStepIn($('#msgB'));
+}
+
 function win(w) {
   S.state = 'win'; S.winT = performance.now() / 1000;
   if (w === 'AB') { S.score.A++; S.score.B++ } else S.score[w]++;
   saveScore(); renderScores(w);
-  const bn = $('#banner'); bn.className = w; bn.textContent = w === 'AB' ? '🎉 Both win! 🎉' : `🎉 ${w} wins! 🎉`;
+  showBanner(w);
   setPhase('', '');
   $('#btnGo').textContent = '▶ Next';
   confetti(w); sfx('win');

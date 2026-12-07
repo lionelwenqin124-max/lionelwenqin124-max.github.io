@@ -27,12 +27,13 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- big screen ---------- */
 #big{display:grid;grid-template-rows:21vh 1fr 9.5vh;background:var(--bg)}
 #prompt{position:relative;display:flex;align-items:center;justify-content:center;padding:1vh 2vw}
-#card{display:flex;align-items:center;gap:2.2vw;background:var(--card);border-radius:3vh;padding:1vh 3vw;box-shadow:0 .9vh 0 #EAD8B4;max-width:78vw;min-width:40vw}
+#card{display:flex;align-items:center;gap:2.2vw;background:var(--card);border-radius:3vh;padding:1vh 3vw;box-shadow:0 .9vh 0 #EAD8B4;max-width:min(78vw,calc(100% - 18vw));min-width:0;box-sizing:border-box}
 #card.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.6);opacity:.2}100%{transform:scale(1);opacity:1}}
 #actIcon{font-size:13vh;line-height:1.05;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
-#actWord{font-size:min(10.5vh,7vw);font-weight:700;line-height:1;white-space:nowrap}
-#actZh{font-size:min(4.6vh,3vw);font-weight:600;opacity:.65;margin-top:.6vh;white-space:nowrap}
+#actTxt{min-width:0;overflow:hidden}
+#actWord{font-size:min(10.5vh,7vw);font-weight:700;line-height:1;white-space:nowrap;max-width:100%}
+#actZh{font-size:min(4.6vh,3vw);font-weight:600;opacity:.65;margin-top:.6vh;white-space:nowrap;max-width:100%}
 #round{position:absolute;left:2vw;top:50%;transform:translateY(-50%);font-size:min(3.6vh,2.4vw);font-weight:600;opacity:.6}
 #phase{position:absolute;right:2vw;top:50%;transform:translateY(-50%);font-size:min(7vh,4.5vw);font-weight:700;color:#21A366}
 #phase.ready{color:#E08A00}
@@ -54,14 +55,20 @@ button{font-family:inherit;cursor:pointer}
 .adj button{font-size:min(2.6vh,1.6vw);width:min(5vh,3.2vw);height:min(4vh,2.6vw);border-radius:1vh;border:0;background:#fff;color:var(--ink);opacity:.55;font-weight:700}
 .adj button:hover{opacity:1}
 
-#stage{position:relative;min-height:0;border-radius:2.4vh;overflow:hidden;background:#2B2340}
+#stage{position:relative;min-height:0;border-radius:2.4vh;overflow:hidden;background:#2B2340;container-type:size}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
-.msg{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:min(6vh,3.4vw);font-weight:700;color:#fff;text-align:center;
-  padding:1.4vh 2vw;border-radius:2vh;line-height:1.15;animation:bob 1.2s ease-in-out infinite}
+.msg{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:min(6vh,3.4vw,8cqi);font-weight:700;color:#fff;text-align:center;
+  padding:0.4em 0.7em;border-radius:2vh;line-height:1.15;animation:bob 1.2s ease-in-out infinite;
+  max-width:44%;box-sizing:border-box;white-space:nowrap;overflow-wrap:normal;hyphens:none}
 .mA{left:25%;background:rgba(214,58,51,.88)} .mB{left:75%;background:rgba(28,93,186,.88)}
 @keyframes bob{50%{transform:translate(-50%,-56%)}}
-#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:min(13vh,8vw);font-weight:700;color:#fff;white-space:nowrap;
-  padding:1.5vh 4vw;border-radius:3vh;animation:pop .5s cubic-bezier(.3,1.6,.5,1);text-shadow:0 .5vh 0 rgba(0,0,0,.2)}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:0.25em;
+  max-width:92%;box-sizing:border-box;font-size:clamp(1.15rem, 12cqi, min(13vh, 8vw));font-weight:700;color:#fff;white-space:nowrap;
+  padding:0.28em 0.7em;border-radius:3vh;animation:bannerPop .5s cubic-bezier(.3,1.6,.5,1);text-shadow:0 .08em 0 rgba(0,0,0,.2);
+  text-align:center;line-height:1.1;overflow:visible;pointer-events:none}
+#banner .bnText{flex:0 1 auto;min-width:0}
+#banner .bnIcon{flex:0 0 auto;font-size:0.85em;line-height:1;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+@keyframes bannerPop{0%{transform:translate(-50%,-50%) scale(.6);opacity:.2}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 #banner.A{background:var(--A)} #banner.B{background:var(--B)} #banner.AB{background:linear-gradient(90deg,var(--A),var(--B))}
 #flash{position:absolute;inset:0;background:#fff;animation:flash .5s forwards}
 @keyframes flash{from{opacity:.95}to{opacity:0}}
