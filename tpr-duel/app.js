@@ -1,6 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
+import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, ruleMatch as matchRule } from './pose_rules.js?v=3';
 const $ = s => document.querySelector(s);
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
@@ -177,7 +178,7 @@ const S = {
   pl: { A: newPlayer(), B: newPlayer() },
   vw: 0, vh: 0, lastFrameT: 0, frozenSince: 0,
 };
-function newPlayer() { return { present: false, lm: null, U: 0, level: 0, match: false, matchAt: 0, hist: [], foot: [], lastJump: 0, lastClap: 0, lastSeen: 0, milestone: 0 } }
+function newPlayer() { return { present: false, lm: null, U: 0, level: 0, match: false, matchAt: 0, hist: [], foot: [], lastJump: 0, lastClap: 0, lastSeen: 0, milestone: 0, baseShY: null, baseNoseY: null, baseU: 0 } }
 S.video.muted = true; S.video.playsInline = true; S.video.autoplay = true; S.video.setAttribute('playsinline', '');
 window.TPR = S;
 
@@ -357,7 +358,6 @@ function loop(t) {
 }
 
 /* ---------- pose → players ---------- */
-const L = { nose: 0, lsh: 11, rsh: 12, lel: 13, rel: 14, lwr: 15, rwr: 16, lhip: 23, rhip: 24, lkn: 25, rkn: 26, lan: 27, ran: 28 };
 function takePoses(list, now) {
   const W = S.vw, H = S.vh;
   const cands = [];
@@ -376,21 +376,18 @@ function takePoses(list, now) {
     const size = U * U; // bigger = closer to camera
     cands.push({ lm, U, shm, size, cx: shm.x, x0, x1, y0, y1 });
   }
-  // ignore people far behind: keep the 2 biggest, and drop anyone much smaller than the biggest
-  cands.sort((a, b) => b.size - a.size);
-  let keep = cands.slice(0, 2);
-  if (keep.length === 2 && keep[1].size < keep[0].size * 0.18) keep = [keep[0]];
-  let a = null, b = null;
-  if (keep.length === 2) { keep.sort((p, q) => p.cx - q.cx); a = keep[0]; b = keep[1] }
-  else if (keep.length === 1) { if (keep[0].cx < W / 2) a = keep[0]; else b = keep[0] }
-  setPlayer('A', a, now); setPlayer('B', b, now);
+  // keep the 2 main people; drop a small bystander at the far edge
+  const picked = pickPlayers(cands, W, H);
+  setPlayer('A', picked.a, now); setPlayer('B', picked.b, now);
 }
 function setPlayer(k, c, now) {
   const p = S.pl[k];
-  if (!c) { if (now - p.lastSeen > 0.6) { p.present = false; p.lm = null } return }
+  if (!c) { markMissing(p, now); return } // keep last pose during ~1 s grace
   p.present = true; p.lastSeen = now; p.lm = c.lm; p.U = c.U; p.box = c;
   const lm = c.lm;
-  p.hist.push({ t: now, lw: vis(lm[L.lwr]) ? { x: lm[L.lwr].x, y: lm[L.lwr].y } : null, rw: vis(lm[L.rwr]) ? { x: lm[L.rwr].x, y: lm[L.rwr].y } : null, U: c.U });
+  p.frameW = S.vw; p.frameH = S.vh;
+  noteStanding(p, now, S.vh);
+  p.hist.push({ t: now, lw: vis(lm[L.lwr], 0.25) ? { x: lm[L.lwr].x, y: lm[L.lwr].y } : null, rw: vis(lm[L.rwr], 0.25) ? { x: lm[L.rwr].x, y: lm[L.rwr].y } : null, U: c.U });
   while (p.hist.length && now - p.hist[0].t > 1.5) p.hist.shift();
   // foot height for jump: ankles if seen, else hips
   let fy = null;
@@ -399,93 +396,11 @@ function setPlayer(k, c, now) {
   else fy = c.shm.y;
   p.foot.push({ t: now, y: fy });
   while (p.foot.length && now - p.foot[0].t > 2.5) p.foot.shift();
-  const ok = ruleMatch(S.act ? S.act.rule : null, p, now);
+  const ok = matchRule(S.act ? S.act.rule : null, p, now, { sens: settings.sens, W: S.vw, H: S.vh });
   if (ok) p.matchAt = now;
   p.rawMatch = ok;
 }
-function vis(p, th = 0.35) { return p && p.v >= th }
-function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) }
-function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
-function leniency() { return [0.72, 0.86, 1, 1.2, 1.45][(settings.sens | 0) - 1] || 1 }
-
-function ruleMatch(rule, p, now) {
-  if (!rule) return false;
-  const lm = p.lm, U = p.U, Lf = leniency();
-  const ls = lm[L.lsh], rs = lm[L.rsh], shY = (ls.y + rs.y) / 2, shm = mid(ls, rs);
-  const nose = vis(lm[L.nose]) ? lm[L.nose] : { x: shm.x, y: shY - 0.6 * U };
-  const lw = vis(lm[L.lwr]) ? lm[L.lwr] : null, rw = vis(lm[L.rwr]) ? lm[L.rwr] : null;
-  const le = vis(lm[L.lel]) ? lm[L.lel] : null, re = vis(lm[L.rel]) ? lm[L.rel] : null;
-  const above = (w, k) => w && (shY - w.y) > k * U; // wrist higher than shoulders by k*U
-  switch (rule) {
-    case 'handsup': return above(lw, 0.75 / Lf) && above(rw, 0.75 / Lf);
-    case 'rainbow': return above(lw, 0.6 / Lf) && above(rw, 0.6 / Lf) && dist(lw, rw) < 1.25 * U * Lf;
-    case 'wave': {
-      for (const side of ['lw', 'rw']) {
-        const w = side === 'lw' ? lw : rw;
-        if (!above(w, 0.05 / Lf)) continue;
-        // side-to-side: the hand must move one way and then back (raising both arms in an arch moves only one way)
-        const xs = [];
-        for (const h of p.hist) { const q = h[side]; if (!q || now - h.t > 1.5 || (shY - q.y) < -0.15 * U) continue; xs.push(q.x) }
-        if (xs.length < 3) continue;
-        const thr = 0.2 * U / Lf;
-        let dir = 0, swings = 0, anchor = xs[0];
-        for (const x of xs) {
-          const d = x - anchor;
-          if (Math.abs(d) > thr) { const nd = Math.sign(d); if (dir && nd !== dir) swings++; dir = nd; anchor = x }
-          else if (dir && Math.sign(d) === dir) anchor = x; // keep following the hand in the same direction
-        }
-        if (swings >= 1) return true;
-      }
-      return false;
-    }
-    case 'pointself': {
-      const chest = { x: shm.x, y: shY + 0.45 * U };
-      const near = w => w && dist(w, chest) < 0.78 * U * Lf && w.y > nose.y;
-      if (lw && rw && dist(lw, rw) < 0.4 * U) return false; // hands together = clapping, not pointing
-      const nl = near(lw), nr = near(rw);
-      if (nl && nr && Lf < 1.4) return false; // pointing uses one hand; both hands at the chest is usually clapping
-      return nl || nr;
-    }
-    case 'thumbsup': {
-      const up = (w, e) => w && e && (e.y - w.y) > 0.15 * U / Lf && w.y > nose.y - 0.35 * U && w.y < shY + 1.3 * U && Math.abs(w.x - shm.x) < 1.8 * U * Lf;
-      if (lw && rw && dist(lw, rw) < 0.4 * U) return false; // hands together = clapping
-      return up(lw, le) || up(rw, re);
-    }
-    case 'touchhead': {
-      const head = { x: nose.x, y: nose.y - 0.4 * U };
-      const near = w => w && dist(w, head) < 0.95 * U * Lf && w.y < shY;
-      return near(lw) || near(rw);
-    }
-    case 'clap': {
-      if (lw && rw && dist(lw, rw) < 0.6 * U * Lf && lw.y > nose.y - 0.5 * U && lw.y < shY + 2.2 * U) p.lastClap = now;
-      return now - p.lastClap < 0.55;
-    }
-    case 'toes': {
-      if (!lw || !rw) return false;
-      const lk = vis(lm[L.lkn], .3) ? lm[L.lkn] : null, rk = vis(lm[L.rkn], .3) ? lm[L.rkn] : null;
-      const hipY = vis(lm[L.lhip]) && vis(lm[L.rhip]) ? (lm[L.lhip].y + lm[L.rhip].y) / 2 : shY + 1.6 * U;
-      const kneeY = lk && rk ? (lk.y + rk.y) / 2 : lk ? lk.y : rk ? rk.y : hipY + 1.3 * U;
-      const lim = kneeY - 0.2 * U * Lf; // both wrists at or below the knees
-      return lw.y > lim && rw.y > lim;
-    }
-    case 'armsout': {
-      if (!lw || !rw) return false;
-      const lvl = w => Math.abs(w.y - shY) < 0.6 * U * Lf;
-      const far = w => Math.abs(w.x - shm.x) > 1.55 * U / Lf;
-      const opposite = (lw.x - shm.x) * (rw.x - shm.x) < 0;
-      return opposite && lvl(lw) && lvl(rw) && far(lw) && far(rw);
-    }
-    case 'jump': {
-      if (p.foot.length < 6) return false;
-      const ys = p.foot.map(f => f.y).sort((a, b) => a - b);
-      const base = ys[Math.floor(ys.length * 0.8)];
-      const cur = p.foot[p.foot.length - 1].y;
-      if (base - cur > 0.3 * U / Lf) p.lastJump = now;
-      return now - p.lastJump < 0.6;
-    }
-  }
-  return false;
-}
+function leniency() { return leniencyFromSens(settings.sens) }
 
 /* ---------- game ---------- */
 function enabledActs() { return actions.filter(a => a.on && RULES[a.rule]) }
@@ -539,7 +454,7 @@ function updateGame(dt, now) {
     }
     $('#fill' + k).style.height = (p.level * 100).toFixed(1) + '%';
     $('#side' + k).querySelector('.meter').classList.toggle('on', !!(playing && p.match));
-    const showMsg = (S.state === 'play' || S.state === 'ready' || S.state === 'idle') && S.source !== 'none' && !p.present && S.poseReady;
+    const showMsg = showStepIn(p, now, S.state, S.source, S.poseReady);
     $('#msg' + k).classList.toggle('hidden', !showMsg);
   }
   if (playing) {
