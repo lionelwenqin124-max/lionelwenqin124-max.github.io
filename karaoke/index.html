@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2A1B5E">
+<title>Sing Along Karaoke</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%A4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen">
+  <h1 class="logo"><span class="la">Sing</span> <span class="lb">Along</span> <span class="emo">🎤</span></h1>
+  <p class="tag">Karaoke for the big screen — your phone is the microphone!</p>
+  <div class="homeBtns">
+    <button id="goBig" class="bigChoice"><span class="ico">🖥️</span><span class="t">Big screen</span><span class="s">class computer</span></button>
+    <button id="goMic" class="bigChoice mic"><span class="ico">📱</span><span class="t">Microphone</span><span class="s">phone</span></button>
+  </div>
+</section>
+
+<!-- ============ PHONE MIC ============ -->
+<section id="phone" class="screen hidden">
+  <div id="pJoin" class="pPanel">
+    <h2>🎤 Microphone</h2>
+    <p>Type the code on the big screen:</p>
+    <input id="pCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <button id="pStart" class="pBtn">Start mic 🎤</button>
+    <p id="pErr" class="pErr"></p>
+    <details class="pOpts"><summary>Mic options</summary>
+      <label><input type="checkbox" id="optClean"> Noise clean-up (good for a noisy classroom)</label>
+      <label><input type="checkbox" id="optAec"> Echo cancel (usually off for singing)</label>
+    </details>
+  </div>
+  <div id="pLive" class="hidden">
+    <div class="pTop"><div id="pBadge" class="pBadge">🎤 Singer</div><div id="pStatus" class="pStatus wait">Connecting…</div></div>
+    <div class="pMain">
+      <div id="pMeter" class="pMeter"><div id="pMeterFill"></div><span>🎤</span></div>
+      <div class="pRight">
+        <div id="pNow" class="pNow">Pick a song 👇</div>
+        <div id="pLine" class="pLine"></div>
+        <div id="pNextLine" class="pNextLine"></div>
+        <button id="pMute" class="pBtn mute">🎤 Mute</button>
+      </div>
+    </div>
+    <div class="pCtrls">
+      <button id="pPrev" class="pBtn sm">⏮</button>
+      <button id="pPlay" class="pBtn sm play">▶ Play</button>
+      <button id="pNext" class="pBtn sm">⏭</button>
+    </div>
+    <div class="pPick"><select id="pSong"></select><button id="pSing" class="pBtn sm">Sing this!</button></div>
+    <label class="pSlider">🔁 Echo <input id="pEcho" type="range" min="0" max="1" step="0.05"></label>
+    <label class="pSlider">🔊 My voice <input id="pVol" type="range" min="0" max="2" step="0.05"></label>
+    <div class="pCtrls low"><button id="pBack" class="pBtn sm ghost">📋 Song list</button><button id="pStop" class="pBtn sm ghost">✖ Stop mic</button></div>
+    <div class="pTip">Hold the phone close to your mouth, away from the speakers. Keep this page open.</div>
+  </div>
+</section>
+
+<!-- ============ BIG SCREEN ============ -->
+<section id="big" class="screen hidden">
+  <div class="bigTop"><div id="conn" class="conn wait">Starting…</div>
+  <div class="chips">
+    <div class="chip" id="chip0" style="--c:#FF5FA2"><span class="nm">Singer 1</span><span class="bar"><i></i></span><span class="sc"></span></div>
+    <div class="chip" id="chip1" style="--c:#33B5FF"><span class="nm">Singer 2</span><span class="bar"><i></i></span><span class="sc"></span></div>
+  </div></div>
+
+  <!-- song list -->
+  <div id="listView" class="view">
+    <div class="listMain">
+      <h1 class="logo small"><span class="la">Sing</span> <span class="lb">Along</span> 🎤</h1>
+      <div id="songGrid" class="songGrid"></div>
+      <div class="listBar">
+        <button id="btnMake" class="mini">➕ Make my own song</button>
+        <button id="btnImport" class="mini ghost">📥 Import song</button>
+        <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+        <label class="mini ghost">🐢 Speed <select id="selTempo"><option value="0.8">Slow</option><option value="0.9">A bit slow</option><option value="1">Normal</option><option value="1.1">Fast</option></select></label>
+        <label class="mini ghost"><input type="checkbox" id="chkGuide"> 🎶 Melody guide</label>
+        <button id="btnFull2" class="mini ghost">⛶ Full screen</button>
+      </div>
+    </div>
+    <aside id="pair" class="pair">
+      <div class="pairQR" id="qr"></div>
+      <div class="pairTxt">
+        <div class="pStep">📱 Scan the QR code, or open<br><b id="shortUrl">lionelwenqin124-max.github.io/karaoke</b><br>→ <b>Microphone</b> → type:</div>
+        <div class="codeBig">····</div>
+        <div class="pairStat" id="pairStat">Starting…</div>
+        <div class="pairBtns">
+          <button id="useLocal" class="mini ghost">💻 Use this computer's mic (score only)</button>
+          <button id="newCode" class="mini ghost">🔁 New code</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- karaoke -->
+  <div id="singView" class="view hidden">
+    <header class="sTop">
+      <button id="btnBack" class="ibtn" title="Song list (Esc)">◀<span class="lbl">Songs</span></button>
+      <div id="sTitleBox" class="sTitleBox"><div id="sTitleTxt"></div></div>
+      <div class="prog"><div id="progFill"></div></div>
+      <div id="timeTxt" class="timeTxt">0:00</div>
+    </header>
+    <div class="laneBox"><canvas id="lane"></canvas></div>
+    <div class="lyrics">
+      <div id="dots" class="dots"></div>
+      <div id="curBox" class="curBox"><div id="curLine" class="curLine"></div></div>
+      <div id="nextBox" class="nextBox"><div id="nextLine" class="nextLine"></div></div>
+    </div>
+    <footer class="sBar">
+      <button id="btnRestart" class="ibtn" title="Restart (R)">⏮<span class="lbl">Restart</span></button>
+      <button id="btnPlay" class="ibtn big" title="Play / pause (Space)">⏸<span class="lbl">Pause</span></button>
+      <button id="btnNext" class="ibtn" title="Next song (N)">⏭<span class="lbl">Next</span></button>
+      <button id="btnGuide" class="ibtn" title="Melody guide (G)">🎶<span class="lbl">Guide on</span></button>
+      <label class="rng">🎵<input id="rMusic" type="range" min="0" max="1.5" step="0.05"></label>
+      <label class="rng">🎤<input id="rMic" type="range" min="0" max="2" step="0.05"></label>
+      <label class="rng">🔁<input id="rEcho" type="range" min="0" max="1" step="0.05"></label>
+      <button id="btnFull" class="ibtn" title="Full screen (F)">⛶<span class="lbl">Full</span></button>
+    </footer>
+    <div id="results" class="results hidden">
+      <div class="resCard">
+        <div id="resTitleBox" class="resTitleBox"><div id="resTitle">🏆 Song finished! 🏆</div></div>
+        <div id="resRows" class="resRows"></div>
+        <div class="resBtns"><button id="resAgain" class="mini">🔁 Sing again</button><button id="resNext" class="mini">⏭ Next song</button><button id="resList" class="mini ghost">📋 Song list</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- make my own song -->
+  <div id="makeView" class="view hidden">
+    <div class="mCard">
+      <div class="mStep" data-step="1">
+        <h2>➕ Make my own song</h2>
+        <div class="mRow"><label>Title <input id="mTitle" placeholder="My song"></label></div>
+        <div class="mRow"><label class="fileBtn mini">🎵 Choose music (mp3 / m4a)<input id="mFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac"></label><span id="mFileName">No music chosen yet</span></div>
+        <div class="mRow grow"><textarea id="mLyrics" placeholder="Paste the lyrics here — one line per row"></textarea></div>
+        <div class="mRow">
+          <span>Tap per:</span>
+          <label><input type="radio" name="mMode" value="line" checked> line (easy)</label>
+          <label><input type="radio" name="mMode" value="word"> word (exact)</label>
+          <label>Speed <select id="mRate"><option value="1">normal</option><option value="0.75">slower (0.75×)</option></select></label>
+        </div>
+        <div class="mRow"><button id="mStart" class="mini">▶ Start tap-sync</button><button id="mCancel" class="mini ghost">Cancel</button></div>
+        <p class="mHelp">The music plays. Press <b>Space</b> (or the big button) when each line starts — or each word in “word” mode. <b>Enter</b> = this line has ended. <b>Backspace</b> = undo (goes back 3 s).</p>
+      </div>
+      <div class="mStep hidden" data-step="2">
+        <div class="mSyncTop"><span id="mProg"></span><button id="mUndo" class="mini ghost">↩ Undo</button><button id="mEnd" class="mini ghost">⏹ Line ended (Enter)</button><button id="mRestart" class="mini ghost">🔁 Restart</button><button id="mFinish" class="mini">✅ Finish</button></div>
+        <div id="mList" class="mList"></div>
+        <button id="mTap" class="mTap">👆 TAP</button>
+      </div>
+      <div class="mStep hidden" data-step="3">
+        <h2>✅ Timing done!</h2>
+        <p id="mSummary"></p>
+        <div class="mRow"><button id="mPreview" class="mini">🎤 Save &amp; sing it</button><button id="mSave" class="mini ghost">💾 Save</button><button id="mBackEdit" class="mini ghost">✏️ Back</button></div>
+        <p class="mHelp">Saved in this browser (lyrics + timing in localStorage, music in IndexedDB). Use ⬇️ on the song card to export a JSON file.</p>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" class="confetti hidden"></canvas>
+  <div id="unlock" class="unlock hidden">🔊 Click anywhere to turn on the sound</div>
+</section>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
