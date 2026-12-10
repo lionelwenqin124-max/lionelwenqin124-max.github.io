@@ -60,6 +60,7 @@ button{font-family:inherit;cursor:pointer}
 .msg{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:min(6vh,3.4vw,8cqi);font-weight:700;color:#fff;text-align:center;
   padding:0.4em 0.7em;border-radius:2vh;line-height:1.15;animation:bob 1.2s ease-in-out infinite;
   max-width:44%;box-sizing:border-box;white-space:nowrap;overflow-wrap:normal;hyphens:none}
+.msgSub{display:block;font-size:0.42em;font-weight:600;line-height:1.2;margin-top:0.45em;opacity:.95}
 .mA{left:25%;background:rgba(214,58,51,.88)} .mB{left:75%;background:rgba(28,93,186,.88)}
 @keyframes bob{50%{transform:translate(-50%,-56%)}}
 #banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:0.25em;

@@ -86,12 +86,25 @@ export function noteStanding(p, now, H) {
   p.curNoseVis = !!(nose);
 }
 
+/** True if a point is at/past the LEFT or RIGHT frame edge on the given side (dir -1 = left, +1 = right). */
+export function atSideEdge(p, W, dir, margin = 0.07) {
+  if (!p) return false;
+  return dir < 0 ? p.x <= W * margin : p.x >= W * (1 - margin);
+}
+
 /**
  * Pick an arm tip: prefer the wrist when it's visible or off-frame;
  * otherwise use the elbow (baggy sleeves, close waist-up crop).
+ * v4: side-agnostic. "Outward" is judged from where this arm's shoulder sits
+ * relative to the body midline (dir = -1 left of mid, +1 right of mid), not from
+ * MediaPipe's left/right label. So it still works when the labels are swapped
+ * (mirror setting off, rear camera quirks, kids, people turned sideways).
+ * Only the LEFT/RIGHT frame edge in the outward direction counts as "wide";
+ * a hand leaving the BOTTOM of the frame does not.
  * Returns { tip, kind, ang, horiz, outward, edge, ok, why } for one arm.
  */
-export function armInfo(shoulder, elbow, wrist, shm, U, W, H, Lf, side) {
+export function armInfo(shoulder, elbow, wrist, shm, U, W, H, Lf, side, dir) {
+  if (!dir) dir = side === 'L' ? -1 : 1;
   const wrOk = usable(wrist, 0.25, W, H);
   const elOk = usable(elbow, 0.22, W, H);
   let tip = null, kind = null;
@@ -104,14 +117,13 @@ export function armInfo(shoulder, elbow, wrist, shm, U, W, H, Lf, side) {
   // 0° = horizontal, + = above shoulder, − = below
   const ang = Math.atan2(-dy, Math.abs(dx) + 1e-6) * 180 / Math.PI;
   const horiz = Math.abs(tip.x - shm.x) / Math.max(U, 1e-6);
-  const outward = side === 'L' ? (tip.x <= shoulder.x + 0.05 * U) : (tip.x >= shoulder.x - 0.05 * U);
-  // also allow "out from the body mid" in case L/R are swapped from behind
-  const outFromMid = side === 'L' ? (tip.x < shm.x) : (tip.x > shm.x);
-  const goingOut = outward || outFromMid;
-  const edge = atEdge(tip, W, H, 0.07) && goingOut;
+  const outward = (tip.x - shoulder.x) * dir >= -0.05 * U;   // at or beyond its own shoulder
+  const outFromMid = (tip.x - shm.x) * dir > 0;               // on its own side of the body
+  const goingOut = outward && outFromMid;
+  const edge = atSideEdge(tip, W, dir) && goingOut;
   // T and Y: about 35° below to 45° above horizontal (a little slack)
   const angOk = ang >= -35 && ang <= 50;
-  // Forgiving spread; elbows are closer in than wrists; edge counts as wide
+  // Forgiving spread; elbows are closer in than wrists; the outward side edge counts as wide
   const minSpread = (kind === 'wrist' ? 1.0 : 0.78) / Math.max(Lf, 0.5);
   const spreadOk = horiz >= minSpread || edge;
   const ok = goingOut && angOk && spreadOk;
@@ -129,11 +141,15 @@ export function diagnoseArmsout(p, opts) {
   const Lf = leniency(sens);
   const lm = p.lm, U = p.U;
   const ls = lm[L.lsh], rs = lm[L.rsh], shm = mid(ls, rs);
-  const left = armInfo(ls, lm[L.lel], lm[L.lwr], shm, U, W, H, Lf, 'L');
-  const right = armInfo(rs, lm[L.rel], lm[L.rwr], shm, U, W, H, Lf, 'R');
+  // Which side of the midline each shoulder is on (handles swapped L/R labels).
+  const lDir = ls.x <= rs.x ? -1 : 1, rDir = -lDir;
+  const left = armInfo(ls, lm[L.lel], lm[L.lwr], shm, U, W, H, Lf, 'L', lDir);
+  const right = armInfo(rs, lm[L.rel], lm[L.rwr], shm, U, W, H, Lf, 'R', rDir);
   const opposite = left.tip && right.tip && ((left.tip.x - shm.x) * (right.tip.x - shm.x) < 0);
-  const ok = !!(left.ok && right.ok && opposite);
-  const why = [left.why, right.why, opposite ? 'opposite' : 'same-side', ok ? 'MATCH' : 'NO'].join(' | ');
+  // Shoulders must be clearly apart (not side-on to the camera).
+  const facing = Math.abs(ls.x - rs.x) > 0.35 * U;
+  const ok = !!(left.ok && right.ok && opposite && facing);
+  const why = [left.why, right.why, opposite ? 'opposite' : 'same-side', facing ? '' : 'side-on', lDir > 0 ? 'swapped' : '', ok ? 'MATCH' : 'NO'].filter(Boolean).join(' | ');
   return { ok, why, left, right, opposite, Lf, U };
 }
 

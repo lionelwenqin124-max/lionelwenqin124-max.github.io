@@ -1,7 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
-import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, ruleMatch as matchRule } from './pose_rules.js?v=3';
+import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, ruleMatch as matchRule } from './pose_rules.js?v=5';
 const $ = s => document.querySelector(s);
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
@@ -502,13 +502,17 @@ function fitBanner() {
 function fitActTitle() {
   const word = $('#actWord'), zh = $('#actZh'), card = $('#card'), icon = $('#actIcon'), prompt = $('#prompt');
   if (!word || !card || !prompt) return;
-  const maxCard = Math.max(80, prompt.clientWidth - 18 * prompt.clientWidth / 100);
-  // available text width: card minus icon and gaps
-  const iconW = icon ? icon.getBoundingClientRect().width : 0;
+  // v4: measure layout sizes, not getBoundingClientRect() (the card is mid "pop" scale
+  // animation right after setCard, which made titles shrink to tiny on 1920 screens).
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1;
+  const ps = getComputedStyle(prompt);
+  const promptInner = prompt.clientWidth - (parseFloat(ps.paddingLeft) || 0) - (parseFloat(ps.paddingRight) || 0);
+  const maxCard = Math.max(80, Math.min(vw * 0.78, promptInner - vw * 0.18));
+  const iconW = icon ? icon.offsetWidth : 0;
   const styles = getComputedStyle(card);
   const pad = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
-  const gap = parseFloat(getComputedStyle(card).gap) || 0;
-  const avail = Math.max(40, Math.min(card.getBoundingClientRect().width, maxCard) - iconW - pad - gap);
+  const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+  const avail = Math.max(40, maxCard - iconW - pad - gap - 2);
   fitFont(word, avail, 18);
   if (zh && zh.textContent) fitFont(zh, avail, 12);
 }
