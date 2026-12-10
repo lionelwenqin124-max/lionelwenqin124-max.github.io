@@ -92,48 +92,58 @@ export function atSideEdge(p, W, dir, margin = 0.07) {
   return dir < 0 ? p.x <= W * margin : p.x >= W * (1 - margin);
 }
 
+// Arms out wide limits, measured in the BODY frame (relative to the shoulder line):
+// 0° = straight out along the shoulder line, + = towards the head, − = towards the hips.
+export const ARM_UP_MAX = 65;    // v5: 50 -> 65 (wide "V" / high Y still counts; straight-up hands are 75-90°)
+export const ARM_DOWN_MAX = -40; // v5: -35 -> -40
+export const SHOULDER_TILT_MAX = 80; // a banked "airplane" lean (even a big one) is fine
+
 /**
- * Pick an arm tip: prefer the wrist when it's visible or off-frame;
- * otherwise use the elbow (baggy sleeves, close waist-up crop).
- * v4: side-agnostic. "Outward" is judged from where this arm's shoulder sits
- * relative to the body midline (dir = -1 left of mid, +1 right of mid), not from
- * MediaPipe's left/right label. So it still works when the labels are swapped
- * (mirror setting off, rear camera quirks, kids, people turned sideways).
- * Only the LEFT/RIGHT frame edge in the outward direction counts as "wide";
- * a hand leaving the BOTTOM of the frame does not.
- * Returns { tip, kind, ang, horiz, outward, edge, ok, why } for one arm.
+ * One arm for Arms out wide (v5).
+ * - Side-agnostic: the outward direction u is "from the other shoulder through this shoulder",
+ *   so swapped MediaPipe L/R labels and the mirror setting don't matter.
+ * - Body frame: the angle is measured against the shoulder line, so a kid who banks like an
+ *   airplane (leans sideways, arms still in line with the shoulders) counts.
+ * - Tip: wrist if usable; if the wrist fails but is unreliable (low visibility or at the frame
+ *   edge - MediaPipe guesses off-frame hands badly) and the elbow passes, use the elbow.
+ * - Spread is the distance from the body midline along u; a tip at a frame edge that is clearly
+ *   beyond the shoulder also counts as wide.
  */
-export function armInfo(shoulder, elbow, wrist, shm, U, W, H, Lf, side, dir) {
-  if (!dir) dir = side === 'L' ? -1 : 1;
+function armTip(tip, kind, shoulder, shm, u, n, U, W, H, Lf) {
+  const vx = tip.x - shoulder.x, vy = tip.y - shoulder.y;
+  const along = vx * u.x + vy * u.y, perp = vx * n.x + vy * n.y;
+  const ang = Math.atan2(perp, along) * 180 / Math.PI;           // body-relative
+  const proj = ((tip.x - shm.x) * u.x + (tip.y - shm.y) * u.y) / Math.max(U, 1e-6);
+  const outward = along >= -0.05 * U && proj > 0;
+  const edge = atEdge(tip, W, H, 0.07) && outward && proj >= 0.6;
+  const angOk = ang >= ARM_DOWN_MAX && ang <= ARM_UP_MAX;
+  const minSpread = (kind === 'wrist' ? 1.0 : 0.78) / Math.max(Lf, 0.5);
+  const spreadOk = proj >= minSpread || edge;
+  return { tip, kind, ang, horiz: proj, outward, edge, angOk, spreadOk, ok: outward && angOk && spreadOk };
+}
+
+export function armInfo(shoulder, elbow, wrist, shm, U, W, H, Lf, side, u, n) {
+  if (!u || u.x == null) { const d = (typeof u === 'number' && u) || (side === 'L' ? -1 : 1); u = { x: d, y: 0 }; }
+  if (!n) n = { x: 0, y: -1 };
   const wrOk = usable(wrist, 0.25, W, H);
   const elOk = usable(elbow, 0.22, W, H);
-  let tip = null, kind = null;
-  if (wrOk) { tip = wrist; kind = 'wrist'; }
-  else if (elOk) { tip = elbow; kind = 'elbow'; }
+  let r = null;
+  if (wrOk) {
+    r = armTip(wrist, 'wrist', shoulder, shm, u, n, U, W, H, Lf);
+    const wristShaky = wrist.v < 0.5 || wrist.x < 0 || wrist.x > W || wrist.y < 0 || wrist.y > H; // low-vis or guessed off-frame
+    if (!r.ok && wristShaky && elOk) {
+      const e = armTip(elbow, 'elbow', shoulder, shm, u, n, U, W, H, Lf);
+      if (e.ok) { e.kind = 'elbow(wrist?)'; r = e; }
+    }
+  } else if (elOk) r = armTip(elbow, 'elbow', shoulder, shm, u, n, U, W, H, Lf);
   else return { tip: null, kind: null, ang: null, horiz: 0, outward: false, edge: false, ok: false, why: side + ': no wrist/elbow' };
-
-  const dx = tip.x - shoulder.x;
-  const dy = tip.y - shoulder.y;
-  // 0° = horizontal, + = above shoulder, − = below
-  const ang = Math.atan2(-dy, Math.abs(dx) + 1e-6) * 180 / Math.PI;
-  const horiz = Math.abs(tip.x - shm.x) / Math.max(U, 1e-6);
-  const outward = (tip.x - shoulder.x) * dir >= -0.05 * U;   // at or beyond its own shoulder
-  const outFromMid = (tip.x - shm.x) * dir > 0;               // on its own side of the body
-  const goingOut = outward && outFromMid;
-  const edge = atSideEdge(tip, W, dir) && goingOut;
-  // T and Y: about 35° below to 45° above horizontal (a little slack)
-  const angOk = ang >= -35 && ang <= 50;
-  // Forgiving spread; elbows are closer in than wrists; the outward side edge counts as wide
-  const minSpread = (kind === 'wrist' ? 1.0 : 0.78) / Math.max(Lf, 0.5);
-  const spreadOk = horiz >= minSpread || edge;
-  const ok = goingOut && angOk && spreadOk;
-  let why = side + ':' + kind;
-  if (!goingOut) why += ' not-outward';
-  if (!angOk) why += ' ang=' + ang.toFixed(0);
-  if (!spreadOk) why += ' span=' + horiz.toFixed(2);
-  if (edge) why += ' edge';
-  if (ok) why += ' OK';
-  return { tip, kind, ang, horiz, outward: goingOut, edge, ok, why };
+  let why = side + ':' + r.kind;
+  if (!r.outward) why += ' not-outward';
+  if (!r.angOk) why += ' ang=' + r.ang.toFixed(0);
+  if (!r.spreadOk) why += ' span=' + r.horiz.toFixed(2);
+  if (r.edge) why += ' edge';
+  if (r.ok) why += ' OK';
+  return { ...r, why };
 }
 
 export function diagnoseArmsout(p, opts) {
@@ -141,16 +151,46 @@ export function diagnoseArmsout(p, opts) {
   const Lf = leniency(sens);
   const lm = p.lm, U = p.U;
   const ls = lm[L.lsh], rs = lm[L.rsh], shm = mid(ls, rs);
-  // Which side of the midline each shoulder is on (handles swapped L/R labels).
-  const lDir = ls.x <= rs.x ? -1 : 1, rDir = -lDir;
-  const left = armInfo(ls, lm[L.lel], lm[L.lwr], shm, U, W, H, Lf, 'L', lDir);
-  const right = armInfo(rs, lm[L.rel], lm[L.rwr], shm, U, W, H, Lf, 'R', rDir);
-  const opposite = left.tip && right.tip && ((left.tip.x - shm.x) * (right.tip.x - shm.x) < 0);
-  // Shoulders must be clearly apart (not side-on to the camera).
-  const facing = Math.abs(ls.x - rs.x) > 0.35 * U;
-  const ok = !!(left.ok && right.ok && opposite && facing);
-  const why = [left.why, right.why, opposite ? 'opposite' : 'same-side', facing ? '' : 'side-on', lDir > 0 ? 'swapped' : '', ok ? 'MATCH' : 'NO'].filter(Boolean).join(' | ');
-  return { ok, why, left, right, opposite, Lf, U };
+  const sw = dist(ls, rs);
+  // Shoulders must be clearly apart in the picture (not side-on to the camera).
+  const facing = sw > 0.35 * U;
+  // outward unit vectors along the shoulder line, and the "towards the head" normal
+  const uL = { x: (ls.x - rs.x) / Math.max(sw, 1e-6), y: (ls.y - rs.y) / Math.max(sw, 1e-6) };
+  const uR = { x: -uL.x, y: -uL.y };
+  let n = { x: uL.y, y: -uL.x };
+  const nose = lm[L.nose];
+  const towardHead = vis(nose, 0.3) ? { x: nose.x - shm.x, y: nose.y - shm.y } : { x: 0, y: -1 };
+  if (n.x * towardHead.x + n.y * towardHead.y < 0) n = { x: -n.x, y: -n.y };
+  const tilt = Math.abs(Math.atan2(ls.y - rs.y, Math.abs(ls.x - rs.x) + 1e-6) * 180 / Math.PI);
+  const tiltOk = tilt <= SHOULDER_TILT_MAX;
+  const left = armInfo(ls, lm[L.lel], lm[L.lwr], shm, U, W, H, Lf, 'L', uL, n);
+  const right = armInfo(rs, lm[L.rel], lm[L.rwr], shm, U, W, H, Lf, 'R', uR, n);
+  const opposite = !!(left.tip && right.tip && left.horiz > 0 && right.horiz > 0);
+  const ok = !!(left.ok && right.ok && opposite && facing && tiltOk);
+  const why = [left.why, right.why, opposite ? 'opposite' : 'same-side', facing ? '' : 'side-on', tiltOk ? (tilt > 20 ? 'tilt=' + tilt.toFixed(0) : '') : 'tilt=' + tilt.toFixed(0) + ' too much', ok ? 'MATCH' : 'NO'].filter(Boolean).join(' | ');
+  return { ok, why, left, right, opposite, Lf, U, tilt };
+}
+
+/**
+ * v5: is this player cut off by the OUTER side edge (A = left edge, B = right edge)?
+ * True when the outer shoulder is within EDGE_HINT of that edge, i.e. the arm on that side
+ * is (almost) entirely out of the picture. Used for the "move to the middle" hint.
+ */
+export const EDGE_HINT = 0.05;
+export function edgeCut(p, W, key) {
+  if (!p || !p.lm || !W) return false;
+  const ls = p.lm[L.lsh], rs = p.lm[L.rsh];
+  if (!vis(ls, 0.3) || !vis(rs, 0.3)) return false;
+  return key === 'A' ? Math.min(ls.x, rs.x) <= W * EDGE_HINT : Math.max(ls.x, rs.x) >= W * (1 - EDGE_HINT);
+}
+
+/** Debounced show/hide for the edge hint: on after 0.8 s at the edge, off after 0.6 s away. */
+export function edgeHintState(p, now, cutNow) {
+  if (cutNow) { p.edgeOff = null; if (p.edgeOn == null) p.edgeOn = now; }
+  else { p.edgeOn = null; if (p.edgeOff == null) p.edgeOff = now; }
+  if (cutNow) p.edgeShow = p.edgeShow || (now - p.edgeOn >= 0.8);
+  else if (p.edgeShow && now - p.edgeOff >= 0.6) p.edgeShow = false;
+  return !!p.edgeShow;
 }
 
 export function ruleMatch(rule, p, now, opts = {}) {

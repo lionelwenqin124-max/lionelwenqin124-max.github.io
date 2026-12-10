@@ -1,7 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
-import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, ruleMatch as matchRule } from './pose_rules.js?v=5';
+import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, edgeCut, edgeHintState, ruleMatch as matchRule } from './pose_rules.js?v=6';
 const $ = s => document.querySelector(s);
-const VERSION = 'v4';
+const VERSION = 'v5';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
@@ -461,6 +461,15 @@ function updateGame(dt, now) {
     const wasHidden = msgEl.classList.contains('hidden');
     msgEl.classList.toggle('hidden', !showMsg);
     if (showMsg && wasHidden) fitStepIn(msgEl);
+    // v5: "move to the middle" hint when the player's outer arm is out of the picture
+    const live = (S.state === 'play' || S.state === 'ready' || S.state === 'idle') && p.present && !showMsg && (now - p.lastSeen) < 0.5;
+    const showHint = edgeHintState(p, now, live && edgeCut(p, S.vw, k));
+    const hintEl = $('#hint' + k);
+    if (hintEl) {
+      const hintWasHidden = hintEl.classList.contains('hidden');
+      hintEl.classList.toggle('hidden', !showHint);
+      if (showHint && hintWasHidden) fitStepIn(hintEl);
+    }
   }
   if (playing) {
     const a = S.pl.A.level >= 1, b = S.pl.B.level >= 1;
@@ -526,6 +535,8 @@ function fitOverlays() {
   fitActTitle();
   fitStepIn($('#msgA'));
   fitStepIn($('#msgB'));
+  fitStepIn($('#hintA'));
+  fitStepIn($('#hintB'));
 }
 
 function win(w) {
