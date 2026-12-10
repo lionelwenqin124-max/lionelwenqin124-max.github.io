@@ -193,6 +193,27 @@ export function edgeHintState(p, now, cutNow) {
   return !!p.edgeShow;
 }
 
+/**
+ * v6: one-arm rainbow. One wrist is clearly above head level AND over the head
+ * (within RB1_OVER_X shoulder-widths of the nose, horizontally in the picture),
+ * while the other wrist is not above head level (then it is a two-arm pose:
+ * "Hands up" or the two-arm rainbow above). A plain one-arm "hands up" keeps the
+ * hand on its own side of the head, so it does not count.
+ * Image axes are used on purpose: measured against the tilted shoulder line, a
+ * straight arm raised from the high shoulder of a side bend looks like an arc.
+ */
+export const RB1_ABOVE_HEAD = 0.3;
+export const RB1_OVER_X = 0.35;
+export function oneArmRainbow(lm, U, shY, shm) {
+  const nose = vis(lm[L.nose], 0.3) ? lm[L.nose] : { x: shm.x, y: shY - 0.6 * U };
+  const headUp = Math.max(0.25, Math.min(0.9, (shY - nose.y) / U));
+  const info = i => { const w = lm[i]; return { v: w ? w.v : 0, up: (shY - w.y) / U, dx: Math.abs(w.x - nose.x) / U }; };
+  const l = info(L.lwr), r = info(L.rwr);
+  const arc = a => a.v >= 0.5 && a.up > headUp + RB1_ABOVE_HEAD && a.dx < RB1_OVER_X;
+  const aboveHead = a => a.v >= 0.5 && a.up > headUp;
+  return !!((arc(l) && !aboveHead(r)) || (arc(r) && !aboveHead(l)));
+}
+
 export function ruleMatch(rule, p, now, opts = {}) {
   if (!rule || !p || !p.lm) return false;
   const lm = p.lm, U = p.U, Lf = leniency(opts.sens == null ? 3 : opts.sens);
@@ -215,11 +236,13 @@ export function ruleMatch(rule, p, now, opts = {}) {
     case 'rainbow': {
       const lUp = above(lw, 0.55 / Lf) || above(le, 0.35 / Lf);
       const rUp = above(rw, 0.55 / Lf) || above(re, 0.35 / Lf);
-      if (!(lUp && rUp)) return false;
-      if (lw && rw) return dist(lw, rw) < 1.25 * U * Lf;
-      // elbows only: both high and clearly inward (hands meeting above the head)
-      if (le && re) return dist(le, re) < 1.6 * U * Lf && Math.abs(le.x - shm.x) < 0.9 * U * Lf && Math.abs(re.x - shm.x) < 0.9 * U * Lf;
-      return false;
+      if (lUp && rUp) {
+        if (lw && rw) { if (dist(lw, rw) < 1.25 * U * Lf) return true; }
+        // elbows only: both high and clearly inward (hands meeting above the head)
+        else if (le && re && dist(le, re) < 1.6 * U * Lf && Math.abs(le.x - shm.x) < 0.9 * U * Lf && Math.abs(re.x - shm.x) < 0.9 * U * Lf) return true;
+      }
+      // v6: one arm arched up/over the head (sideways bend) also counts
+      return oneArmRainbow(lm, U, shY, shm);
     }
     case 'wave': {
       for (const side of ['lw', 'rw']) {

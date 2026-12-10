@@ -1,7 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
-import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, edgeCut, edgeHintState, ruleMatch as matchRule } from './pose_rules.js?v=6';
+import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, edgeCut, edgeHintState, ruleMatch as matchRule } from './pose_rules.js?v=7';
 const $ = s => document.querySelector(s);
-const VERSION = 'v5';
+const VERSION = 'v6';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
