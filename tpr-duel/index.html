@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -38,7 +38,7 @@
   <div id="pLive" class="hidden">
     <div id="pStatus" class="pStatus wait">Connecting…</div>
     <div class="pCtrls">
-      <button id="pFlip" class="pBtn sm">🔄 <span id="pFlipT">Front camera</span></button>
+      <button id="pFlip" class="pBtn sm flip" title="Switch camera">🔄 <span id="pFlipT">Front camera</span></button>
       <button id="pStop" class="pBtn sm ghost">✖ Stop</button>
     </div>
     <div id="pTip" class="pTip">Turn the phone sideways ↔ and point it at both kids.<br>Keep this page open.</div>
@@ -84,6 +84,7 @@
       <div class="edgeHint mA hidden" id="hintA">↔ Move to the middle<span class="msgSub">Both arms in the picture<br>往中間站，雙手都要入鏡</span></div>
       <div class="edgeHint mB hidden" id="hintB">↔ Move to the middle<span class="msgSub">Both arms in the picture<br>往中間站，雙手都要入鏡</span></div>
       <div class="msg mB hidden" id="msgB">Player B,<br>step in! 👣<span class="msgSub">Head + both hands in the picture<br>頭和雙手都要入鏡</span></div>
+      <div class="camWarn hidden" id="camWarn">📷 Something is blocking the camera<span class="msgSub">Please step back from the lens<br>鏡頭被擋住了，請往後站</span></div>
       <div id="banner" class="hidden"></div>
       <div id="flash" class="hidden"></div>
     </div>
@@ -98,6 +99,7 @@
 
   <footer id="bar">
     <div id="conn" class="conn wait">⏳ Waiting for phone…</div>
+    <div id="fsHint" class="fsHint" title="Hide the browser bars">F11 ⛶ full screen</div>
     <div class="btns">
       <button id="btnGo" class="main">▶ Start</button>
       <button id="btnSnap">📸 Snap</button>
@@ -125,7 +127,11 @@
         <label class="row"><input type="checkbox" id="sVoice"> Voice on <span class="hint">(Iris voice)</span></label>
         <label class="row"><input type="checkbox" id="sDots"> Show body dots (for checking)</label>
         <label class="row">Body tracker <select id="sModel"><option value="full">Full (more accurate)</option><option value="lite">Lite (faster, for slow computers)</option></select></label>
-        <p class="hint">Keys: <b>Space</b> start / next · <b>S</b> snap · <b>F</b> fullscreen · <b>1</b>/<b>2</b> give A / B a point. Settings are saved on this computer.</p>
+        <h3>Round log</h3>
+        <div class="row"><span class="hint" id="logInfo"></span>
+          <button id="logJson" class="mini">⬇ Export log (JSON)</button><button id="logCsv" class="mini">⬇ Export log (CSV)</button><button id="logClear" class="mini ghost">Clear log</button></div>
+        <p class="hint">Each round (time, round no., action, winner or skip, seconds to win, sensitivity) is saved on this computer, so you do not need to film the projector. Open the file in Excel.</p>
+        <p class="hint">Keys: <b>Space</b> start / next · <b>S</b> snap · <b>F</b> / <b>F11</b> fullscreen · <b>1</b>/<b>2</b> give A / B a point. Settings are saved on this computer.</p>
         <p class="hint" id="diag"></p>
       </div>
     </div>
@@ -134,6 +140,6 @@
 
 <canvas id="fx"></canvas>
 <script src="iris_clips.js?v=2"></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

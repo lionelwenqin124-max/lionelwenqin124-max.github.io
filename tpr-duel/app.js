@@ -1,7 +1,7 @@
 // TPR Duel — big screen + phone camera (PeerJS) + MediaPipe pose. No data leaves the devices except the WebRTC video between them.
-import { L, vis, dist, mid, leniency as leniencyFromSens, pickPlayers, markMissing, showStepIn, noteStanding, edgeCut, edgeHintState, ruleMatch as matchRule } from './pose_rules.js?v=7';
+import { L, vis, dist, mid, leniency as leniencyFromSens, assignPlayers, markMissing, showStepIn, noteStanding, edgeCut, edgeHintState, ruleMatch as matchRule, pushHistory, resetGates, verticalShift, lensCovered, GM_W, GM_H } from './pose_rules.js?v=8';
 const $ = s => document.querySelector(s);
-const VERSION = 'v6';
+const VERSION = 'v7';
 const PREFIX = 'yms-tprduel-v1-';
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS = {
@@ -21,7 +21,7 @@ const DEFAULT_ACTIONS = [
   { id: 'handsup', rule: 'handsup', icon: '🙌', en: 'Hands up!', zh: '雙手舉高', on: true },
   { id: 'pointself', rule: 'pointself', icon: '🙋', en: 'My name is…', zh: '指著自己', on: true },
   { id: 'thumbsup', rule: 'thumbsup', icon: '👍', en: "I'm fine!", zh: '比讚：我很好', on: true },
-  { id: 'rainbow', rule: 'rainbow', icon: '🌈', en: 'Make a rainbow!', zh: '雙手在頭上做彩虹', on: true },
+  { id: 'rainbow', rule: 'rainbow', icon: '🌈', en: 'Make a rainbow!', zh: '單手或雙手在頭上做彩虹', on: true },
   { id: 'jump', rule: 'jump', icon: '🦘', en: 'Jump!', zh: '跳一跳', on: true },
   { id: 'touchhead', rule: 'touchhead', icon: '🙆', en: 'Touch your head!', zh: '摸摸頭', on: true },
   { id: 'clap', rule: 'clap', icon: '👏', en: 'Clap your hands!', zh: '拍拍手', on: true },
@@ -35,6 +35,9 @@ const DEFAULT_SETTINGS = { sens: 3, fill: 2.5, drain: true, auto: true, zh: true
 const LS_S = 'tprduel_settings_v1', LS_A = 'tprduel_actions_v2', LS_CODE = 'tprduel_code_v1', LS_SCORE = 'tprduel_score_v1';
 let settings = Object.assign({}, DEFAULT_SETTINGS, safeJSON(localStorage.getItem(LS_S)));
 let actions = safeJSON(localStorage.getItem(LS_A)) || clone(DEFAULT_ACTIONS);
+// v7: the rainbow card now says one hand or two (saved copies of the old default text are updated)
+for (const a of actions) if (a && a.id === 'rainbow' && a.zh === '雙手在頭上做彩虹') a.zh = '單手或雙手在頭上做彩虹';
+const LS_LOG = 'tprduel_log_v1';
 function safeJSON(s) { try { return s ? JSON.parse(s) : null } catch (e) { return null } }
 function clone(o) { return JSON.parse(JSON.stringify(o)) }
 function saveSettings() { localStorage.setItem(LS_S, JSON.stringify(settings)) }
@@ -60,8 +63,14 @@ function startPhone() {
   $('#pStop').onclick = phoneStop;
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.live) phoneResume() });
   window.TPR_PHONE = P;
+  setInterval(() => { if (P.live && P.okSince && Date.now() - P.okSince >= 5000) $('#pLive').classList.add('calm') }, 500);
+  $('#phone').addEventListener('pointerdown', e => { if (e.target.closest('.pCtrls')) return; if (P.okSince) { P.okSince = Date.now(); $('#pLive').classList.remove('calm') } });
 }
-function pStatus(txt, cls) { const el = $('#pStatus'); el.textContent = txt; el.className = 'pStatus ' + cls }
+function pStatus(txt, cls) {
+  const el = $('#pStatus'); el.textContent = txt; el.className = 'pStatus ' + cls;
+  // v7: once the picture is flowing, fade the big hint away after ~5 s so the preview is clean (tap the screen to show it again)
+  if (cls === 'ok') { if (!P.okSince) P.okSince = Date.now() } else { P.okSince = 0; $('#pLive').classList.remove('calm') }
+}
 async function getCam(facing) {
   return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } } });
 }
@@ -177,8 +186,9 @@ const S = {
   score: { A: 0, B: 0 },
   pl: { A: newPlayer(), B: newPlayer() },
   vw: 0, vh: 0, lastFrameT: 0, frozenSince: 0,
+  cam: 0, gm: null, gmAt: 0, covered: 0, blockedSince: 0, blockedOff: 0, blockedShow: false, goAt: 0, roundStart: 0,
 };
-function newPlayer() { return { present: false, lm: null, U: 0, level: 0, match: false, matchAt: 0, hist: [], foot: [], lastJump: 0, lastClap: 0, lastSeen: 0, milestone: 0, baseShY: null, baseNoseY: null, baseU: 0 } }
+function newPlayer() { return { present: false, lm: null, U: 0, level: 0, match: false, matchAt: 0, hist: [], foot: [], gate: {}, lastJump: -9, lastClap: -9, lastWave: -9, lastSeen: 0, milestone: 0, baseShY: null, baseNoseY: null, baseU: 0 } }
 S.video.muted = true; S.video.playsInline = true; S.video.autoplay = true; S.video.setAttribute('playsinline', '');
 window.TPR = S;
 
@@ -207,6 +217,7 @@ function startBig() {
   preloadClips();
   requestAnimationFrame(loop);
   setInterval(watchdog, 1000);
+  setInterval(fsHint, 800); fsHint();
 }
 function rand4() { return String(1000 + Math.floor(Math.random() * 9000)) }
 
@@ -349,6 +360,7 @@ function loop(t) {
         const res = S.pose.detectForVideo(v, t0);
         S.detMs = S.detMs * 0.9 + (performance.now() - t0) * 0.1;
         S.fps = S.fps * 0.9 + 0.1 * (1000 / Math.max(16, t - (S.prevDet || t - 33))); S.prevDet = t;
+        sampleMotion(v);
         takePoses(res && res.landmarks || [], t / 1000);
       } catch (e) { S.poseErr = String(e.message || e) }
     }
@@ -356,6 +368,20 @@ function loop(t) {
   updateGame(dt, t / 1000);
   draw(t / 1000);
   drawFx(dt);
+}
+
+/* ---------- picture motion + covered lens (v7) ---------- */
+const gmc = document.createElement('canvas'); gmc.width = GM_W; gmc.height = GM_H;
+const gmx = gmc.getContext('2d', { willReadFrequently: true });
+function sampleMotion(v) {
+  try {
+    gmx.drawImage(v, 0, 0, GM_W, GM_H);
+    const d = gmx.getImageData(0, 0, GM_W, GM_H).data, g = new Uint8Array(GM_W * GM_H);
+    for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+    S.covered = lensCovered(g) ? S.covered + 1 : 0;
+    if (S.gm) { const dy = verticalShift(S.gm, g); if (dy != null && Math.abs(dy) < 3.8) S.cam += dy * (S.vh / GM_H) }   // whole-picture shake, in video px
+    S.gm = g;
+  } catch (e) { }
 }
 
 /* ---------- pose → players ---------- */
@@ -377,26 +403,18 @@ function takePoses(list, now) {
     const size = U * U; // bigger = closer to camera
     cands.push({ lm, U, shm, size, cx: shm.x, x0, x1, y0, y1 });
   }
-  // keep the 2 main people; drop a small bystander at the far edge
-  const picked = pickPlayers(cands, W, H);
+  // keep the 2 main people (v7: follow the same bodies, so a bystander or a blocked lens does not swap A / B)
+  const picked = assignPlayers(cands, W, H, now, S.pl.A, S.pl.B);
+  S.blockedPose = !!picked.blocked;
   setPlayer('A', picked.a, now); setPlayer('B', picked.b, now);
 }
 function setPlayer(k, c, now) {
   const p = S.pl[k];
   if (!c) { markMissing(p, now); return } // keep last pose during ~1 s grace
   p.present = true; p.lastSeen = now; p.lm = c.lm; p.U = c.U; p.box = c;
-  const lm = c.lm;
   p.frameW = S.vw; p.frameH = S.vh;
   noteStanding(p, now, S.vh);
-  p.hist.push({ t: now, lw: vis(lm[L.lwr], 0.25) ? { x: lm[L.lwr].x, y: lm[L.lwr].y } : null, rw: vis(lm[L.rwr], 0.25) ? { x: lm[L.rwr].x, y: lm[L.rwr].y } : null, U: c.U });
-  while (p.hist.length && now - p.hist[0].t > 1.5) p.hist.shift();
-  // foot height for jump: ankles if seen, else hips
-  let fy = null;
-  if (vis(lm[L.lan], .5) && vis(lm[L.ran], .5)) fy = (lm[L.lan].y + lm[L.ran].y) / 2;
-  else if (vis(lm[L.lhip]) && vis(lm[L.rhip])) fy = (lm[L.lhip].y + lm[L.rhip].y) / 2;
-  else fy = c.shm.y;
-  p.foot.push({ t: now, y: fy });
-  while (p.foot.length && now - p.foot[0].t > 2.5) p.foot.shift();
+  pushHistory(p, { lm: c.lm, U: c.U, shm: c.shm, cam: S.cam }, now);
   const ok = matchRule(S.act ? S.act.rule : null, p, now, { sens: settings.sens, W: S.vw, H: S.vh });
   if (ok) p.matchAt = now;
   p.rawMatch = ok;
@@ -418,6 +436,7 @@ function goButton() {
   else nextRound(); // skip
 }
 function nextRound(forceId) {
+  if (S.act && (S.state === 'play' || S.state === 'ready')) logRound('skip');
   const list = enabledActs();
   if (!list.length) { setCard('⚙️', 'Turn on some actions', '請到設定打開動作'); return }
   let act;
@@ -428,12 +447,12 @@ function nextRound(forceId) {
   resetMeters();
   setCard(act.icon, act.en, act.zh);
   $('#banner').classList.add('hidden');
-  S.state = 'ready'; S.phaseT = performance.now() / 1000;
+  S.state = 'ready'; S.phaseT = performance.now() / 1000; S.roundStart = S.phaseT; S.goAt = 0;
   setPhase('Ready…', 'ready');
   $('#btnGo').textContent = '⏭ Skip';
   say('act_' + act.id, act.en);
 }
-function resetMeters() { for (const k of ['A', 'B']) { const p = S.pl[k]; p.level = 0; p.milestone = 0; p.matchAt = -9; p.lastJump = -9; p.lastClap = -9 } }
+function resetMeters() { for (const k of ['A', 'B']) { const p = S.pl[k]; p.level = 0; p.milestone = 0; p.matchAt = -9; resetGates(p) } }
 function setCard(icon, en, zh) {
   $('#actIcon').textContent = icon; $('#actWord').textContent = en; $('#actZh').textContent = zh || '';
   const c = $('#card'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
@@ -443,7 +462,7 @@ function setPhase(t, cls) { const el = $('#phase'); el.textContent = t; el.class
 function applyZh() { $('#actZh').style.display = settings.zh ? '' : 'none' }
 
 function updateGame(dt, now) {
-  if (S.state === 'ready' && now - S.phaseT > 1.9) { S.state = 'play'; setPhase('GO!', 'go'); sfx('go') }
+  if (S.state === 'ready' && now - S.phaseT > 1.9) { S.state = 'play'; S.goAt = now; setPhase('GO!', 'go'); sfx('go') }
   const playing = S.state === 'play';
   for (const k of ['A', 'B']) {
     const p = S.pl[k];
@@ -471,6 +490,11 @@ function updateGame(dt, now) {
       if (showHint && hintWasHidden) fitStepIn(hintEl);
     }
   }
+  // v7: "something is blocking the camera" (debounced)
+  const blockedNow = S.source !== 'none' && S.vw > 0 && (S.testBlocked || S.covered >= 8 || (S.blockedPose && S.state !== 'setup'));
+  if (blockedNow) { S.blockedOff = 0; if (!S.blockedSince) S.blockedSince = now; if (!S.blockedShow && now - S.blockedSince >= 0.8) S.blockedShow = true }
+  else { S.blockedSince = 0; if (!S.blockedOff) S.blockedOff = now; if (S.blockedShow && now - S.blockedOff >= 0.6) S.blockedShow = false }
+  const cw = $('#camWarn'); if (cw) { const was = cw.classList.contains('hidden'); cw.classList.toggle('hidden', !S.blockedShow); if (S.blockedShow && was) fitStepIn(cw) }
   if (playing) {
     const a = S.pl.A.level >= 1, b = S.pl.B.level >= 1;
     if (a || b) win(a && b ? 'AB' : a ? 'A' : 'B');
@@ -531,6 +555,7 @@ function fitStepIn(el) {
   fitFont(el, Math.max(40, stage.clientWidth * 0.44), 14);
 }
 function fitOverlays() {
+  fitStepIn($('#camWarn'));
   fitBanner();
   fitActTitle();
   fitStepIn($('#msgA'));
@@ -540,6 +565,7 @@ function fitOverlays() {
 }
 
 function win(w) {
+  logRound(w);
   S.state = 'win'; S.winT = performance.now() / 1000;
   if (w === 'AB') { S.score.A++; S.score.B++ } else S.score[w]++;
   saveScore(); renderScores(w);
@@ -562,6 +588,11 @@ function onKey(e) {
   else if (e.key === 'f' || e.key === 'F') toggleFull();
   else if (e.key === '1') addScore('A', 1);
   else if (e.key === '2') addScore('B', 1);
+}
+function fsHint() {
+  const el = $('#fsHint'); if (!el) return;
+  const full = !!document.fullscreenElement || (window.screen && window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2);
+  el.classList.toggle('hidden', full);
 }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { }) }
 
@@ -587,8 +618,8 @@ function draw(now) {
   }
   // halves tint + divider + labels
   const mx = W / 2;
-  c.fillStyle = 'rgba(255,94,87,0.10)'; c.fillRect(0, 0, mx, H);
-  c.fillStyle = 'rgba(47,128,237,0.10)'; c.fillRect(mx, 0, W - mx, H);
+  c.fillStyle = 'rgba(255,94,87,0.14)'; c.fillRect(0, 0, mx, H);
+  c.fillStyle = 'rgba(47,128,237,0.14)'; c.fillRect(mx, 0, W - mx, H);
   c.save(); c.setLineDash([H * 0.03, H * 0.022]); c.lineWidth = Math.max(4, H * 0.008); c.strokeStyle = 'rgba(255,255,255,0.9)';
   c.beginPath(); c.moveTo(mx, 0); c.lineTo(mx, H); c.stroke(); c.restore();
   const fs = Math.round(H * 0.11);
@@ -615,18 +646,18 @@ function drawBody(k, p, r, now) {
   const track = q => { top = Math.min(top, q.y); bot = Math.max(bot, q.y) };
   // torso
   const ls = P(11), rs = P(12), lh = P(23), rh = P(24);
-  o.lineWidth = U * 0.42;
+  o.lineWidth = U * 0.46;
   if (lh.v > .35 && rh.v > .35) { o.beginPath(); o.moveTo(ls.x, ls.y); o.lineTo(rs.x, rs.y); o.lineTo(rh.x, rh.y); o.lineTo(lh.x, lh.y); o.closePath(); o.fill(); o.stroke(); track(lh); track(rh) }
   for (const [a, b] of BONES) {
     const A = P(a), B = P(b);
     if (A.v < .35 || B.v < .35) continue;
-    o.lineWidth = (a >= 23 && b >= 25) ? U * 0.36 : U * 0.3;
+    o.lineWidth = (a >= 23 && b >= 25) ? U * 0.40 : U * 0.34;
     o.beginPath(); o.moveTo(A.x, A.y); o.lineTo(B.x, B.y); o.stroke(); track(A); track(B);
   }
   // neck + head
   const nose = p.lm[0].v > .35 ? P(0) : { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 - U * 0.6 };
   const shm = { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 };
-  o.lineWidth = U * 0.3; o.beginPath(); o.moveTo(shm.x, shm.y); o.lineTo(nose.x, nose.y); o.stroke();
+  o.lineWidth = U * 0.34; o.beginPath(); o.moveTo(shm.x, shm.y); o.lineTo(nose.x, nose.y); o.stroke();
   const hr = U * 0.5; o.beginPath(); o.arc(nose.x, nose.y - hr * 0.25, hr, 0, Math.PI * 2); o.fill();
   top = Math.min(top, nose.y - hr * 1.25); track(ls); track(rs);
   bot += U * 0.2;
@@ -638,16 +669,16 @@ function drawBody(k, p, r, now) {
   o.fillStyle = 'rgba(0,0,0,0.5)'; o.fillRect(0, 0, W, lvlY);
   o.globalCompositeOperation = 'source-over';
   const c = vctx;
-  c.save(); c.globalAlpha = p.match && S.state === 'play' ? 0.75 : 0.6; c.drawImage(off, 0, 0); c.restore();
+  c.save(); c.globalAlpha = p.match && S.state === 'play' ? 0.88 : 0.72; c.drawImage(off, 0, 0); c.restore();
   // level line
   if (p.level > 0.01 && p.level < 1) {
-    c.save(); c.strokeStyle = COL[k]; c.lineWidth = Math.max(3, U * 0.06); c.beginPath();
+    c.save(); c.strokeStyle = COL[k]; c.lineWidth = Math.max(4, U * 0.09); c.beginPath();
     c.moveTo(shm.x - U * 1.4, lvlY); c.lineTo(shm.x + U * 1.4, lvlY); c.stroke(); c.restore();
   }
   // tick / matching badge
   if (p.match && S.state === 'play') {
-    c.save(); c.font = `700 ${Math.round(U * 0.9)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.lineWidth = U * 0.1; c.strokeStyle = '#fff'; c.fillStyle = COL[k];
+    c.save(); c.font = `700 ${Math.round(U * 1.15)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+    c.lineWidth = U * 0.16; c.strokeStyle = '#fff'; c.fillStyle = COL[k];
     c.strokeText('✓', nose.x, top - U * 0.1); c.fillText('✓', nose.x, top - U * 0.1); c.restore();
   }
   if (settings.dots) {
@@ -740,6 +771,38 @@ function speak(text) {
   } catch (e) { }
 }
 
+/* ---------- per-round log (v7): kept on this computer, exported from Settings ---------- */
+function readLog() { return safeJSON(localStorage.getItem(LS_LOG)) || [] }
+function logRound(result) {
+  if (!S.act) return;
+  try {
+    const now = performance.now() / 1000, d = new Date(), pad = n => String(n).padStart(2, '0');
+    const e = {
+      time: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+      round: S.round, action: S.act.id, text: S.act.en, rule: S.act.rule, result, // A / B / AB / skip
+      time_to_win_s: result === 'skip' ? null : +(now - (S.goAt || S.roundStart)).toFixed(2),
+      seconds_in_round: +(now - S.roundStart).toFixed(2),
+      sensitivity: settings.sens, fill_s: settings.fill, levelA: +S.pl.A.level.toFixed(2), levelB: +S.pl.B.level.toFixed(2),
+      presentA: S.pl.A.present, presentB: S.pl.B.present, scoreA: S.score.A, scoreB: S.score.B, version: VERSION,
+    };
+    const log = readLog(); log.push(e); while (log.length > 3000) log.shift();
+    localStorage.setItem(LS_LOG, JSON.stringify(log)); updateLogInfo();
+  } catch (err) { }
+}
+function updateLogInfo() { const el = $('#logInfo'); if (el) el.textContent = readLog().length + ' rounds saved on this computer' }
+function downloadText(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function logStamp() { const d = new Date(), pad = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}` }
+function exportLog(kind) {
+  const log = readLog();
+  if (!log.length) { alert('No rounds saved yet.'); return }
+  if (kind === 'json') { downloadText(`tpr-duel-log-${logStamp()}.json`, JSON.stringify(log, null, 1), 'application/json'); return }
+  const cols = Object.keys(log[0]), q = v => v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  downloadText(`tpr-duel-log-${logStamp()}.csv`, '\ufeff' + cols.join(',') + '\n' + log.map(r => cols.map(c => q(r[c])).join(',')).join('\n'), 'text/csv');
+}
+
 /* ---------- snap ---------- */
 function snap() {
   if (!S.vw) { return }
@@ -779,7 +842,7 @@ function openSettings() {
   const s = settings;
   $('#sSens').value = s.sens; $('#sFill').value = s.fill; $('#sDrain').checked = s.drain; $('#sAuto').checked = s.auto; $('#sZh').checked = s.zh;
   $('#sMirror').checked = s.mirror; $('#sVoice').checked = s.voice; $('#sDots').checked = s.dots; $('#sModel').value = s.model;
-  labels(); renderActs();
+  labels(); renderActs(); updateLogInfo();
   $('#diag').textContent = `Tracker: ${S.poseReady ? S.delegate + ' · ' + S.detMs.toFixed(0) + ' ms' : (S.poseErr || 'loading')} · Camera: ${S.source} ${S.vw ? S.vw + '×' + S.vh : ''} · Code ${S.code} · ${VERSION}`;
 }
 function labels() { $('#sSensV').textContent = ['very strict', 'strict', 'normal', 'easy', 'very easy'][settings.sens - 1]; $('#sFillV').textContent = settings.fill + ' s' }
@@ -790,6 +853,8 @@ function bindSettings() {
     $('#' + id).onchange = e => { settings[key] = e.target.checked; saveSettings(); applyZh() };
   $('#sModel').onchange = e => { settings.model = e.target.value; saveSettings(); S.poseReady = false; try { S.pose && S.pose.close() } catch (x) { } loadPose() };
   $('#addAct').onclick = () => { actions.push({ id: 'c' + Date.now().toString(36), rule: 'handsup', icon: '⭐', en: 'New action!', zh: '', on: true, custom: true }); saveActions(); renderActs() };
+  $('#logJson').onclick = () => exportLog('json'); $('#logCsv').onclick = () => exportLog('csv');
+  $('#logClear').onclick = () => { if (confirm('Delete the saved round log?')) { localStorage.removeItem(LS_LOG); updateLogInfo() } };
   $('#resetActs').onclick = () => { if (confirm('Restore the 10 default actions?')) { actions = clone(DEFAULT_ACTIONS); saveActions(); renderActs() } };
 }
 bindSettings();
@@ -816,7 +881,7 @@ function renderActs() {
 }
 
 // test hooks
-window.TPR_API = { nextRound, setIdle, win, snap, say, clips: () => Object.keys(IRIS_CLIPS), settings: () => settings, actions: () => actions, play: id => { nextRound(id); S.phaseT = -99 } };
+window.TPR_API = { exportLog, readLog, logRound, nextRound, setIdle, win, snap, say, clips: () => Object.keys(IRIS_CLIPS), settings: () => settings, actions: () => actions, play: id => { nextRound(id); S.phaseT = -99 } };
 
 /* ---------- start ---------- */
 if (params.has('cam') || params.has('camera')) startPhone();
