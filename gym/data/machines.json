@@ -1,0 +1,1757 @@
+{
+ "bench": {
+  "id": "bench",
+  "nameEn": "Dumbbell bench press",
+  "nameZh": "啞鈴臥推",
+  "phaseB": "R",
+  "reps": 5,
+  "roasts": [
+   "Elbows out like wings? You're a bench, not a plane.",
+   "Feet dancing? This is a bench, not a dance floor."
+  ],
+  "realVideo": false,
+  "color": "#e85d4c",
+  "roastsZh": [
+   "手肘張開像翅膀？你在臥推，不是在開飛機。",
+   "腳一直亂動？這是臥推椅，不是舞池。"
+  ],
+  "pose": "bench",
+  "short": "Bench 臥推"
+ },
+ "treadmill": {
+  "id": "treadmill",
+  "nameEn": "Treadmill",
+  "nameZh": "跑步機",
+  "phaseB": "C",
+  "duration": 30,
+  "passScore": 90,
+  "roasts": [
+   "You set it to sprint on minute one? Bold. Wrong, but bold."
+  ],
+  "realVideo": false,
+  "color": "#3ecf8e",
+  "steps": [
+   {
+    "id": "t1",
+    "en": "Clip the safety key to your clothes.",
+    "zh": "把安全夾夾在衣服上。",
+    "game": "M2",
+    "opts": {
+     "item": "clip",
+     "zone": "shirt"
+    }
+   },
+   {
+    "id": "t2",
+    "en": "Press Quick Start. Start slow. Walk first.",
+    "zh": "按「快速開始」，先慢慢走。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Quick Start",
+      "Sprint",
+      "Stop"
+     ],
+     "correct": 0
+    }
+   },
+   {
+    "id": "t3",
+    "en": "Use the arrows to go faster, a little at a time.",
+    "zh": "用箭頭鍵一點一點加速。",
+    "game": "M12",
+    "opts": {}
+   },
+   {
+    "id": "t4",
+    "en": "Stay in the middle of the belt.",
+    "zh": "保持在跑帶中間。",
+    "game": "M11",
+    "opts": {}
+   },
+   {
+    "id": "t5",
+    "en": "Too fast? Slow down with the arrows.",
+    "zh": "太快了？用箭頭鍵減速。",
+    "game": "M12",
+    "opts": {
+     "slow": true
+    }
+   },
+   {
+    "id": "t6",
+    "en": "Press Stop. Wait for the belt to stop. Then step off.",
+    "zh": "按停止鍵，等跑帶停下來再下來。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Press Stop 按停止",
+      "Wait 等它停",
+      "Step off 再下來"
+     ]
+    }
+   },
+   {
+    "id": "t7",
+    "en": "Wipe the machine.",
+    "zh": "擦乾淨機器。",
+    "game": "M8",
+    "opts": {
+     "target": 12
+    }
+   }
+  ],
+  "roastsZh": [
+   "第一分鐘就開衝刺？很勇敢。錯了，但很勇敢。"
+  ],
+  "pose": "run",
+  "short": "Treadmill 跑步機"
+ },
+ "spinbike": {
+  "id": "spinbike",
+  "nameEn": "Spin bike",
+  "nameZh": "飛輪健身車",
+  "steps": [
+   {
+    "id": "sb1",
+    "en": "Stand next to the bike. Lift your leg. The seat goes to the top of your thigh.",
+    "zh": "站在車旁抬起腿，座椅高度對齊大腿頂端。",
+    "game": "M2",
+    "opts": {
+     "item": "seat",
+     "zone": "top of thigh"
+    },
+    "src": "UuOCJlwkeXA 0:46–1:10"
+   },
+   {
+    "id": "sb2",
+    "en": "Lock the pin. Make it tight.",
+    "zh": "鎖好插銷，要鎖緊。",
+    "game": "M5",
+    "opts": {
+     "angle": 90,
+     "label": "Lock 鎖緊",
+     "action": "lock"
+    },
+    "src": "UuOCJlwkeXA 1:03; 1:38–1:42"
+   },
+   {
+    "id": "sb3",
+    "en": "Handlebars: same height as the seat, or higher.",
+    "zh": "把手和座椅一樣高，或更高。",
+    "game": "M2",
+    "opts": {
+     "item": "handlebar",
+     "zone": "seat height"
+    },
+    "src": "UuOCJlwkeXA 1:12–1:31"
+   },
+   {
+    "id": "sb4",
+    "en": "Sit down. Put your heel on the pedal at the bottom. Your leg should be straight.",
+    "zh": "坐上去，腳跟踩在最低點的踏板上，腿應該剛好伸直。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "heel",
+      "legstraight"
+     ]
+    },
+    "src": "UuOCJlwkeXA 1:45–1:55; 2:21–2:30"
+   },
+   {
+    "id": "sb5",
+    "en": "Too bent? Get off and raise the seat one notch.",
+    "zh": "太彎？下車把座椅調高一格。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Raise the seat 調高座椅",
+      "Lower the seat 調低座椅",
+      "Pedal harder 更用力踩"
+     ],
+     "correct": 0
+    },
+    "src": "UuOCJlwkeXA 1:55–2:07"
+   },
+   {
+    "id": "sb6",
+    "en": "Now pedal with the ball of your foot. Your knee stays a little bent.",
+    "zh": "用前腳掌開始踩，膝蓋保持微彎。",
+    "game": "M8",
+    "opts": {
+     "target": 14,
+     "verb": "PEDAL! 踩！"
+    },
+    "src": "csNeUKYBW0E 1:18–1:42"
+   }
+  ],
+  "roasts": [
+   "Seat too low. Your knees called. They're mad."
+  ],
+  "roastsZh": [
+   "座椅太低。你的膝蓋打電話來了，它們很生氣。"
+  ],
+  "phaseB": "C",
+  "duration": 20,
+  "passScore": 85,
+  "color": "#ffb347",
+  "pose": "cycle",
+  "short": "Spin bike 飛輪",
+  "realVideo": false
+ },
+ "rower": {
+  "id": "rower",
+  "nameEn": "Rowing machine",
+  "nameZh": "划船機",
+  "steps": [
+   {
+    "id": "rw1",
+    "en": "Set the damper between 3 and 5.",
+    "zh": "風阻調節桿調在3到5之間。",
+    "game": "M12",
+    "opts": {
+     "label": "Resistance 2–5 阻力"
+    },
+    "src": "6_eLpWiNijE 0:04–0:13"
+   },
+   {
+    "id": "rw2",
+    "en": "Put your feet in. Pull the straps over your feet.",
+    "zh": "腳放進去，綁帶綁在腳背上。",
+    "game": "M2",
+    "opts": {
+     "item": "strap",
+     "zone": "top of foot"
+    },
+    "src": "6_eLpWiNijE 0:14–0:19"
+   },
+   {
+    "id": "rw3",
+    "en": "Press Menu, then Just Row.",
+    "zh": "按「選單」，再按「直接划」。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Menu → Just Row 選單→直接划",
+      "Off 關機",
+      "Race 比賽"
+     ],
+     "correct": 0
+    },
+    "src": "6_eLpWiNijE 0:19–0:25"
+   },
+   {
+    "id": "rw4",
+    "en": "Hold the handle. Chest up. Back straight.",
+    "zh": "握住把手，挺胸，背打直。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "hands",
+      "chest",
+      "back"
+     ]
+    },
+    "src": "6_eLpWiNijE 0:25–0:29"
+   },
+   {
+    "id": "rw5",
+    "en": "Push with your legs first. Lean back a little. Pull the handle to below your ribs.",
+    "zh": "先用腿推，身體稍微後仰，把手拉到肋骨下方。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Legs 腿",
+      "Body 身體",
+      "Arms 手"
+     ]
+    },
+    "src": "6_eLpWiNijE 0:27–0:37; 4zWu1yuJ0_g 0:26–0:46"
+   },
+   {
+    "id": "rw6",
+    "en": "Go back: arms, body, then legs.",
+    "zh": "回去時：手、身體、再來腿。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Arms 手",
+      "Body 身體",
+      "Legs 腿"
+     ]
+    },
+    "src": "6_eLpWiNijE 0:41–0:45; 4zWu1yuJ0_g 1:02–1:07, 1:28"
+   },
+   {
+    "id": "rw7",
+    "en": "Find a smooth rhythm.",
+    "zh": "找到順暢的節奏。",
+    "game": "M7",
+    "opts": {},
+    "src": "6_eLpWiNijE 0:47–0:51"
+   }
+  ],
+  "roasts": [
+   "Arms first? That's not rowing. That's pulling a door that says PUSH."
+  ],
+  "roastsZh": [
+   "先用手拉？那不是划船，那是在拉一扇寫著「推」的門。"
+  ],
+  "phaseB": "C",
+  "duration": 20,
+  "passScore": 85,
+  "color": "#5ec8f2",
+  "pose": "row",
+  "short": "Rower 划船機",
+  "realVideo": false
+ },
+ "legpress": {
+  "id": "legpress",
+  "nameEn": "Leg press",
+  "nameZh": "腿推機",
+  "steps": [
+   {
+    "id": "lp1",
+    "en": "Move the seat. Your knees are at about 90 degrees.",
+    "zh": "調整座椅，膝蓋大約90度。",
+    "game": "M5",
+    "opts": {
+     "angle": 90,
+     "label": "Knees 膝蓋"
+    },
+    "src": "p5dCqF7wWUw 0:11–0:15"
+   },
+   {
+    "id": "lp2",
+    "en": "Pick a light weight with the pin.",
+    "zh": "用插銷選輕一點的重量。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light 輕",
+      "Medium 中",
+      "Heavy 重"
+     ],
+     "correct": 0
+    },
+    "src": "p5dCqF7wWUw 0:15–0:24"
+   },
+   {
+    "id": "lp3",
+    "en": "Feet on the plate, hip width.",
+    "zh": "雙腳放在踏板上，與臀同寬。",
+    "game": "M2",
+    "opts": {
+     "item": "feet",
+     "zone": "plate"
+    },
+    "src": "p5dCqF7wWUw 0:24–0:30"
+   },
+   {
+    "id": "lp4",
+    "en": "Hold the handles. Back flat on the seat.",
+    "zh": "握住把手，背貼緊椅背。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "hands",
+      "back"
+     ]
+    },
+    "src": "p5dCqF7wWUw 0:34–0:39"
+   },
+   {
+    "id": "lp5",
+    "en": "Push through your heels. Keep your heels on the plate.",
+    "zh": "用腳跟推，腳跟不要離開踏板。",
+    "game": "M6",
+    "opts": {
+     "action": "lift"
+    },
+    "src": "QwBvFgAVOTo 0:54–1:11; ETOAyWM6i6A 1:42–1:58"
+   },
+   {
+    "id": "lp6",
+    "en": "Don't lock your knees.",
+    "zh": "膝蓋不要打直鎖死。",
+    "game": "M12",
+    "opts": {
+     "label": "Stop before red 紅色前停"
+    },
+    "src": "p5dCqF7wWUw 0:45–0:47; ETOAyWM6i6A 2:14–2:40"
+   },
+   {
+    "id": "lp7",
+    "en": "Come back slowly.",
+    "zh": "慢慢回來。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "p5dCqF7wWUw 0:47–0:51"
+   }
+  ],
+  "roasts": [
+   "Knees locked? Your knees are not a door. Stop locking them."
+  ],
+  "roastsZh": [
+   "膝蓋鎖死？你的膝蓋不是門，別再鎖了。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#c38bff",
+  "pose": "legpress",
+  "short": "Leg press 腿推機",
+  "realVideo": false
+ },
+ "latpulldown": {
+  "id": "latpulldown",
+  "nameEn": "Lat pulldown",
+  "nameZh": "滑輪下拉",
+  "steps": [
+   {
+    "id": "ld1",
+    "en": "Sit down. Lower the top pad onto your legs.",
+    "zh": "坐下，把上方護墊壓到大腿上。",
+    "game": "M2",
+    "opts": {
+     "item": "pad",
+     "zone": "thighs"
+    },
+    "src": "AOpi-p0cJkc 0:22–0:35; kwJeh3QyhVE 0:05–0:16"
+   },
+   {
+    "id": "ld2",
+    "en": "Pick a light weight.",
+    "zh": "選輕一點的重量。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light 輕",
+      "Medium 中",
+      "Heavy 重"
+     ],
+     "correct": 0
+    },
+    "src": "AOpi-p0cJkc 0:38–0:43"
+   },
+   {
+    "id": "ld3",
+    "en": "Stand up. Hold the bar a little wider than your shoulders.",
+    "zh": "站起來，雙手握橫桿，比肩膀稍寬。",
+    "game": "M2",
+    "opts": {
+     "item": "hands",
+     "zone": "shoulder width"
+    },
+    "src": "AOpi-p0cJkc 0:45–0:50"
+   },
+   {
+    "id": "ld4",
+    "en": "Sit down slowly. Put your legs under the pads.",
+    "zh": "慢慢坐下，雙腿卡進護墊下。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Hold the bar 握桿",
+      "Sit down 坐下",
+      "Legs under pads 腿卡好"
+     ]
+    },
+    "src": "AOpi-p0cJkc 0:56–1:07"
+   },
+   {
+    "id": "ld5",
+    "en": "Chest up. Lean back a little.",
+    "zh": "挺胸，身體稍微後仰。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "chest"
+     ]
+    },
+    "src": "AOpi-p0cJkc 1:10; kwJeh3QyhVE 0:43–0:47"
+   },
+   {
+    "id": "ld6",
+    "en": "Pull the bar down to your upper chest. Elbows go down and back.",
+    "zh": "把桿子拉到上胸，手肘往下往後。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "PULL 往下拉"
+    },
+    "src": "AOpi-p0cJkc 1:12–1:15; kwJeh3QyhVE 0:47–0:52"
+   },
+   {
+    "id": "ld7",
+    "en": "Let it go up slowly. Don't rush.",
+    "zh": "慢慢放回去，不要急。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "AOpi-p0cJkc 1:13–1:25"
+   }
+  ],
+  "roasts": [
+   "Yanking it like a lawn mower? Slow down, champ."
+  ],
+  "roastsZh": [
+   "像拉割草機一樣猛拉？慢一點，冠軍。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#ff7eb6",
+  "pose": "pulldown",
+  "short": "Lat pulldown 下拉",
+  "realVideo": false
+ },
+ "chestpress": {
+  "id": "chestpress",
+  "nameEn": "Chest press",
+  "nameZh": "坐姿推胸機",
+  "steps": [
+   {
+    "id": "cp1",
+    "en": "Move the seat. The handles are in line with your chest.",
+    "zh": "調整座椅，把手要對齊胸口。",
+    "game": "M2",
+    "opts": {
+     "item": "seat",
+     "zone": "chest line"
+    },
+    "src": "sqNwDkUU_Ps 0:09–0:16; n8TOta_pfr4 0:22–0:25"
+   },
+   {
+    "id": "cp2",
+    "en": "Pick a light weight with the pin.",
+    "zh": "用插銷選輕一點的重量。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light 輕",
+      "Medium 中",
+      "Heavy 重"
+     ],
+     "correct": 0
+    },
+    "src": "sqNwDkUU_Ps 0:18–0:24"
+   },
+   {
+    "id": "cp3",
+    "en": "Sit back. Feet flat on the floor.",
+    "zh": "坐好靠背，雙腳踩穩。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "back",
+      "feet"
+     ]
+    },
+    "src": "sqNwDkUU_Ps 0:25–0:28; n8TOta_pfr4 0:29–0:32"
+   },
+   {
+    "id": "cp4",
+    "en": "Wrists straight. Shoulders back and down.",
+    "zh": "手腕打直，肩膀往後往下。",
+    "game": "M5",
+    "opts": {
+     "angle": 0,
+     "label": "Wrist 手腕"
+    },
+    "src": "gNBU7hmW2EU 1:21–1:40; sqNwDkUU_Ps 0:42–0:49"
+   },
+   {
+    "id": "cp5",
+    "en": "Breathe out and push the handles away.",
+    "zh": "吐氣，把把手往前推。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "PUSH 往前推"
+    },
+    "src": "sqNwDkUU_Ps 0:28–0:33; n8TOta_pfr4 0:32–0:37"
+   },
+   {
+    "id": "cp6",
+    "en": "Breathe in and come back slowly. Don't let the weights bang.",
+    "zh": "吸氣，慢慢回來，不要讓配重片撞在一起。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "sqNwDkUU_Ps 0:35–0:40; n8TOta_pfr4 0:37–0:49"
+   }
+  ],
+  "roasts": [
+   "Bang, bang, bang. Is that a workout or a drum solo?"
+  ],
+  "roastsZh": [
+   "砰、砰、砰。這是訓練還是打鼓獨奏？"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#f25f5c",
+  "pose": "seatpress",
+  "short": "Chest press 推胸",
+  "realVideo": false
+ },
+ "shoulderpress": {
+  "id": "shoulderpress",
+  "nameEn": "Shoulder press",
+  "nameZh": "坐姿肩推機",
+  "steps": [
+   {
+    "id": "sp1",
+    "en": "Move the seat. The handles are at your shoulders.",
+    "zh": "調整座椅，把手和肩膀一樣高。",
+    "game": "M2",
+    "opts": {
+     "item": "seat",
+     "zone": "below shoulders"
+    },
+    "src": "TnhIyp4kmO8 0:07–0:14"
+   },
+   {
+    "id": "sp2",
+    "en": "Pick a light weight.",
+    "zh": "選輕一點的重量。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light 輕",
+      "Medium 中",
+      "Heavy 重"
+     ],
+     "correct": 0
+    },
+    "src": "TnhIyp4kmO8 0:16–0:22; oAadscMCGLU 0:12–0:17"
+   },
+   {
+    "id": "sp3",
+    "en": "Sit back. Hold the handles.",
+    "zh": "背靠好，握住把手。",
+    "game": "M2",
+    "opts": {
+     "item": "hands",
+     "zone": "handles"
+    },
+    "src": "TnhIyp4kmO8 0:22–0:27"
+   },
+   {
+    "id": "sp4",
+    "en": "Shoulder blades back and down.",
+    "zh": "肩胛骨往後往下。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "blades"
+     ]
+    },
+    "src": "TnhIyp4kmO8 0:29–0:31"
+   },
+   {
+    "id": "sp5",
+    "en": "Push the handles up over your head. Don't lock your elbows.",
+    "zh": "把把手往頭上推，手肘不要鎖死。",
+    "game": "M12",
+    "opts": {
+     "label": "Stop before lock 鎖死前停"
+    },
+    "src": "TnhIyp4kmO8 0:31–0:37"
+   },
+   {
+    "id": "sp6",
+    "en": "Bring them down slowly.",
+    "zh": "慢慢放下來。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "TnhIyp4kmO8 0:37–0:43"
+   }
+  ],
+  "roasts": [
+   "Elbows locked like a robot. Beep boop. Unlock them."
+  ],
+  "roastsZh": [
+   "手肘鎖得像機器人。嗶嗶。解鎖吧。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#ffd23f",
+  "pose": "overhead",
+  "short": "Shoulder press 肩推",
+  "realVideo": false
+ },
+ "cablerow": {
+  "id": "cablerow",
+  "nameEn": "Seated cable row",
+  "nameZh": "坐姿划船",
+  "steps": [
+   {
+    "id": "cr1",
+    "en": "Sit down. Feet on the foot plate. Knees a little bent.",
+    "zh": "坐下，腳踩踏板，膝蓋微彎。",
+    "game": "M2",
+    "opts": {
+     "item": "feet",
+     "zone": "foot plate"
+    },
+    "src": "xQNrFHEMhI4 0:16–0:28"
+   },
+   {
+    "id": "cr2",
+    "en": "Hold the handle. Sit up tall. Chest out.",
+    "zh": "握住把手，坐直，挺胸。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "back",
+      "chest"
+     ]
+    },
+    "src": "xQNrFHEMhI4 0:28–0:46"
+   },
+   {
+    "id": "cr3",
+    "en": "Keep your body still.",
+    "zh": "身體保持不動。",
+    "game": "M11",
+    "opts": {},
+    "src": "xQNrFHEMhI4 0:48–0:51"
+   },
+   {
+    "id": "cr4",
+    "en": "Breathe out. Pull the handle to your stomach. Elbows close to your body.",
+    "zh": "吐氣，把把手拉到腹部，手肘貼近身體。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "PULL 拉"
+    },
+    "src": "xQNrFHEMhI4 0:51–1:00"
+   },
+   {
+    "id": "cr5",
+    "en": "Squeeze your back for one second.",
+    "zh": "背部用力夾緊一秒。",
+    "game": "M14",
+    "opts": {
+     "seconds": 2,
+     "verb": "SQUEEZE 夾緊"
+    },
+    "src": "xQNrFHEMhI4 1:02–1:07"
+   },
+   {
+    "id": "cr6",
+    "en": "Breathe in. Go back slowly.",
+    "zh": "吸氣，慢慢回去。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "xQNrFHEMhI4 1:07–1:11"
+   }
+  ],
+  "roasts": [
+   "Swinging back and forth? This is a row, not a rocking chair."
+  ],
+  "roastsZh": [
+   "前後搖？這是划船，不是搖椅。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#4ecdc4",
+  "pose": "seatrow",
+  "short": "Cable row 坐姿划船",
+  "realVideo": false
+ },
+ "squatrack": {
+  "id": "squatrack",
+  "nameEn": "Squat rack",
+  "nameZh": "深蹲架",
+  "steps": [
+   {
+    "id": "sq1",
+    "en": "Set both hooks at the same height, just below your shoulders.",
+    "zh": "兩邊掛鉤調到一樣高，略低於肩膀。",
+    "game": "M2",
+    "opts": {
+     "item": "hooks",
+     "zone": "below shoulders"
+    },
+    "src": "zZhGaQzbSM0 0:11–0:25"
+   },
+   {
+    "id": "sq2",
+    "en": "Set the safety bars a little below your lowest squat.",
+    "zh": "安全槓調到比你蹲最低時再低一點。",
+    "game": "M2",
+    "opts": {
+     "item": "safety",
+     "zone": "below squat"
+    },
+    "src": "zZhGaQzbSM0 0:43–1:00"
+   },
+   {
+    "id": "sq3",
+    "en": "Test with just the bar first.",
+    "zh": "先用空槓試一次。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Bar only 空槓",
+      "Big plates 大槓片",
+      "Friend on the bar 朋友"
+     ],
+     "correct": 0
+    },
+    "src": "zZhGaQzbSM0 0:52–0:56 (empty-bar squat used to set the safety bars)"
+   },
+   {
+    "id": "sq4",
+    "en": "Hands even on the bar. Stand in the middle.",
+    "zh": "雙手在槓上對稱，人站在正中間。",
+    "game": "M2",
+    "opts": {
+     "item": "hands",
+     "zone": "even 對稱"
+    },
+    "src": "zZhGaQzbSM0 1:05–1:18"
+   },
+   {
+    "id": "sq5",
+    "en": "Bar on your upper back, not your neck. Stand up. Take two small steps back.",
+    "zh": "槓放在上背，不是脖子。站起來，往後退兩小步。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Bar on back 槓上背",
+      "Stand up 站起",
+      "Step back 退一步"
+     ]
+    },
+    "src": "zZhGaQzbSM0 0:41, 0:54 (keyframes)"
+   },
+   {
+    "id": "sq6",
+    "en": "Squat down. Knees follow your toes. Stand back up.",
+    "zh": "蹲下，膝蓋跟著腳尖方向，再站起來。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "SQUAT 蹲"
+    },
+    "src": "zZhGaQzbSM0 0:54–1:00 (keyframes)"
+   },
+   {
+    "id": "sq7",
+    "en": "Too heavy? Set the bar down on the safety bars.",
+    "zh": "太重了？把槓放在安全槓上。",
+    "game": "M13",
+    "opts": {
+     "cards": [
+      "Drop it and run 丟了就跑",
+      "Set it on the safety bars 放到安全槓"
+     ],
+     "correct": 1
+    },
+    "src": "zZhGaQzbSM0 0:58–1:01 (\"so that it can catch the bar should you fail\")"
+   }
+  ],
+  "roasts": [
+   "On your tiptoes to unrack? You're not a ballerina. Lower the hooks."
+  ],
+  "roastsZh": [
+   "踮腳尖才拿得下槓？你不是芭蕾舞者。把掛鉤調低。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#ff9f1c",
+  "pose": "squat",
+  "short": "Squat rack 深蹲架",
+  "realVideo": false
+ },
+ "kettlebell": {
+  "id": "kettlebell",
+  "nameEn": "Kettlebell swing",
+  "nameZh": "壺鈴擺盪",
+  "steps": [
+   {
+    "id": "kb1",
+    "en": "Feet shoulder width. The bell is about 30 cm in front of you.",
+    "zh": "雙腳與肩同寬，壺鈴放在前方約30公分。",
+    "game": "M2",
+    "opts": {
+     "item": "feet",
+     "zone": "shoulder width"
+    },
+    "src": "bDCeXbMJVNs 0:40–0:44"
+   },
+   {
+    "id": "kb2",
+    "en": "Push your hips back. Back flat. Chest up.",
+    "zh": "屁股往後推，背打平，挺胸。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "back",
+      "chest"
+     ]
+    },
+    "src": "bDCeXbMJVNs 0:44–0:57; sSESeQAir2M 0:12–0:20"
+   },
+   {
+    "id": "kb3",
+    "en": "Hike the bell back between your legs.",
+    "zh": "把壺鈴往後盪到兩腿之間。",
+    "game": "M3",
+    "opts": {
+     "dir": "back"
+    },
+    "src": "bDCeXbMJVNs 1:06–1:23"
+   },
+   {
+    "id": "kb4",
+    "en": "Squeeze your glutes. Snap your hips forward. Stand tall.",
+    "zh": "夾臀，髖部往前送，站直。",
+    "game": "M12",
+    "opts": {
+     "label": "Snap the hips 送髖"
+    },
+    "src": "bDCeXbMJVNs 1:41–1:49"
+   },
+   {
+    "id": "kb5",
+    "en": "The bell floats up, between belly and chest height. Arms stay long.",
+    "zh": "壺鈴往上飄到肚子和胸口之間的高度，手臂保持伸直放鬆。",
+    "game": "M7",
+    "opts": {},
+    "src": "bDCeXbMJVNs 1:58–2:06"
+   },
+   {
+    "id": "kb6",
+    "en": "It's a hip move, not a squat.",
+    "zh": "這是髖部動作，不是深蹲。",
+    "game": "M13",
+    "opts": {
+     "cards": [
+      "Hip move 髖部動作",
+      "Squat 深蹲"
+     ],
+     "correct": 0
+    },
+    "src": "sSESeQAir2M 0:37–0:47"
+   },
+   {
+    "id": "kb7",
+    "en": "To stop, swing it back and set it down.",
+    "zh": "要停時，往後盪再放回地上。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Swing back 往後盪",
+      "Set down 放下",
+      "Stand up 站起來"
+     ]
+    },
+    "src": "bDCeXbMJVNs 2:28–2:36"
+   }
+  ],
+  "roasts": [
+   "That's a squat with extra steps. Hips, bro. Hips."
+  ],
+  "roastsZh": [
+   "那是多了幾個步驟的深蹲。髖部啦，髖部。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#9b5de5",
+  "pose": "swing",
+  "short": "Kettlebell 壺鈴",
+  "realVideo": false
+ },
+ "jumprope": {
+  "id": "jumprope",
+  "nameEn": "Jump rope",
+  "nameZh": "跳繩",
+  "steps": [
+   {
+    "id": "jr1",
+    "en": "Check the rope. Step on the middle with one foot. The handles reach your armpits.",
+    "zh": "檢查繩長：一腳踩在繩子中間，握把拉到腋下高度。",
+    "game": "M2",
+    "opts": {
+     "item": "handles",
+     "zone": "armpits"
+    },
+    "src": "xBE5wt6G0ww 0:48–0:58"
+   },
+   {
+    "id": "jr2",
+    "en": "Start with the rope behind your legs.",
+    "zh": "繩子先放在小腿後面。",
+    "game": "M2",
+    "opts": {
+     "item": "rope",
+     "zone": "behind legs"
+    },
+    "src": "IFgQfVQT_68 0:58–1:10"
+   },
+   {
+    "id": "jr3",
+    "en": "Elbows in. Hands at your waist.",
+    "zh": "手肘夾近，手放在腰旁。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "elbows",
+      "hands"
+     ]
+    },
+    "src": "u3zgHI8QnqE 0:39–0:47"
+   },
+   {
+    "id": "jr4",
+    "en": "Turn the rope with your wrists, not your arms.",
+    "zh": "用手腕甩繩，不是整隻手臂。",
+    "game": "M13",
+    "opts": {
+     "cards": [
+      "Wrists 手腕",
+      "Whole arms 整隻手臂"
+     ],
+     "correct": 0
+    },
+    "src": "IFgQfVQT_68 0:16–0:26"
+   },
+   {
+    "id": "jr5",
+    "en": "Jump low. Just over the rope.",
+    "zh": "跳低一點，剛好過繩就好。",
+    "game": "M7",
+    "opts": {},
+    "src": "u3zgHI8QnqE 0:12–0:30"
+   },
+   {
+    "id": "jr6",
+    "en": "Look forward.",
+    "zh": "眼睛看前方。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "gaze"
+     ]
+    },
+    "src": "u3zgHI8QnqE 1:30–1:38"
+   }
+  ],
+  "roasts": [
+   "You're jumping like the floor is lava. It's not. Jump lower."
+  ],
+  "roastsZh": [
+   "你跳得像地板是岩漿。不是啦，跳低一點。"
+  ],
+  "phaseB": "C",
+  "duration": 20,
+  "passScore": 85,
+  "color": "#00bbf9",
+  "pose": "jump",
+  "short": "Jump rope 跳繩",
+  "realVideo": false
+ },
+ "elliptical": {
+  "id": "elliptical",
+  "nameEn": "Elliptical",
+  "nameZh": "橢圓機",
+  "steps": [
+   {
+    "id": "el1",
+    "en": "Move the foot pedal down first.",
+    "zh": "先把踏板轉到下方。",
+    "game": "M5",
+    "opts": {
+     "angle": 180,
+     "label": "Pedal down 踏板往下"
+    },
+    "src": "YWfswVvOaiI 0:22–0:30"
+   },
+   {
+    "id": "el2",
+    "en": "Hold a handle. Step on.",
+    "zh": "握住把手，踏上去。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Hold a handle 握把手",
+      "Step on 踏上去"
+     ]
+    },
+    "src": "YWfswVvOaiI 0:30–0:41; sHMemwz_HPU 0:07–0:11"
+   },
+   {
+    "id": "el3",
+    "en": "Press Quick Start.",
+    "zh": "按「快速開始」。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Quick Start 快速開始",
+      "Stop 停止",
+      "Max 最大"
+     ],
+     "correct": 0
+    },
+    "src": "sHMemwz_HPU 0:11–0:15"
+   },
+   {
+    "id": "el4",
+    "en": "Stand tall. Hands at or below your shoulders.",
+    "zh": "站直，手不要高過肩膀。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "chest",
+      "hands"
+     ]
+    },
+    "src": "YWfswVvOaiI 0:44–0:57; 1:13–1:24"
+   },
+   {
+    "id": "el5",
+    "en": "Keep your feet flat on the pedals.",
+    "zh": "腳掌平貼踏板。",
+    "game": "M11",
+    "opts": {},
+    "src": "YWfswVvOaiI 1:05–1:13; 1:32–1:41"
+   },
+   {
+    "id": "el6",
+    "en": "Go up in resistance slowly.",
+    "zh": "阻力慢慢往上加。",
+    "game": "M12",
+    "opts": {
+     "label": "Resistance 阻力"
+    },
+    "src": "sHMemwz_HPU 0:21–0:31 (captions: arrow buttons); visual ✔B: console **Level** buttons, no arrow overlay"
+   },
+   {
+    "id": "el7",
+    "en": "To finish, slow down to a full stop. Then step off.",
+    "zh": "結束時慢慢停下，完全停止再下來。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "Slow down 減速",
+      "Full stop 完全停",
+      "Step off 下來"
+     ]
+    },
+    "src": "sHMemwz_HPU 1:13–1:20"
+   }
+  ],
+  "roasts": [
+   "Hunched over like you're reading your phone? Stand up. The phone can wait."
+  ],
+  "roastsZh": [
+   "駝背像在看手機？站直，手機可以等。"
+  ],
+  "phaseB": "C",
+  "duration": 20,
+  "passScore": 85,
+  "color": "#06d6a0",
+  "pose": "elliptical",
+  "short": "Elliptical 橢圓機",
+  "realVideo": true,
+  "realVideoUrl": "https://www.youtube-nocookie.com/embed/sHMemwz_HPU?start=7&end=31&rel=0&playsinline=1",
+  "videoSrc": "https://www.youtube.com/watch?v=sHMemwz_HPU&t=7s (7–31 s)"
+ },
+ "legcurl": {
+  "id": "legcurl",
+  "nameEn": "Lying leg curl",
+  "nameZh": "俯臥腿彎舉",
+  "steps": [
+   {
+    "id": "lc1",
+    "en": "Pick the weight first.",
+    "zh": "先選重量。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light 輕",
+      "Medium 中",
+      "Heavy 重"
+     ],
+     "correct": 0
+    },
+    "src": "HzV1QIipc3Q 0:06–0:09"
+   },
+   {
+    "id": "lc2",
+    "en": "Set the leg pad for your height. Your knees line up with the machine's pivot.",
+    "zh": "依身高調整腿部護墊，膝蓋對齊機器的轉軸。",
+    "game": "M2",
+    "opts": {
+     "item": "pad",
+     "zone": "your height"
+    },
+    "src": "HzV1QIipc3Q 0:17–0:45; jxctD6fL_FQ 0:03"
+   },
+   {
+    "id": "lc3",
+    "en": "Lie face down. Knees just off the bench. The pad sits on the back of your legs, above your heels.",
+    "zh": "趴下，膝蓋剛好在椅墊外。護墊壓在小腿後側、腳跟上方。",
+    "game": "M2",
+    "opts": {
+     "item": "pad",
+     "zone": "above heels"
+    },
+    "src": "jxctD6fL_FQ 0:03–0:12 (captions: \"a couple inches under your calves\"); visual ✔B 0:10–0:20: roller just above the heels / Achilles"
+   },
+   {
+    "id": "lc4",
+    "en": "Set the start angle in the middle, not too low.",
+    "zh": "起始角度調在中間，不要太低。",
+    "game": "M5",
+    "opts": {
+     "angle": 45,
+     "label": "Start angle 起始角度"
+    },
+    "src": "HzV1QIipc3Q 0:54–1:28"
+   },
+   {
+    "id": "lc5",
+    "en": "Hold the handles. Curl your legs up. Your upper legs stay on the pad.",
+    "zh": "抓住把手，把腿往上勾，大腿貼住墊子。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "CURL 勾起"
+    },
+    "src": "jxctD6fL_FQ 0:20–0:28 (\"without lifting your upper legs from the pad\")"
+   },
+   {
+    "id": "lc6",
+    "en": "Lower the weight back down.",
+    "zh": "再把重量放回去。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "jxctD6fL_FQ 0:30–0:34 visual ✔B (chapter \"Contracting and returning\"; legs lower toward straight). The cut caption \"hold for a …\" was not seen on screen, so \"hold one second\" was dropped."
+   }
+  ],
+  "roasts": [
+   "Legs flying off the pad? The pad misses you. Stay down."
+  ],
+  "roastsZh": [
+   "腿飛離墊子？墊子很想你，待著別動。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#ef476f",
+  "pose": "legcurl",
+  "short": "Leg curl 腿彎舉",
+  "realVideo": false
+ },
+ "legext": {
+  "id": "legext",
+  "nameEn": "Leg extension",
+  "nameZh": "腿伸展機",
+  "steps": [
+   {
+    "id": "le1",
+    "en": "Move the back pad. The back of your knees sits at the edge of the seat.",
+    "zh": "調整椅背，讓膝窩靠在座位前緣。",
+    "game": "M2",
+    "opts": {
+     "item": "knees",
+     "zone": "seat edge"
+    },
+    "src": "YyvSfVjQeL0 0:20–0:35 visual ✔B (Spanish captions: back of the knees at the edge of the seat)"
+   },
+   {
+    "id": "le2",
+    "en": "Set the shin pad just above your ankles.",
+    "zh": "小腿護墊放在腳踝上方。",
+    "game": "M2",
+    "opts": {
+     "item": "shin pad",
+     "zone": "above ankles"
+    },
+    "src": "swZQC689o9U 0:50–1:07"
+   },
+   {
+    "id": "le3",
+    "en": "Sit back. Hold the handles.",
+    "zh": "坐好靠背，握住兩側把手。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "back",
+      "hands"
+     ]
+    },
+    "src": "YyvSfVjQeL0 1:31–1:41; swZQC689o9U 1:15–1:33"
+   },
+   {
+    "id": "le4",
+    "en": "Breathe out. Lift your legs up.",
+    "zh": "吐氣，把腿往上抬。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "LIFT 抬"
+    },
+    "src": "YyvSfVjQeL0 1:41–1:55"
+   },
+   {
+    "id": "le5",
+    "en": "Lower slowly. Stop before the weights touch.",
+    "zh": "慢慢放下，配重片快碰到前就停。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "YyvSfVjQeL0 1:44–1:50; swZQC689o9U 1:41–1:51"
+   }
+  ],
+  "roasts": [
+   "Kicking like a football? Slow down. The ball isn't real."
+  ],
+  "roastsZh": [
+   "踢得像在踢足球？慢一點，球不是真的。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#118ab2",
+  "pose": "legext",
+  "short": "Leg extension 腿伸展",
+  "realVideo": false
+ },
+ "pullup": {
+  "id": "pullup",
+  "nameEn": "Assisted pull-up",
+  "nameZh": "輔助引體向上機",
+  "steps": [
+   {
+    "id": "pu1",
+    "en": "Stand on the steps. Pick a weight with the pin. More weight = more help.",
+    "zh": "站上踏階，用插銷選重量。越重＝幫越多。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "More weight = more help 越重越幫忙",
+      "More weight = harder 越重越難"
+     ],
+     "correct": 0
+    },
+    "src": "wFj808u2HWU 0:14–0:25"
+   },
+   {
+    "id": "pu2",
+    "en": "Hold the handles, a little wider than your shoulders.",
+    "zh": "握住把手，比肩膀稍寬。",
+    "game": "M2",
+    "opts": {
+     "item": "hands",
+     "zone": "wider than shoulders"
+    },
+    "src": "wFj808u2HWU 0:25–0:28"
+   },
+   {
+    "id": "pu3",
+    "en": "Kneel on the pad, one leg at a time.",
+    "zh": "一次一隻腳，跪到墊子上。",
+    "game": "M10",
+    "opts": {
+     "cards": [
+      "One knee 一隻腳",
+      "Other knee 另一隻腳"
+     ]
+    },
+    "src": "wFj808u2HWU 0:31–0:37"
+   },
+   {
+    "id": "pu4",
+    "en": "Arms straight. This is the start.",
+    "zh": "手臂伸直，這是起始位置。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "hands"
+     ]
+    },
+    "src": "wFj808u2HWU 0:37–0:41"
+   },
+   {
+    "id": "pu5",
+    "en": "Pull up until your chin is over your hands. Elbows go down.",
+    "zh": "往上拉到下巴高過手，手肘往下。",
+    "game": "M6",
+    "opts": {
+     "action": "lift",
+     "verb": "PULL UP 往上拉"
+    },
+    "src": "wFj808u2HWU 0:41–0:48; 0:53–0:58"
+   },
+   {
+    "id": "pu6",
+    "en": "Go down slowly. No swinging.",
+    "zh": "慢慢下去，不要晃。",
+    "game": "M6",
+    "opts": {
+     "action": "lower"
+    },
+    "src": "wFj808u2HWU 0:48–0:51; eGo4IYlbE5g 0:30–0:40"
+   }
+  ],
+  "roasts": [
+   "Kicking your legs like you're swimming? Wrong sport."
+  ],
+  "roastsZh": [
+   "腳亂踢像在游泳？運動項目錯了。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#ffbe0b",
+  "pose": "pullup",
+  "short": "Assisted pull-up 輔助引體",
+  "realVideo": true,
+  "realVideoUrl": "https://www.youtube-nocookie.com/embed/wFj808u2HWU?start=14&end=60&rel=0&playsinline=1",
+  "videoSrc": "https://www.youtube.com/watch?v=wFj808u2HWU&t=14s (14–60 s)"
+ },
+ "plank": {
+  "id": "plank",
+  "nameEn": "Plank",
+  "nameZh": "棒式",
+  "phaseB": "H",
+  "hold": 10,
+  "roasts": [
+   "Hips up in the sky like a mountain? That's not a plank, that's a tent."
+  ],
+  "realVideo": true,
+  "realVideoUrl": "https://www.youtube-nocookie.com/embed/rerKy2AEHz4?start=11&end=53&rel=0&playsinline=1",
+  "color": "#7aa2ff",
+  "steps": [
+   {
+    "id": "p1",
+    "en": "Elbows under your shoulders.",
+    "zh": "手肘在肩膀正下方。",
+    "game": "M2",
+    "opts": {
+     "item": "elbows",
+     "zone": "shoulders"
+    },
+    "src": "rerKy2AEHz4"
+   },
+   {
+    "id": "p2",
+    "en": "Look at the floor just in front of your hands.",
+    "zh": "眼睛看手前方一點的地板。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "gaze"
+     ]
+    },
+    "src": "rerKy2AEHz4"
+   },
+   {
+    "id": "p3",
+    "en": "New? Start on your knees.",
+    "zh": "新手？先從跪姿開始。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Knees 跪姿",
+      "Toes 腳尖"
+     ],
+     "correct": 0
+    },
+    "src": "rerKy2AEHz4"
+   },
+   {
+    "id": "p4",
+    "en": "Lift your hips. Make a straight line from head to knees or feet.",
+    "zh": "抬起臀部，從頭到膝蓋（或腳）成一直線。",
+    "game": "M11",
+    "opts": {},
+    "src": "rerKy2AEHz4"
+   },
+   {
+    "id": "p5",
+    "en": "Hold for 10 to 30 seconds.",
+    "zh": "撐10到30秒。",
+    "game": "M14",
+    "opts": {
+     "seconds": 8
+    },
+    "src": "rerKy2AEHz4"
+   },
+   {
+    "id": "p6",
+    "en": "Back hurts or your lower back drops? Stop.",
+    "zh": "背痛或下背塌下去？停下來。",
+    "game": "M13",
+    "opts": {
+     "correct": 1,
+     "cards": [
+      "Keep going 繼續撐",
+      "Stop 停下來"
+     ]
+    },
+    "src": "rerKy2AEHz4"
+   }
+  ],
+  "roastsZh": [
+   "屁股翹到天上像座山？那不是棒式，那是帳篷。"
+  ],
+  "pose": "plank",
+  "short": "Plank 棒式",
+  "videoSrc": "https://www.youtube.com/watch?v=rerKy2AEHz4&t=11s (11–53 s)"
+ },
+ "ropes": {
+  "id": "ropes",
+  "nameEn": "Battle ropes",
+  "nameZh": "戰繩",
+  "steps": [
+   {
+    "id": "br1",
+    "en": "Face the anchor. Step back until the rope has a little slack.",
+    "zh": "面向固定點，往後退到繩子稍微鬆。",
+    "game": "M2",
+    "opts": {
+     "item": "feet",
+     "zone": "a little slack"
+    },
+    "src": "pQb2xIGioyQ 0:20–0:33"
+   },
+   {
+    "id": "br2",
+    "en": "Feet wide. Knees bent. Hips back.",
+    "zh": "雙腳打開，膝蓋彎，臀部往後。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "feet",
+      "knees",
+      "hips"
+     ]
+    },
+    "src": "zw0OMi00X5g 0:19–0:28; pQb2xIGioyQ 0:38–0:46"
+   },
+   {
+    "id": "br3",
+    "en": "Hold the ends tight.",
+    "zh": "握緊繩頭。",
+    "game": "M14",
+    "opts": {
+     "seconds": 3,
+     "verb": "GRIP 握緊"
+    },
+    "src": "zw0OMi00X5g 0:19–0:22"
+   },
+   {
+    "id": "br4",
+    "en": "Move your arms up and down fast. Make waves.",
+    "zh": "手臂快速上下擺動，做出波浪。",
+    "game": "M8",
+    "opts": {
+     "target": 14,
+     "verb": "WAVES! 甩！"
+    },
+    "src": "zw0OMi00X5g 0:28–0:38"
+   },
+   {
+    "id": "br5",
+    "en": "Both arms together, then one at a time.",
+    "zh": "先雙手一起，再左右交替。",
+    "game": "M7",
+    "opts": {},
+    "src": "pQb2xIGioyQ 0:46–0:55; 1:23–1:40"
+   },
+   {
+    "id": "br6",
+    "en": "Start short. About 10 waves, then rest.",
+    "zh": "先短一點，大約10下就休息。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "About 10 waves 大約10下",
+      "Until you drop 甩到倒下"
+     ],
+     "correct": 0
+    },
+    "src": "pQb2xIGioyQ 2:36–2:44"
+   }
+  ],
+  "roasts": [
+   "Those aren't waves. That's a puddle."
+  ],
+  "roastsZh": [
+   "那不是波浪，那是一灘水。"
+  ],
+  "phaseB": "C",
+  "duration": 20,
+  "passScore": 85,
+  "color": "#fb5607",
+  "pose": "ropes",
+  "short": "Battle ropes 戰繩",
+  "realVideo": false
+ },
+ "wallball": {
+  "id": "wallball",
+  "nameEn": "Wall ball",
+  "nameZh": "藥球拋牆",
+  "steps": [
+   {
+    "id": "wb1",
+    "en": "Pick a light ball.",
+    "zh": "選一顆輕的球。",
+    "game": "M1",
+    "opts": {
+     "cards": [
+      "Light ball 輕球",
+      "Heavy ball 重球"
+     ],
+     "correct": 0
+    },
+    "src": "(design rule, not from a video)"
+   },
+   {
+    "id": "wb2",
+    "en": "Stand about one arm away from the wall.",
+    "zh": "站在離牆約一隻手臂遠。",
+    "game": "M2",
+    "opts": {
+     "item": "you",
+     "zone": "one arm from wall"
+    },
+    "src": "zNGZBwW9eAY 0:08–0:16"
+   },
+   {
+    "id": "wb3",
+    "en": "Hands under the ball. Hold the ball at your chest.",
+    "zh": "雙手托在球下，球放在胸前。",
+    "game": "M2",
+    "opts": {
+     "item": "hands",
+     "zone": "under ball"
+    },
+    "src": "zNGZBwW9eAY 0:16–0:33"
+   },
+   {
+    "id": "wb4",
+    "en": "Eyes on the target. Chest up. Squat down.",
+    "zh": "眼睛看目標，挺胸，蹲下。",
+    "game": "M9",
+    "opts": {
+     "points": [
+      "gaze",
+      "chest"
+     ]
+    },
+    "src": "y9b85iMJhWg 0:16–0:24"
+   },
+   {
+    "id": "wb5",
+    "en": "Stand up fast. Legs first, then throw.",
+    "zh": "快速站起，先伸直腿再拋球。",
+    "game": "M12",
+    "opts": {
+     "label": "Throw 拋"
+    },
+    "src": "zNGZBwW9eAY 0:42–0:52; y9b85iMJhWg 0:50–1:11"
+   },
+   {
+    "id": "wb6",
+    "en": "Catch the ball at your chest. Go down again.",
+    "zh": "在胸前接球，再蹲下去。",
+    "game": "M7",
+    "opts": {},
+    "src": "zNGZBwW9eAY 1:08–1:16"
+   }
+  ],
+  "roasts": [
+   "Throwing with just your arms? Your legs are on vacation."
+  ],
+  "roastsZh": [
+   "只用手臂丟？你的腿去度假了。"
+  ],
+  "phaseB": "R",
+  "reps": 5,
+  "color": "#8ac926",
+  "pose": "wallball",
+  "short": "Wall ball 藥球拋牆",
+  "realVideo": true,
+  "realVideoUrl": "https://www.youtube-nocookie.com/embed/zNGZBwW9eAY?start=8&end=33&rel=0&playsinline=1",
+  "videoSrc": "https://www.youtube.com/watch?v=zNGZBwW9eAY&t=8s (8–33 s)"
+ },
+ "stretch": {
+  "id": "stretch",
+  "nameEn": "Stretching area",
+  "nameZh": "伸展區",
+  "steps": [
+   {
+    "id": "st1",
+    "en": "Kneel. Sit your hips back to your heels. Reach your arms forward on the floor.",
+    "zh": "跪著，臀部往後坐向腳跟，雙手往前伸到地上。",
+    "game": "M14",
+    "opts": {
+     "seconds": 5,
+     "verb": "REACH 往前伸"
+    },
+    "src": "wrIZ3JxTZJY ~0:03–0:15 (visual; no on-screen title captured)"
+   },
+   {
+    "id": "st2",
+    "en": "On all fours. Slide one arm under. Keep your arms in a straight line.",
+    "zh": "雙手雙膝著地，一隻手臂從下方穿過，兩臂成一直線。",
+    "game": "M14",
+    "opts": {
+     "seconds": 5,
+     "verb": "THREAD 穿過去"
+    },
+    "src": "~0:34–1:09; on-screen \"THREAD THE NEEDLE…\"; 1:02 \"KEEP ARMS IN A STRAIGHT LINE WITH EACH OTHER\""
+   },
+   {
+    "id": "st3",
+    "en": "Kneel in a long lunge. You can hold the back foot.",
+    "zh": "成前跪弓箭步，可以抓住後腳。",
+    "game": "M14",
+    "opts": {
+     "seconds": 5,
+     "verb": "LUNGE 弓箭步"
+    },
+    "src": "~1:13–1:35; rear-foot grab seen at 1:32"
+   },
+   {
+    "id": "st4",
+    "en": "Sit. Soles of your feet together. Gently press your knees down with your elbows.",
+    "zh": "坐下，兩腳腳底相貼，用手肘輕輕把膝蓋往下壓。",
+    "game": "M14",
+    "opts": {
+     "seconds": 5,
+     "verb": "PRESS 推膝"
+    },
+    "src": "~2:04 \"USE ELBOWS TO PRESS KNEES FOR A DEEPER STRETCH\""
+   }
+  ],
+  "roasts": [
+   "Bouncing in a stretch? It's a stretch, not a trampoline."
+  ],
+  "roastsZh": [
+   "伸展還在彈？這是伸展，不是彈跳床。"
+  ],
+  "phaseB": "H",
+  "hold": 12,
+  "color": "#b5e48c",
+  "pose": "stretch",
+  "short": "Stretch 伸展區",
+  "realVideo": false
+ }
+}

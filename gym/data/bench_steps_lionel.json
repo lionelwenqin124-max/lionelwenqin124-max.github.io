@@ -1,0 +1,5 @@
+{
+  "source": "lionel",
+  "comment": "Paste Lionel's 7 bench-press steps here (en + zh, and a game code if you want). Then set benchStepsSource to \"lionel\" in data/config.js. His wording wins. Leave steps empty to keep the video-checked list.",
+  "steps": []
+}

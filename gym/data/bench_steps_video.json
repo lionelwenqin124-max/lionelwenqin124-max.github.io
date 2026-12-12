@@ -1,0 +1,82 @@
+{
+  "source": "video",
+  "steps": [
+    {
+      "id": "b1",
+      "en": "Pick light dumbbells first.",
+      "zh": "先選輕一點的啞鈴。",
+      "game": "M1",
+      "opts": {
+        "cards": [
+          "Light 輕",
+          "Medium 中",
+          "Heavy 重"
+        ],
+        "correct": 0
+      }
+    },
+    {
+      "id": "b2",
+      "en": "Sit on the bench. Put the dumbbells on your thighs, near your knees.",
+      "zh": "坐在椅子上，把啞鈴放在大腿靠近膝蓋處。",
+      "game": "M2",
+      "opts": {
+        "item": "dumbbells",
+        "zone": "thighs"
+      }
+    },
+    {
+      "id": "b3",
+      "en": "Lie back. Use your legs to help lift the dumbbells up.",
+      "zh": "往後躺，用腿幫忙把啞鈴推上去。",
+      "game": "M3",
+      "opts": {
+        "dir": "back"
+      }
+    },
+    {
+      "id": "b4",
+      "en": "Feet flat on the floor. Shoulder blades back on the bench.",
+      "zh": "雙腳踩穩地面，肩胛骨往後貼住椅子。",
+      "game": "M9",
+      "opts": {
+        "points": [
+          "feet",
+          "blades"
+        ]
+      }
+    },
+    {
+      "id": "b5",
+      "en": "Breathe in. Lower the dumbbells slowly to the sides of your chest. Elbows at about 45 degrees.",
+      "zh": "吸氣，慢慢把啞鈴放到胸部兩側，手肘大約45度。",
+      "game": "M5M6",
+      "opts": {
+        "angle": 45,
+        "action": "lower"
+      }
+    },
+    {
+      "id": "b6",
+      "en": "Breathe out. Push the dumbbells back up.",
+      "zh": "吐氣，把啞鈴推回上方。",
+      "game": "M6",
+      "opts": {
+        "action": "lift"
+      }
+    },
+    {
+      "id": "b7",
+      "en": "To finish, bring the dumbbells to your chest, lift your knees and rock up to sit.",
+      "zh": "結束時，把啞鈴收到胸前，抬起膝蓋，順勢坐起來。",
+      "game": "M10",
+      "opts": {
+        "cards": [
+          "Chest 胸前",
+          "Knees up 抬膝",
+          "Sit up 坐起"
+        ]
+      }
+    }
+  ]
+}
