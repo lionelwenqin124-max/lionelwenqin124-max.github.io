@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Gym</title>
+  <script src="js/b64_shim.js"></script>
+  <link rel="stylesheet" href="css/gym.css">
+  <link rel="stylesheet" href="css/mg2.css">
+  <link rel="stylesheet" href="css/title_v2.css">
+  <link rel="stylesheet" href="css/screens_v2.css">
+  <link rel="stylesheet" href="css/finish.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="view"></canvas>
+    <div id="machine-labels"></div>
+    <div id="huss-pops" aria-hidden="true"></div>
+
+    <div id="hud" class="hidden">
+      <div class="brand">GYM<small>體育館</small></div>
+      <div class="meters">
+        <div class="meter" id="m-muscle"><label>MUSCLE 肌肉</label><div class="track"><div class="fill"></div></div></div>
+        <div class="meter" id="m-fat"><label>FAT 脂肪</label><div class="track"><div class="fill"></div></div></div>
+        <div class="meter" id="m-focus"><label>FOCUS 專注</label><div class="track"><div class="fill"></div></div></div>
+      </div>
+      <div id="progress">0/5</div>
+      <button type="button" id="btn-music">Music 音樂</button>
+    </div>
+
+    <button type="button" id="btn-real" class="hidden">Real video 真實影片</button>
+
+    <div id="walk-ui" class="hidden">
+      <div id="near-tag" class="hidden"></div>
+      <div id="stick"><div id="stick-knob"></div></div>
+      <button type="button" id="btn-interact">PRESS<br>互動</button>
+      <button type="button" id="btn-finish-hud" class="hidden">Finish 結束</button>
+    </div>
+
+    <section id="screen-title" class="screen">
+      <button type="button" class="btn" id="btn-enter">Tap to start<small>點一下開始</small></button>
+    </section>
+
+    <section id="screen-select" class="screen panel hidden">
+      <h2>Pick a body<small>選一個身體類型</small></h2>
+      <div class="choices">
+        <button type="button" class="chip" data-body="noodle">Noodle Arms<small>竹竿型</small></button>
+        <button type="button" class="chip on" data-body="weak">Weak Sauce<small>弱雞型</small></button>
+        <button type="button" class="chip" data-body="couch">Couch Potato<small>肥宅型</small></button>
+      </div>
+      <h2>You are<small>你是</small></h2>
+      <div class="choices">
+        <button type="button" class="chip on" data-gender="male">Male 男生</button>
+        <button type="button" class="chip" data-gender="female">Female 女生</button>
+      </div>
+      <div id="sel-loading" class="sel-loading hidden" role="status"><span class="spin"></span><span class="msg">Loading… 載入中</span></div>
+      <button type="button" class="btn" id="btn-go-gym">Enter the gym 進場</button>
+    </section>
+
+    <section id="screen-intro" class="screen panel hidden">
+      <h2 id="intro-title">Machine</h2>
+      <p class="tag" id="intro-type"></p>
+      <div id="intro-video" class="hidden"><iframe id="intro-frame" allow="autoplay; encrypted-media" allowfullscreen title="How-to video"></iframe></div>
+      <p id="intro-copy"></p>
+      <p class="sub" id="intro-copy-zh"></p>
+      <div id="intro-steps"></div>
+      <button type="button" class="btn" id="btn-skip-intro">Start the steps 開始步驟</button>
+    </section>
+
+    <section id="screen-countdown" class="screen clear hidden">
+      <div id="count-num">3</div>
+    </section>
+
+    <section id="screen-step" class="screen panel hidden">
+      <div id="step-n"></div>
+      <div id="mg-host"></div>
+    </section>
+
+    <section id="screen-fix" class="screen hidden">
+      <p id="fix-line"></p>
+    </section>
+
+    <section id="screen-phaseb" class="screen panel hidden">
+      <div id="pb-host"></div>
+    </section>
+
+    <section id="screen-result" class="screen panel hidden">
+      <h2 id="res-title">Done</h2>
+      <p class="sub" id="res-zh"></p>
+      <div id="stars">★★★</div>
+      <p id="res-line"></p>
+      <p id="res-body"></p>
+      <p id="res-scores"></p>
+      <p id="res-roast"></p>
+      <p id="res-progress"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="btn-again">Back to the gym 回場地</button>
+        <button type="button" class="btn gold hidden" id="btn-finish">Finish workout 結束訓練</button>
+      </div>
+    </section>
+    <button type="button" class="btn v2btn hidden" id="btn-hide-res"><span class="ic eye"></span>Hide results<small>隱藏成績</small></button>
+    <button type="button" class="btn v2btn gold hidden" id="btn-show-res"><span class="ic"></span>Back to results<small>回到成績</small></button>
+
+    <section id="screen-workout" class="screen hidden">
+      <h2>WORKOUT COMPLETE<small>訓練完成 · 該休息了</small></h2>
+      <div id="wo-stats"></div>
+      <div id="wo-body">
+        <figure id="wo-future"><img id="wo-img" alt="Future you" class="wo-wait" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="><figcaption>Keep training. This is future you.<small>繼續練，這就是未來的你。</small></figcaption></figure>
+        <ul id="wo-list"></ul>
+      </div>
+      <button type="button" class="btn" id="btn-workout-ok">Play again 再玩一次</button>
+    </section>
+
+    <section id="screen-ending" class="screen hidden"></section>
+
+    <!-- finish flow: pop-up after the GOAL-th machine, QUIT button + confirm while training on -->
+    <div id="goal-pop" class="v2modal hidden" role="dialog" aria-modal="true" aria-labelledby="goal-pop-q">
+      <div class="v2m-card">
+        <div class="v2m-top"><div class="v2m-coach"></div><div class="v2m-stamp" id="goal-pop-stamp">5 MACHINES!<small>完成 5 台！</small></div></div>
+        <p class="v2m-q" id="goal-pop-q"><b>You did 5 machines! Finish now or keep going?</b><small>你完成 5 台器材了！現在結束，還是繼續練？</small></p>
+        <div class="v2m-btns">
+          <button type="button" class="v2btn gold" id="btn-pop-finish"><span class="ic flag"></span>Finish<small>結束訓練</small></button>
+          <button type="button" class="v2btn" id="btn-pop-keep"><span class="ic map"></span>Keep going<small>繼續練</small></button>
+        </div>
+      </div>
+    </div>
+    <div id="quit-confirm" class="v2modal hidden" role="dialog" aria-modal="true" aria-labelledby="quit-q">
+      <div class="v2m-card small">
+        <p class="v2m-q" id="quit-q"><b>Finish your workout now?</b><small>現在結束訓練嗎？</small></p>
+        <div class="v2m-btns">
+          <button type="button" class="v2btn red" id="btn-quit-yes"><span class="ic flag"></span>Yes, finish<small>結束</small></button>
+          <button type="button" class="v2btn" id="btn-quit-no">Not yet<small>再練一下</small></button>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="btn-quit" class="hidden" aria-label="Quit 結束">QUIT<small>結束</small></button>
+
+    <div id="real-video" class="hidden">
+      <iframe id="real-frame" allow="autoplay; encrypted-media" allowfullscreen title="Real video"></iframe>
+      <button type="button" class="btn ghost" id="btn-close-vid">Close 關閉</button>
+    </div>
+  </div>
+
+  <script src="data/config.js"></script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="module" src="js/boot.js"></script>
+</body>
+</html>
