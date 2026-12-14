@@ -39,6 +39,10 @@ const HS = 'Head,/G4/1.5 shoul-/A4/.5 ders,/G4/1 knees/F4/1 and/E4/1 toes,/F4/1 
 
 export const SONGS = [
   { id: 'twinkle', title: 'Twinkle, Twinkle, Little Star', emoji: '⭐', bpm: 96, bpb: 4, key: 'C', pickup: 0,
+    // Video version (default): the Super Simple Songs video is played from YouTube (never hosted here). Lyrics + note track are our own public-domain
+    // melody, laid over the video using only timing numbers: verse 1 phrases start at starts[0] + k*8 beats, verse 2 at starts[1] + k*8 beats.
+    options: [{ id: 'video', short: '🎬 Video', label: 'Super Simple Songs video', vid: 'yCjJyiqpAuU' }, { id: 'synth', short: '🎹 Piano backing', label: 'Piano backing (made in your browser)' }],
+    vsync: { beat: .6825, starts: [20.10, 85.53], transpose: 1, dur: 154 },
     verses: [[TW1, TW2,
       'Up/G4/1 a-/G4/1 bove/F4/1 the/F4/1 world/E4/1 so/E4/1 high,/D4/2',
       'Like/G4/1 a/G4/1 dia-/F4/1 mond/F4/1 in/E4/1 the/E4/1 sky./D4/2', TW1, TW2],
@@ -74,4 +78,21 @@ export const SONGS = [
     verses: [happy(['clap', 'your', 'hands!'], ['👏', '👏']),
       happy(['stomp', 'your', 'feet!'], ['🦶', '🦶']),
       happy(['shout', '"Hoo-', 'ray!"'], ['🎉', '🎉'])] },
+];
+
+// ---- Songs 'to sing along with the video' ----------------------------------------------------------------------------
+// COPYRIGHTED recordings: NO lyrics, notes or audio are stored in this site. Each entry only points to the official/fan YouTube video,
+// which is played through the standard YouTube embed. (Teachers can paste their own lyrics in the browser; those stay in that browser only.)
+export const VIDEO_SONGS = [
+  { id: 'v-perfect-night', title: 'Perfect Night (Holiday Remix)', artist: 'LE SSERAFIM', emoji: '✨', vidSong: true,
+    options: [
+      { id: 'o1', short: '🎬 Visualizer', label: 'Holiday Remix official visualizer', vid: 'Uf4nGafC-zw' },
+      { id: 'o2', short: '📝 Lyric video', label: 'Holiday Remix lyric video (fan-made)', vid: 'bUH6T1icguk' },
+      { id: 'o3', short: '💃 Dance MV', label: 'Original "Perfect Night" choreography MV', vid: 'oKBwWQI-IoI' }] },
+  { id: 'v-made-my-night', title: 'Made My Night (Holiday Remix)', artist: 'LE SSERAFIM', emoji: '🌙', vidSong: true,
+    options: [
+      { id: 'o1', short: '🎬 Visualizer', label: 'Holiday Remix official visualizer', vid: 'fCdz1ffgzWw' },
+      { id: 'o2', short: '📝 Lyric video', label: 'Original "Made My Night" lyric video (fan-made)', vid: 'SxlPWabzTwA' }] },
+  { id: 'v-wheels-bus', title: 'The Wheels on the Bus (Noodle & Pals)', artist: 'Noodle & Pals', emoji: '🚌', vidSong: true,
+    options: [{ id: 'o1', short: '🎬 Video', label: 'Noodle & Pals video', vid: 'IRap6FOoZKA' }] },
 ];

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -107,6 +107,10 @@
       <div class="prog"><div id="progFill"></div></div>
       <div id="timeTxt" class="timeTxt">0:00</div>
     </header>
+    <div id="vidBox" class="vidBox hidden">
+      <div id="vidTabs" class="vidTabs"></div>
+      <div class="ytWrap"><div class="ytFrame"><div id="ytPlayer"></div></div><div id="ytMsg" class="ytMsg hidden"></div></div>
+    </div>
     <div class="laneBox"><canvas id="lane"></canvas></div>
     <div class="lyrics">
       <div id="dots" class="dots"></div>
@@ -163,10 +167,16 @@
     </div>
   </div>
 
+  <div id="lyDlg" class="lyDlg hidden"><div class="lyCard">
+    <h2>📝 My lyrics</h2>
+    <p>Type or paste the words for this song, one line per row. They stay <b>only in this browser</b> (never uploaded or shared). On the song screen, the <b>→ / ←</b> keys or the ▶ ◀ buttons move to the next / previous line.</p>
+    <textarea id="lyText" placeholder="One line per row…"></textarea>
+    <div class="lyBtns"><button id="lySave" class="mini">💾 Save</button><button id="lyClear" class="mini ghost">🗑️ Clear</button><button id="lyClose" class="mini ghost">Close</button></div>
+  </div></div>
   <canvas id="confetti" class="confetti hidden"></canvas>
   <div id="unlock" class="unlock hidden">🔊 Click anywhere to turn on the sound</div>
 </section>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

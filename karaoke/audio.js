@@ -59,6 +59,41 @@ export function buildTimeline(song, tempo = 1) {
     range: notes.length ? [Math.min(...notes.map(n => n.midi)), Math.max(...notes.map(n => n.midi))] : [60, 72] };
 }
 
+// Lyrics + note track laid over a YouTube video (no synth backing): every phrase is 8 beats; verse k starts at song.vsync.starts[k].
+export function buildVideoTimeline(song, dur) {
+  const v = song.vsync, beat = v.beat, tr = v.transpose || 0;
+  const lines = [], notes = [];
+  song.verses.forEach((vs, vi) => {
+    const base = v.starts[vi]; if (base == null) return;
+    vs.forEach((ls, li) => {
+      let b = li * 8;
+      const line = { syl: [], verse: vi, first: li === 0, b0: b };
+      let prev = null;
+      for (const tok of ls.trim().split(/\s+/)) {
+        const parts = tok.split('/'); const len = +parts[parts.length - 1]; const nt = parts[parts.length - 2]; const txt = parts.slice(0, -2).join('/');
+        const t0 = base + b * beat, t1 = base + (b + len) * beat;
+        if (nt === 'R') { b += len; prev = null; continue }
+        const midi = nt === 'X' ? null : noteToMidi(nt) + tr;
+        if (txt === '~') { if (prev) { prev.t1 = t1; prev.notes.push({ t0, t1, midi }) } }
+        else {
+          let join = '', show = txt;
+          if (txt.length > 1 && txt.endsWith('-')) { join = 'j'; show = txt.slice(0, -1) }
+          else if (txt.length > 1 && txt.endsWith('=')) { join = 'h'; show = txt.slice(0, -1) + '-' }
+          prev = { txt: show, join, t0, t1, midi, kind: nt === 'X' ? 'hit' : 'sing', notes: [{ t0, t1, midi }] };
+          line.syl.push(prev);
+        }
+        if (midi != null) notes.push({ t0, t1, midi, b0: b, len });
+        b += len;
+      }
+      line.t0 = line.syl[0].t0; line.t1 = line.syl[line.syl.length - 1].t1; line.b1 = b;
+      lines.push(line);
+    });
+  });
+  lines.forEach((l, i) => { l.count = l.first ? 3 : 0; l.countBeat = beat });
+  return { song, tempo: 1, beat, lines, notes, events: [], chords: [], dur: dur || v.dur, builtin: true, vid: true, timed: true,
+    range: [Math.min(...notes.map(n => n.midi)), Math.max(...notes.map(n => n.midi))] };
+}
+
 function harmonize(song, notes, beat, totalBeats, endBeat) {
   const kp = KEY_PC[song.key || 'C'];
   const C = [

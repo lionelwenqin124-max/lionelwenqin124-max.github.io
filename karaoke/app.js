@@ -1,13 +1,14 @@
 // Sing Along Karaoke — big screen (PC) + phone microphone (PeerJS / WebRTC audio). Voice goes only between the devices.
-import { SONGS } from './songs.js?v=1';
-import { buildTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=1';
+import { SONGS, VIDEO_SONGS } from './songs.js?v=2';
+import { buildTimeline, buildVideoTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=2';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PREFIX = 'yms-karaoke-v1-';
 const params = new URLSearchParams(location.search);
+const LS_LY = 'karaoke_userlyrics_v1';
 const LS_S = 'karaoke_settings_v1', LS_CODE = 'karaoke_code_v1', LS_CUSTOM = 'karaoke_custom_v1';
-const DEFAULTS = { guide: true, music: .8, mic: 1, echo: .35, tempo: 1, lat: .15 };
+const DEFAULTS = { guide: true, music: .8, mic: 1, echo: .35, tempo: 1, lat: .15, twOpt: 'video', vsync: 0 };
 let settings = Object.assign({}, DEFAULTS, safeJSON(localStorage.getItem(LS_S)));
 function safeJSON(s) { try { return s ? JSON.parse(s) : null } catch (e) { return null } }
 function saveSettings() { localStorage.setItem(LS_S, JSON.stringify(settings)) }
@@ -205,7 +206,7 @@ const S = {
   peer: null, code: '', idTries: 0, ctx: null, master: null, music: null, voiceBus: null, backing: null,
   singers: [newSinger(0), newSinger(1)], conns: new Set(),
   view: 'list', song: null, tl: null, playing: false, pos: 0, t0: 0, audioEl: null, ended: false, lineIdx: -1, lastSent: '',
-  custom: [], lastFitKey: '',
+  custom: [], lastFitKey: '', opt: {}, vopt: null, yt: null, ytOK: false, ytWant: '', ytLoaded: '', vtoken: 0, vdur: 0, lyIdx: 0, lyKey: '',
 };
 function newSinger(i) { return { i, name: 'Singer ' + (i + 1), color: COLORS[i], key: null, call: null, conn: null, stream: null, el: null, chain: null, live: false, muted: false, lastSeen: 0, level: 0, hz: 0, midi: null, floor: .004, trail: [], sc: null, local: false } }
 window.KARA = S;
@@ -261,6 +262,7 @@ function bindBig() {
   $('#chkGuide').onchange = e => { settings.guide = e.target.checked; saveSettings(); S.backing.setGuide(settings.guide); applySettingsUI() };
   $('#resAgain').onclick = () => playSong(S.song, 0);
   $('#resList').onclick = backToList;
+  bindVideoUI();
   $('#resNext').onclick = nextSong;
   document.addEventListener('keydown', onKey);
   bindMaker();
@@ -275,6 +277,12 @@ function onKey(e) {
   if (S.view === 'make') return makerKey(e);
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (S.view === 'sing') {
+    if (S.tl && S.tl.vidOnly && userLyrics(S.song).length) {
+      if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); lyStep(1); return }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); lyStep(-1); return }
+      if (e.key === 'Home') { e.preventDefault(); lyStep(-9999); return }
+    }
+    if (e.key === '[' || e.key === ']') { settings.vsync = Math.round(((settings.vsync || 0) + (e.key === ']' ? .05 : -.05)) * 100) / 100; saveSettings(); $('#timeTxt').title = 'video sync ' + settings.vsync }
     if (e.code === 'Space') { e.preventDefault(); togglePlay() }
     else if (e.key === 'Escape' && !document.fullscreenElement) backToList();
     else if (e.key === 'r' || e.key === 'R') playSong(S.song, 0);
@@ -416,8 +424,16 @@ function sendState(force) {
 }
 
 /* ---------- songs ---------- */
-function songList() { return [...SONGS, ...S.custom.map(c => ({ ...c, emoji: c.emoji || '🎵', custom: true }))] }
+function songList() { return [...SONGS, ...VIDEO_SONGS, ...S.custom.map(c => ({ ...c, emoji: c.emoji || '🎵', custom: true }))] }
+function curOpt(song) {
+  if (!song.options) return null;
+  const id = S.opt[song.id] || (song.id === 'twinkle' ? settings.twOpt : null);
+  return song.options.find(o => o.id === id) || song.options[0];
+}
 function timelineFor(song) {
+  if (song.vidSong) return { song, lines: [], notes: [], events: [], chords: [], dur: S.vdur || 180, builtin: false, vid: true, vidOnly: true, range: [55, 79] };
+  const op = curOpt(song);
+  if (op && op.vid) return buildVideoTimeline(song, S.vdur || song.vsync.dur);
   if (!song.custom) return buildTimeline(song, settings.tempo);
   const lines = song.lines.map((l, i) => ({ t0: l.words[0].t, t1: l.t1, first: i === 0 || l.words[0].t - song.lines[i - 1].t1 > 2.5,
     syl: l.words.map((w, j) => ({ txt: w.w, join: '', t0: w.t, t1: j + 1 < l.words.length ? l.words[j + 1].t : l.t1, midi: null, kind: 'sing', notes: [{ t0: w.t, t1: j + 1 < l.words.length ? l.words[j + 1].t : l.t1, midi: null }] })) }));
@@ -427,10 +443,11 @@ function timelineFor(song) {
 function renderList() {
   const list = songList();
   $('#songGrid').innerHTML = list.map(s => {
-    const tl = s.custom ? null : buildTimeline(s, settings.tempo);
-    const d = s.custom ? s.dur : tl.dur;
-    return `<div class="songCard${s.custom ? ' custom' : ''}" data-id="${esc(s.id)}" tabindex="0">
-      <div class="sEmo">${esc(s.emoji)}</div><div class="sTitle"><span>${esc(s.title)}</span></div><div class="sDur">${fmtT(d || 0)}${s.custom ? ' · my song' : ''}</div>
+    const tl = s.custom || s.vidSong ? null : buildTimeline(s, settings.tempo);
+    const d = s.custom ? s.dur : tl && tl.dur;
+    const sub = s.vidSong ? `<div class="sDur sVid">🎬 Sing along with the video</div>` : `<div class="sDur">${fmtT(d || 0)}${s.custom ? ' · my song' : ''}${s.options ? ' · 🎬 video' : ''}</div>`;
+    return `<div class="songCard${s.custom ? ' custom' : ''}${s.vidSong ? ' vidCard' : ''}" data-id="${esc(s.id)}" tabindex="0">
+      <div class="sEmo">${esc(s.emoji)}</div><div class="sTitle"><span>${esc(s.title)}</span></div>${s.artist ? `<div class="sArt">${esc(s.artist)}</div>` : ''}${sub}
       ${s.custom ? `<div class="sTools"><button data-act="edit" title="Edit timing">✏️</button><button data-act="export" title="Export JSON">⬇️</button><button data-act="del" title="Delete">🗑️</button></div>` : ''}</div>`;
   }).join('');
   $$('.songCard').forEach(el => {
@@ -445,7 +462,7 @@ function renderList() {
   requestAnimationFrame(() => $$('.sTitle span').forEach(sp => fitText(sp, sp.parentElement, Math.min(30, sp.parentElement.clientWidth / 8), 11)));
 }
 function backToList() {
-  stopPlayback(); S.view = 'list'; S.ended = false;
+  stopPlayback(); S.vtoken++; S.view = 'list'; S.ended = false;
   $('#listView').classList.remove('hidden'); $('#singView').classList.add('hidden'); $('#makeView').classList.add('hidden'); $('#results').classList.add('hidden');
   confettiStop(); sendState(true);
   requestAnimationFrame(() => $$('.sTitle span').forEach(sp => fitText(sp, sp.parentElement, Math.min(30, sp.parentElement.clientWidth / 8), 11)));
@@ -464,10 +481,13 @@ async function playSong(song, from = 0) {
   S.song = song; S.tl = timelineFor(song); S.view = 'sing'; S.ended = false; S.lineIdx = -1; S.lastFitKey = ''; S.bestScore = null;
   $('#listView').classList.add('hidden'); $('#makeView').classList.add('hidden'); $('#singView').classList.remove('hidden'); $('#results').classList.add('hidden');
   confettiStop();
+  S.vopt = curOpt(song); const useVid = !!(S.vopt && S.vopt.vid); S.vtoken++; S.lyIdx = 0; S.lyKey = '';
   $('#sTitleTxt').textContent = song.emoji + ' ' + song.title;
-  $('#btnGuide').classList.toggle('hidden', !S.tl.builtin);
+  $('#btnGuide').classList.toggle('hidden', !S.tl.builtin || useVid);
+  $('#singView').classList.toggle('vid', useVid); $('#singView').classList.toggle('vo', !!S.tl.vidOnly); $('#vidBox').classList.toggle('hidden', !useVid);
   if (from === 0) S.singers.forEach(s => { s.sc = newScore(); s.trail = [] });
-  if (S.tl.builtin) { S.t0 = S.backing.start(S.tl, from) }
+  if (useVid) { S.vdur = 0; renderTabs(); startVideo(S.vopt.vid) }
+  else if (S.tl.builtin) { S.t0 = S.backing.start(S.tl, from) }
   else {
     const blob = await getAudio(song.audioKey);
     if (!blob) { alert('The music file for this song is not on this computer. Edit the song and choose the file again.'); backToList(); return }
@@ -477,15 +497,17 @@ async function playSong(song, from = 0) {
     S.audioEl.onended = () => finishSong();
     try { await S.audioEl.play() } catch (e) { }
   }
-  S.playing = true; updPlayBtn(); fitAll(true); sendState(true);
+  S.playing = !useVid; updPlayBtn(); fitAll(true); sendState(true);
 }
 function stopPlayback() {
   if (S.backing) S.backing.stop();
+  if (S.yt && S.ytOK && S.vopt && S.vopt.vid) { try { S.yt.pauseVideo() } catch (e) { } }
   if (S.audioEl) { try { S.audioEl.pause() } catch (e) { } }
   S.playing = false;
 }
 function songTime() {
   if (!S.tl) return 0;
+  if (S.tl.vid) { try { return S.yt && S.ytOK ? S.yt.getCurrentTime() + (settings.vsync || 0) : 0 } catch (e) { return 0 } }
   if (!S.playing) return S.pos;
   if (S.tl.builtin) return S.ctx.currentTime - S.t0 - (S.ctx.outputLatency || S.ctx.baseLatency || 0);
   return S.audioEl ? S.audioEl.currentTime : 0;
@@ -493,6 +515,7 @@ function songTime() {
 function togglePlay() {
   if (S.view !== 'sing') return;
   if (S.ended) { playSong(S.song, 0); return }
+  if (S.tl.vid) { try { if (S.playing) S.yt.pauseVideo(); else S.yt.playVideo() } catch (e) { } return }
   if (S.playing) {
     S.pos = songTime(); stopPlayback();
   } else {
@@ -504,6 +527,97 @@ function togglePlay() {
   updPlayBtn(); sendState(true);
 }
 function updPlayBtn() { $('#btnPlay').innerHTML = S.playing ? '⏸<span class="lbl">Pause</span>' : '▶<span class="lbl">Play</span>' }
+
+/* ---------- YouTube sing-along videos (standard IFrame Player API; nothing is hosted or copied here) ---------- */
+let ytPromise = null;
+function loadYT() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  if (ytPromise) return ytPromise;
+  ytPromise = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { prev && prev() } catch (e) { } res() };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+    sc.onerror = () => { ytPromise = null; rej(new Error('YouTube script blocked')) };
+    document.head.appendChild(sc);
+    setTimeout(() => { if (!(window.YT && window.YT.Player)) { ytPromise = null; rej(new Error('YouTube timeout')) } }, 12000);
+  });
+  return ytPromise;
+}
+function ytMsg(html) { const el = $('#ytMsg'); if (!html) { el.classList.add('hidden'); el.innerHTML = ''; return } el.innerHTML = html; el.classList.remove('hidden') }
+async function startVideo(id) {
+  const token = S.vtoken; S.ytWant = id; ytMsg('⏳ Loading the video…');
+  try { await loadYT() } catch (e) { if (token === S.vtoken) vidFail('net'); return }
+  if (token !== S.vtoken) return;
+  if (S.yt && S.ytOK) {
+    if (S.ytLoaded === id) { try { S.yt.seekTo(0, true); S.yt.playVideo() } catch (e) { } } else { S.ytLoaded = id; S.yt.loadVideoById(id, 0) }
+    armHint(token); return;
+  }
+  if (S.yt) { armHint(token); return } // created, waiting for onReady (it loads S.ytWant)
+  S.ytLoaded = id;
+  S.yt = new window.YT.Player('ytPlayer', { videoId: id, width: '100%', height: '100%',
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, hl: 'en', origin: location.origin },
+    events: { onReady: e => { S.ytOK = true; if (S.ytLoaded !== S.ytWant) { S.ytLoaded = S.ytWant; e.target.loadVideoById(S.ytWant, 0) } else e.target.playVideo() }, onStateChange: onYT, onError: onYTErr } });
+  armHint(token);
+}
+function armHint(token) { // if the browser blocks autoplay, tell the teacher to press play on the video
+  setTimeout(() => { if (token === S.vtoken && S.view === 'sing' && S.tl && S.tl.vid && !S.playing && !S.ended && !$('#ytMsg').querySelector('a')) ytMsg('▶ Press play on the video to start') }, 4500);
+}
+function onYT(e) {
+  if (!S.song || !S.vopt || !S.vopt.vid || S.view !== 'sing') return;
+  const st = e.data;
+  if (st === 1) {
+    S.playing = true; S.ended = false; ytMsg('');
+    try { const d = S.yt.getDuration(); if (d > 1) { S.vdur = d; if (S.tl && S.tl.vid) S.tl.dur = d } } catch (er) { }
+    updPlayBtn(); sendState(true);
+  } else if (st === 2) { S.playing = false; updPlayBtn(); sendState(true) }
+  else if (st === 0) finishSong();
+}
+function onYTErr(e) { vidFail(e.data) }
+function vidFail(code) {
+  const sg = S.song; if (!sg) return;
+  const synth = sg.options && sg.options.find(o => !o.vid);
+  if (synth) { S.opt[sg.id] = synth.id; playSong(sg, 0); return } // fallback for this visit only
+  const id = S.vopt && S.vopt.vid;
+  const why = code === 'net' ? "Can't reach YouTube. Check the internet, then press ⏮ Restart." : (code === 101 || code === 150) ? "This video can't be played inside other websites." : "This video can't be played right now.";
+  ytMsg(`<div>${esc(why)}</div>${id ? `<a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">Open it on YouTube ↗</a>` : ''}`);
+}
+function renderTabs() {
+  const sg = S.song, opts = sg.options || [], tabs = $('#vidTabs'); let h = '';
+  if (opts.length > 1) h += opts.map(o => `<button class="vtab${o === S.vopt ? ' on' : ''}" data-o="${esc(o.id)}" title="${esc(o.label)}">${esc(o.short)}</button>`).join('');
+  if (S.tl.vidOnly) {
+    h += `<button class="vtab ly" data-act="ly" title="Paste lyrics (kept only in this browser)">📝 My lyrics</button>`;
+    if (userLyrics(sg).length) h += `<button class="vtab" data-act="prev" title="Previous line (←)">◀</button><button class="vtab" data-act="next" title="Next line (→)">▶</button>`;
+  }
+  tabs.innerHTML = h;
+}
+function bindVideoUI() {
+  $('#vidTabs').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; b.blur();
+    if (b.dataset.o) { const sg = S.song; S.opt[sg.id] = b.dataset.o; if (sg.id === 'twinkle') { settings.twOpt = b.dataset.o; saveSettings() } playSong(sg, 0) }
+    else if (b.dataset.act === 'ly') openLyDlg();
+    else if (b.dataset.act === 'next') lyStep(1);
+    else if (b.dataset.act === 'prev') lyStep(-1);
+  };
+  $('#lyClose').onclick = () => $('#lyDlg').classList.add('hidden');
+  $('#lySave').onclick = () => { setUserLyrics(S.song, $('#lyText').value); $('#lyDlg').classList.add('hidden'); S.lyIdx = 0; S.lyKey = ''; renderTabs() };
+  $('#lyClear').onclick = () => { $('#lyText').value = ''; setUserLyrics(S.song, ''); S.lyIdx = 0; S.lyKey = ''; renderTabs() };
+  $('#lyDlg').onkeydown = e => { if (e.key === 'Escape') $('#lyDlg').classList.add('hidden'); e.stopPropagation() };
+}
+// "My lyrics": whatever the teacher types is kept ONLY in this browser's localStorage. The site ships with none.
+function lyStore() { return safeJSON(localStorage.getItem(LS_LY)) || {} }
+function userLyrics(sg) { return String(lyStore()[sg.id] || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean) }
+function setUserLyrics(sg, text) { const o = lyStore(); if (text.trim()) o[sg.id] = text; else delete o[sg.id]; localStorage.setItem(LS_LY, JSON.stringify(o)) }
+function openLyDlg() { $('#lyText').value = lyStore()[S.song.id] || ''; $('#lyDlg').classList.remove('hidden'); setTimeout(() => $('#lyText').focus(), 50) }
+function lyStep(d) { const n = userLyrics(S.song).length; S.lyIdx = clamp(S.lyIdx + d, 0, Math.max(0, n - 1)); S.lyKey = '' }
+function plainHTML(t) { return t.split(/\s+/).map(w => `<span class="w pl">${esc(w)}</span>`).join(' ') }
+function renderVidOnly() {
+  const L = userLyrics(S.song), key = S.lyIdx + '|' + L.length + '|' + L.join('').length + '|' + innerWidth + 'x' + innerHeight;
+  if (key === S.lyKey) return; S.lyKey = key;
+  $('#dots').innerHTML = '';
+  if (!L.length) { $('#curLine').innerHTML = plainHTML('🎤 Sing along with the video!'); $('#nextLine').innerHTML = ''; }
+  else { $('#curLine').innerHTML = plainHTML(L[S.lyIdx]); $('#nextLine').innerHTML = L[S.lyIdx + 1] ? plainHTML(L[S.lyIdx + 1]) : ''; }
+  S.lineIdx = -1; S.lastFitKey = ''; fitAll(true); sendState(true);
+}
 
 /* ---------- score ---------- */
 function newScore() { return { frames: 0, voiced: 0, pFrames: 0, pPts: 0 } }
@@ -537,6 +651,7 @@ function sampleSingers(t) {
     const n = noteAt(ts);
     if (s.midi != null) s.trail.push({ t: ts, m: n && n.midi != null ? s.midi + 12 * Math.round((n.midi - s.midi) / 12) : s.midi, hit: false });
     if (s.trail.length > 400) s.trail.splice(0, 100);
+    if (S.tl.vidOnly) { s.sc.frames++; s.sc.voiced += voiced; continue } // sing-along videos: score = how steadily you sing (no melody is known)
     if (!n) continue;
     s.sc.frames++;
     s.sc.voiced += voiced;
@@ -556,8 +671,8 @@ function loop(now) {
   if (now - lastSample > 30) { lastSample = now; sampleSingers(t) }
   drawChips();
   if (S.view !== 'sing' || !S.tl) return;
-  if (S.playing && S.tl.builtin && t >= S.tl.dur + .2) finishSong();
-  renderLyrics(t);
+  if (S.playing && S.tl.builtin && !S.tl.vid && t >= S.tl.dur + .2) finishSong();
+  if (S.tl.vidOnly) renderVidOnly(); else renderLyrics(t);
   drawLane(t);
   $('#progFill').style.width = (clamp(t / S.tl.dur, 0, 1) * 100).toFixed(2) + '%';
   $('#timeTxt').textContent = fmtT(t) + ' / ' + fmtT(S.tl.dur);
@@ -867,7 +982,7 @@ async function saveMade(preview) {
 /* ---------------- test hooks ---------------- */
 window.KARA_API = {
   play: id => playSong(songList().find(x => x.id === id), 0),
-  seek: tt => { if (S.tl && S.tl.builtin) { S.pos = tt; if (S.playing) { S.t0 = S.backing.start(S.tl, tt) } } else if (S.audioEl) S.audioEl.currentTime = tt },
+  seek: tt => { if (S.tl && S.tl.vid) { try { S.yt.seekTo(tt, true) } catch (e) { } } else if (S.tl && S.tl.builtin) { S.pos = tt; if (S.playing) { S.t0 = S.backing.start(S.tl, tt) } } else if (S.audioEl) S.audioEl.currentTime = tt },
   pauseAt: tt => { S.pos = tt; stopPlayback(); updPlayBtn() },
   finish: () => finishSong(), useLocalMic, timelineFor, songList, scoreOf, back: backToList, openMaker,
   fakeScore: (i, v, p) => { const s = S.singers[i]; s.live = true; s.sc = { frames: 1000, voiced: v * 1000, pFrames: v * 1000, pPts: p * v * 1000 }; updConn() },
