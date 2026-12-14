@@ -48,8 +48,8 @@ button{cursor:pointer}
 /* list */
 #listView{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,27%);gap:1.6vmin;padding-top:1vmin}
 .listMain{display:flex;flex-direction:column;min-height:0;min-width:0;gap:1.2vmin}
-.songGrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(170px,22vmin,300px),1fr));grid-auto-rows:clamp(120px,21vmin,240px);gap:1.6vmin;padding:.6vmin .6vmin 1.2vmin;align-content:start}
-.songCard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vmin;border-radius:3vmin;background:#fff;color:var(--ink);
+.songGrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(170px,22vmin,300px),1fr));grid-auto-rows:auto;gap:1.6vmin;padding:.6vmin .6vmin 1.2vmin;align-content:start}
+.songCard{height:clamp(120px,21vmin,240px);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vmin;border-radius:3vmin;background:#fff;color:var(--ink);
   box-shadow:0 1vmin 0 #C8B6F2;cursor:pointer;padding:1.2vmin 1.4vmin;min-width:0;transition:transform .12s;outline:none}
 .songCard:hover,.songCard:focus{transform:translateY(-.6vmin) rotate(-.6deg);box-shadow:0 1.6vmin 0 #C8B6F2}
 .songCard:nth-child(3n+2){background:#FFF6D6} .songCard:nth-child(3n){background:#E3F4FF}
@@ -80,7 +80,7 @@ button{cursor:pointer}
 .pair.small .codeBig{font-size:clamp(28px,6vmin,70px)}
 
 /* karaoke view */
-#singView{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,19fr) minmax(0,62fr) auto;gap:1.2vmin;padding-top:1vmin}
+#singView{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,26fr) minmax(0,55fr) auto;gap:1.2vmin;padding-top:1vmin}
 .sTop{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(80px,30%) auto;align-items:center;gap:1.4vmin}
 .sTitleBox{height:clamp(26px,5.2vmin,60px);min-width:0;display:flex;align-items:center;overflow:hidden}
 #sTitleTxt{font-weight:700;white-space:nowrap;line-height:1.15}
@@ -93,7 +93,7 @@ button{cursor:pointer}
 .ibtn .lbl{font-size:.72em}
 .laneBox{position:relative;border-radius:2.4vmin;background:rgba(0,0,0,.22);overflow:hidden;min-height:0}
 #lane{position:absolute;inset:0;width:100%;height:100%}
-.lyrics{min-width:0;display:flex;flex-direction:column;align-items:stretch;min-height:0;gap:1vmin;padding:0 1vmin}
+.lyrics{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;min-height:0;gap:1vmin;padding:0 1vmin}
 .dots{height:clamp(18px,4vmin,46px);display:flex;justify-content:center;align-items:center;gap:2vmin;flex:0 0 auto}
 .dots i{width:clamp(14px,3.2vmin,40px);height:clamp(14px,3.2vmin,40px);border-radius:50%;background:rgba(255,255,255,.18);transition:background .1s,transform .1s}
 .dots i.on{background:var(--gold);transform:scale(1.1);box-shadow:0 0 18px rgba(255,214,64,.8)}
@@ -201,8 +201,8 @@ button{cursor:pointer}
 .pTip{font-size:15px;opacity:.75;text-align:center}
 
 /* ---------- sing-along videos ---------- */
-#singView.vid{grid-template-rows:auto minmax(0,52fr) minmax(0,12fr) minmax(0,36fr) auto}
-#singView.vid.vo{grid-template-rows:auto minmax(0,70fr) minmax(0,12fr) minmax(40px,18fr) auto}
+#singView.vid{grid-template-rows:auto minmax(0,53fr) minmax(0,17fr) minmax(0,30fr) auto}
+#singView.vid.vo{grid-template-rows:auto minmax(0,64fr) minmax(0,17fr) minmax(40px,19fr) auto}
 #singView.vo .dots{display:none}
 .vidBox{display:flex;flex-direction:column;gap:.7vmin;min-height:0;min-width:0}
 .vidTabs{display:flex;gap:1vmin;justify-content:center;align-items:center;flex-wrap:wrap;flex:0 0 auto;min-height:0}
@@ -228,3 +228,14 @@ button{cursor:pointer}
 .lyBtns{display:flex;gap:1.2vmin;flex-wrap:wrap;justify-content:center}
 .lyBtns .mini.ghost{background:#EFE8FF;color:var(--ink)}
 
+
+/* My lyrics step buttons (video sing-along cards): big, always visible while My lyrics exist */
+.lyrics.hasNav{padding-left:clamp(60px,12vmin,120px);padding-right:clamp(60px,12vmin,120px)}
+.lyBtn{position:absolute;top:50%;transform:translateY(-50%);width:clamp(52px,11vmin,104px);height:clamp(52px,11vmin,104px);border-radius:50%;border:0;background:var(--gold);color:var(--ink);font-size:clamp(22px,5.2vmin,52px);font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 .6vmin 0 rgba(0,0,0,.25);touch-action:manipulation;-webkit-tap-highlight-color:transparent;z-index:6;cursor:pointer;padding:0}
+.lyBtn.hidden{display:none}
+.lyBtn:disabled{opacity:.35;box-shadow:none}
+#lyPrev{left:.6vmin}#lyNext{right:.6vmin}
+#singView.vo .curBox,#singView.vo .nextBox{cursor:pointer}
+
+.songHead{grid-column:1/-1;font-weight:700;font-size:clamp(16px,2.8vmin,32px);color:#fff;padding:.4vmin 1.2vmin;text-shadow:0 .3vmin 0 rgba(20,8,60,.5)}
+.songGrid .songCard:nth-child(n){} 

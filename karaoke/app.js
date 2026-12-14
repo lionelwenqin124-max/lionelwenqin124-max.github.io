@@ -1,6 +1,7 @@
 // Sing Along Karaoke — big screen (PC) + phone microphone (PeerJS / WebRTC audio). Voice goes only between the devices.
-import { SONGS, VIDEO_SONGS } from './songs.js?v=2';
-import { buildTimeline, buildVideoTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=2';
+import { SONGS, VIDEO_SONGS } from './songs.js?v=3';
+import { newFx, drawFairy, feedFx, burstIfPending, rr } from './fx.js?v=3';
+import { buildTimeline, buildVideoTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=3';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const VERSION = 'v2';
@@ -208,7 +209,7 @@ const S = {
   view: 'list', song: null, tl: null, playing: false, pos: 0, t0: 0, audioEl: null, ended: false, lineIdx: -1, lastSent: '',
   custom: [], lastFitKey: '', opt: {}, vopt: null, yt: null, ytOK: false, ytWant: '', ytLoaded: '', vtoken: 0, vdur: 0, lyIdx: 0, lyKey: '',
 };
-function newSinger(i) { return { i, name: 'Singer ' + (i + 1), color: COLORS[i], key: null, call: null, conn: null, stream: null, el: null, chain: null, live: false, muted: false, lastSeen: 0, level: 0, hz: 0, midi: null, floor: .004, trail: [], sc: null, local: false } }
+function newSinger(i) { return { i, name: 'Singer ' + (i + 1), color: COLORS[i], key: null, call: null, conn: null, stream: null, el: null, chain: null, live: false, muted: false, lastSeen: 0, level: 0, hz: 0, midi: null, floor: .004, trail: [], fx: newFx(), rd: null, pitched: false, loud: false, sc: null, local: false } }
 window.KARA = S;
 
 let bigStarted = false;
@@ -224,6 +225,7 @@ function startBig(fromClick) {
   renderList();
   applySettingsUI();
   requestAnimationFrame(loop);
+  setInterval(() => pump(performance.now()), 16); // keeps the pitch tracker fed even if a frame is dropped
   setInterval(watchdog, 1000);
   window.addEventListener('resize', () => { S.lastFitKey = ''; fitAll() });
 }
@@ -424,14 +426,14 @@ function sendState(force) {
 }
 
 /* ---------- songs ---------- */
-function songList() { return [...SONGS, ...VIDEO_SONGS, ...S.custom.map(c => ({ ...c, emoji: c.emoji || '🎵', custom: true }))] }
+function songList() { const all = [...SONGS, ...VIDEO_SONGS, ...S.custom.map(c => ({ ...c, emoji: c.emoji || '🎵', custom: true }))]; return [...all.filter(s => s.group), ...all.filter(s => !s.group)] } // grouped songs (Christmas) first
 function curOpt(song) {
   if (!song.options) return null;
   const id = S.opt[song.id] || (song.id === 'twinkle' ? settings.twOpt : null);
   return song.options.find(o => o.id === id) || song.options[0];
 }
 function timelineFor(song) {
-  if (song.vidSong) return { song, lines: [], notes: [], events: [], chords: [], dur: S.vdur || 180, builtin: false, vid: true, vidOnly: true, range: [55, 79] };
+  if (song.vidSong) return { song, lines: [], notes: [], events: [], chords: [], dur: song.endAt || S.vdur || 180, endAt: song.endAt || 0, builtin: false, vid: true, vidOnly: true, range: [55, 79] };
   const op = curOpt(song);
   if (op && op.vid) return buildVideoTimeline(song, S.vdur || song.vsync.dur);
   if (!song.custom) return buildTimeline(song, settings.tempo);
@@ -442,7 +444,14 @@ function timelineFor(song) {
 }
 function renderList() {
   const list = songList();
-  $('#songGrid').innerHTML = list.map(s => {
+  // order: Christmas (or any other group) section first, then everything else
+  const groups = [...new Set(list.filter(s => s.group).map(s => s.group))];
+  const ordered = [];
+  for (const g of groups) { ordered.push({ head: g }); list.filter(s => s.group === g).forEach(s => ordered.push(s)) }
+  if (groups.length) ordered.push({ head: '🎵 All songs' });
+  list.filter(s => !s.group).forEach(s => ordered.push(s));
+  $('#songGrid').innerHTML = ordered.map(s => {
+    if (s.head) return `<div class="songHead">${s.head === 'Christmas' ? '🎄 Christmas 🎄' : esc(s.head)}</div>`;
     const tl = s.custom || s.vidSong ? null : buildTimeline(s, settings.tempo);
     const d = s.custom ? s.dur : tl && tl.dur;
     const sub = s.vidSong ? `<div class="sDur sVid">🎬 Sing along with the video</div>` : `<div class="sDur">${fmtT(d || 0)}${s.custom ? ' · my song' : ''}${s.options ? ' · 🎬 video' : ''}</div>`;
@@ -484,8 +493,9 @@ async function playSong(song, from = 0) {
   S.vopt = curOpt(song); const useVid = !!(S.vopt && S.vopt.vid); S.vtoken++; S.lyIdx = 0; S.lyKey = '';
   $('#sTitleTxt').textContent = song.emoji + ' ' + song.title;
   $('#btnGuide').classList.toggle('hidden', !S.tl.builtin || useVid);
+  if (!S.tl.vidOnly) { document.querySelector('.lyrics').classList.remove('hasNav'); $('#lyPrev').classList.add('hidden'); $('#lyNext').classList.add('hidden') }
   $('#singView').classList.toggle('vid', useVid); $('#singView').classList.toggle('vo', !!S.tl.vidOnly); $('#vidBox').classList.toggle('hidden', !useVid);
-  if (from === 0) S.singers.forEach(s => { s.sc = newScore(); s.trail = [] });
+  if (from === 0) S.singers.forEach(s => { s.sc = newScore(); s.trail = []; s.fx = newFx() });
   if (useVid) { S.vdur = 0; renderTabs(); startVideo(S.vopt.vid) }
   else if (S.tl.builtin) { S.t0 = S.backing.start(S.tl, from) }
   else {
@@ -507,7 +517,17 @@ function stopPlayback() {
 }
 function songTime() {
   if (!S.tl) return 0;
-  if (S.tl.vid) { try { return S.yt && S.ytOK ? S.yt.getCurrentTime() + (settings.vsync || 0) : 0 } catch (e) { return 0 } }
+  if (S.tl.vid) { // YouTube's getCurrentTime() moves in coarse steps (stutter): ride a local clock that is re-aligned to it (follows the newest reading, ignores stale ones)
+    try {
+      if (!(S.yt && S.ytOK)) return 0;
+      const raw = S.yt.getCurrentTime() + (settings.vsync || 0);
+      if (!S.playing) { S.vclk = null; return raw }
+      const pn = performance.now() / 1000, c = S.vclk;
+      if (!c) S.vclk = { off: raw - pn, pn };
+      else { const cand = raw - pn, dt = Math.min(.1, pn - c.pn), d = cand - c.off; c.pn = pn; if (Math.abs(d) > .6) c.off = cand; else if (d > 0) c.off += d * .5; else c.off += d * (1 - Math.exp(-dt / 3)) }
+      return S.vclk.off + pn;
+    } catch (e) { return 0 }
+  }
   if (!S.playing) return S.pos;
   if (S.tl.builtin) return S.ctx.currentTime - S.t0 - (S.ctx.outputLatency || S.ctx.baseLatency || 0);
   return S.audioEl ? S.audioEl.currentTime : 0;
@@ -567,7 +587,8 @@ function onYT(e) {
   const st = e.data;
   if (st === 1) {
     S.playing = true; S.ended = false; ytMsg('');
-    try { const d = S.yt.getDuration(); if (d > 1) { S.vdur = d; if (S.tl && S.tl.vid) S.tl.dur = d } } catch (er) { }
+    try { const a = document.activeElement; if (a && a.tagName === 'IFRAME') { window.focus(); a.blur() } } catch (er) { }
+    try { const d = S.yt.getDuration(), ex = S.song && S.song.vsync ? S.song.vsync.dur : 0; if (d > 1 && d > ex * .6) { S.vdur = d; if (S.tl && S.tl.vid && !S.tl.endAt) S.tl.dur = d } } catch (er) { } // (a short pre-roll ad reports its own tiny duration: ignore it)
     updPlayBtn(); sendState(true);
   } else if (st === 2) { S.playing = false; updPlayBtn(); sendState(true) }
   else if (st === 0) finishSong();
@@ -598,6 +619,11 @@ function bindVideoUI() {
     else if (b.dataset.act === 'next') lyStep(1);
     else if (b.dataset.act === 'prev') lyStep(-1);
   };
+  $('#lyPrev').onclick = () => lyStep(-1); $('#lyNext').onclick = () => lyStep(1);
+  const tapStep = () => { if (S.view === 'sing' && S.tl && S.tl.vidOnly && userLyrics(S.song).length) lyStep(1) };
+  $('#curBox').addEventListener('click', tapStep); $('#nextBox').addEventListener('click', tapStep); // tap the lyrics = next line
+  // clicking inside the YouTube iframe steals the keyboard: take it back so ← → keep stepping the lyrics
+  window.addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME') { try { window.focus(); a.blur() } catch (e) { } } }, 40));
   $('#lyClose').onclick = () => $('#lyDlg').classList.add('hidden');
   $('#lySave').onclick = () => { setUserLyrics(S.song, $('#lyText').value); $('#lyDlg').classList.add('hidden'); S.lyIdx = 0; S.lyKey = ''; renderTabs() };
   $('#lyClear').onclick = () => { $('#lyText').value = ''; setUserLyrics(S.song, ''); S.lyIdx = 0; S.lyKey = ''; renderTabs() };
@@ -614,6 +640,9 @@ function renderVidOnly() {
   const L = userLyrics(S.song), key = S.lyIdx + '|' + L.length + '|' + L.join('').length + '|' + innerWidth + 'x' + innerHeight;
   if (key === S.lyKey) return; S.lyKey = key;
   $('#dots').innerHTML = '';
+  document.querySelector('.lyrics').classList.toggle('hasNav', L.length > 0);
+  $('#lyPrev').classList.toggle('hidden', !L.length); $('#lyNext').classList.toggle('hidden', !L.length);
+  $('#lyPrev').disabled = S.lyIdx <= 0; $('#lyNext').disabled = S.lyIdx >= L.length - 1;
   if (!L.length) { $('#curLine').innerHTML = plainHTML('🎤 Sing along with the video!'); $('#nextLine').innerHTML = ''; }
   else { $('#curLine').innerHTML = plainHTML(L[S.lyIdx]); $('#nextLine').innerHTML = L[S.lyIdx + 1] ? plainHTML(L[S.lyIdx + 1]) : ''; }
   S.lineIdx = -1; S.lastFitKey = ''; fitAll(true); sendState(true);
@@ -634,23 +663,52 @@ function noteAt(t) {
   for (const l of L) { if (t < l.t0 - .1) break; if (t > l.t1 + .15) continue; for (const sy of l.syl) for (const n of sy.notes) if (t >= n.t0 - .06 && t <= n.t1 + .12 && sy.kind === 'sing') return n }
   return null;
 }
+// fast pump (every frame + a 16 ms timer as a safety net for dropped frames): read mic -> pitch -> smoothed trail
+let lastPump = 0;
+function pump(now) {
+  if (now - lastPump < 7) return;
+  const dtp = Math.min(.1, (now - lastPump) / 1000); lastPump = now;
+  const t = songTime(), tracking = S.view === 'sing' && S.playing && S.tl;
+  for (const s of S.singers) {
+    if (!s.live || !s.chain.src) { s.level *= .8; s.midi = null; s.rd = null; s.pitched = s.loud = false; continue }
+    const rd = s.rd = s.chain.read(), rms = rd.rms, hz = rd.hz;
+    const db = 20 * Math.log10(rms + 1e-9), ka = 1 - Math.pow(.5, dtp / .03); s.level = s.level * (1 - ka) + clamp((db + 58) / 46, 0, 1) * ka;
+    s.loud = !s.muted && rms > Math.max(.012, s.floor * 2.6);
+    s.pitched = s.loud && hz > 70;
+    s.midi = s.pitched ? hzToMidi(hz) : null;
+    if (tracking && s.sc) trailStep(s, t, now, dtp);
+  }
+}
+function trailStep(s, t, now, dt) {
+  const tl = S.tl, f = s.fx, sm = f.sm, tr = s.trail;
+  if (tr.length && t < tr[tr.length - 1].t - .3) { tr.length = 0; s.fx = newFx(); return } // seek backwards: start a fresh trail
+  const nd = tl.builtin ? (noteAt(t) || noteAt(t - (s.local ? .05 : settings.lat))) : null; // the bar the singer sees under the trail head
+  let r;
+  if (s.midi != null) {
+    const m = s.midi;
+    if (nd && nd.midi != null) sm.k = Math.round((nd.midi - m) / 12);       // octave-fold onto the bar (kids / low voices)
+    else if (sm.k == null || sm.gap) sm.k = Math.round(((tl.range[0] + tl.range[1]) / 2 - m) / 12);
+    r = sm.push(m + 12 * sm.k, now / 1000);
+  } else r = sm.push(null, now / 1000);
+  if (r) {
+    const hit = !r.held && nd != null && nd.midi != null && Math.abs(r.v - nd.midi) <= 1.6;
+    tr.push({ t, m: r.v, seg: r.seg, hit, at: now });
+    feedFx(s, t, now / 1000, dt, nd, hit);
+  } else feedFx(s, t, now / 1000, dt, null, false);
+  if (tr.length > 260) tr.splice(0, 100);
+}
+// slow tick (~30 ms, same cadence as before so the score and noise floor behave exactly as they did)
 function sampleSingers(t) {
   for (const s of S.singers) {
-    if (!s.live || !s.chain.src) { s.level *= .8; s.midi = null; continue }
-    const { rms, hz } = s.chain.read();
-    const db = 20 * Math.log10(rms + 1e-9); s.level = s.level * .5 + clamp((db + 58) / 46, 0, 1) * .5;
-    const loud = !s.muted && rms > Math.max(.012, s.floor * 2.6);
-    const pitched = loud && hz > 70;
+    if (!s.live || !s.chain.src || !s.rd) continue;
+    const rms = s.rd.rms, pitched = s.pitched, loud = s.loud;
     // adaptive noise floor: drops fast in quiet moments; rises slowly only for sound WITHOUT a pitch (room noise, music bleed), never for singing
     if (rms < s.floor) s.floor = s.floor * .9 + rms * .1; else if (!pitched) s.floor = s.floor * .995 + rms * .005;
     s.floor = clamp(s.floor, .002, .08);
     const voiced = pitched ? 1 : loud ? .35 : 0;
-    s.midi = pitched ? hzToMidi(hz) : null;
     if (S.view !== 'sing' || !S.playing || !s.sc) continue;
     const ts = t - (s.local ? .05 : settings.lat);
     const n = noteAt(ts);
-    if (s.midi != null) s.trail.push({ t: ts, m: n && n.midi != null ? s.midi + 12 * Math.round((n.midi - s.midi) / 12) : s.midi, hit: false });
-    if (s.trail.length > 400) s.trail.splice(0, 100);
     if (S.tl.vidOnly) { s.sc.frames++; s.sc.voiced += voiced; continue } // sing-along videos: score = how steadily you sing (no melody is known)
     if (!n) continue;
     s.sc.frames++;
@@ -658,7 +716,6 @@ function sampleSingers(t) {
     if (n.midi != null && s.midi != null) {
       const d = Math.abs(s.midi - n.midi); const dd = Math.min(d % 12, 12 - (d % 12));
       s.sc.pFrames++; s.sc.pPts += dd <= 1.5 ? 1 : dd <= 3 ? .5 : 0;
-      if (dd <= 1.5) s.trail[s.trail.length - 1].hit = true;
     }
   }
 }
@@ -668,10 +725,12 @@ let lastSample = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const t = songTime();
+  pump(now);
   if (now - lastSample > 30) { lastSample = now; sampleSingers(t) }
   drawChips();
   if (S.view !== 'sing' || !S.tl) return;
   if (S.playing && S.tl.builtin && !S.tl.vid && t >= S.tl.dur + .2) finishSong();
+  if (S.playing && S.tl.endAt && t >= S.tl.endAt) finishSong(); // video cards: stop when the song ends (the rest of the video is not the song)
   if (S.tl.vidOnly) renderVidOnly(); else renderLyrics(t);
   drawLane(t);
   $('#progFill').style.width = (clamp(t / S.tl.dur, 0, 1) * 100).toFixed(2) + '%';
@@ -777,19 +836,9 @@ function drawLane(t) {
   }
   // now line
   g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 4); g.lineTo(x0, H - 4); g.stroke();
-  // singers
-  for (const s of S.singers) {
-    if (!s.live) continue;
-    g.fillStyle = s.color;
-    for (const p of s.trail) {
-      if (p.t < t - past) continue;
-      const y = S.tl.builtin ? Y(p.m) : H / 2 + (p.m - 67) * 1.2;
-      g.globalAlpha = p.hit ? 1 : .55; g.beginPath(); g.arc(X(p.t), y, p.hit ? 5 : 3.5, 0, 7); g.fill();
-    }
-    g.globalAlpha = 1;
-  }
+  // singers: glowing smoothed trail + fairy dust + shimmering bars (fx.js)
+  drawFairy(g, { W, H, t, now: performance.now(), X, Y, x0, px, past, singers: S.singers, notes: S.tl.builtin ? S.tl.notes : [], bh });
 }
-function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
 
 /* ---------- results ---------- */
 function finishSong() {

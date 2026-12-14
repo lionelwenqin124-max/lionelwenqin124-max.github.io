@@ -59,19 +59,28 @@ export function buildTimeline(song, tempo = 1) {
     range: notes.length ? [Math.min(...notes.map(n => n.midi)), Math.max(...notes.map(n => n.midi))] : [60, 72] };
 }
 
-// Lyrics + note track laid over a YouTube video (no synth backing): every phrase is 8 beats; verse k starts at song.vsync.starts[k].
+// Lyrics + note track laid over a YouTube video (no synth backing). Two ways to place the lines:
+//  - beat grid: verse k starts at vsync.starts[k]; line li starts vsync.lineBeats[li] (default li*8) beats later; beat length vsync.beat (number or per-verse array)
+//  - cues: vsync.cues[k][li] = start second of each line, vsync.ends[k] = end of the verse; each line's syllables are spread over its own interval
+// Verses come from song.vverses (video-only wording) or song.verses; verse k uses entry k % length.
 export function buildVideoTimeline(song, dur) {
-  const v = song.vsync, beat = v.beat, tr = v.transpose || 0;
+  const v = song.vsync, VV = song.vverses || song.verses;
+  const nV = v.cues ? v.cues.length : v.starts.length;
   const lines = [], notes = [];
-  song.verses.forEach((vs, vi) => {
-    const base = v.starts[vi]; if (base == null) return;
+  for (let vi = 0; vi < nV; vi++) {
+    const tr = (Array.isArray(v.transpose) ? v.transpose[vi] : v.transpose) || 0;
+    const vs = VV[vi % VV.length], beat = Array.isArray(v.beat) ? v.beat[vi] : (v.beat || .6);
     vs.forEach((ls, li) => {
-      let b = li * 8;
-      const line = { syl: [], verse: vi, first: li === 0, b0: b };
+      const toks = ls.trim().split(/\s+/), nat = toks.reduce((a, tk) => a + (+tk.split('/').pop() || 0), 0);
+      let T, off = 0;
+      if (v.cues) { const c = v.cues[vi], t0 = c[li], t1 = li + 1 < vs.length ? c[li + 1] : v.ends[vi], sc = (t1 - t0) / nat; T = x => t0 + x * sc }
+      else { off = v.lineBeats ? v.lineBeats[li] : li * 8; const base = v.starts[vi]; T = x => base + (off + x) * beat }
+      let b = 0;
+      const line = { syl: [], verse: vi, first: li === 0, b0: off };
       let prev = null;
-      for (const tok of ls.trim().split(/\s+/)) {
+      for (const tok of toks) {
         const parts = tok.split('/'); const len = +parts[parts.length - 1]; const nt = parts[parts.length - 2]; const txt = parts.slice(0, -2).join('/');
-        const t0 = base + b * beat, t1 = base + (b + len) * beat;
+        const t0 = T(b), t1 = T(b + len);
         if (nt === 'R') { b += len; prev = null; continue }
         const midi = nt === 'X' ? null : noteToMidi(nt) + tr;
         if (txt === '~') { if (prev) { prev.t1 = t1; prev.notes.push({ t0, t1, midi }) } }
@@ -82,15 +91,15 @@ export function buildVideoTimeline(song, dur) {
           prev = { txt: show, join, t0, t1, midi, kind: nt === 'X' ? 'hit' : 'sing', notes: [{ t0, t1, midi }] };
           line.syl.push(prev);
         }
-        if (midi != null) notes.push({ t0, t1, midi, b0: b, len });
+        if (midi != null) notes.push({ t0, t1, midi, b0: off + b, len });
         b += len;
       }
-      line.t0 = line.syl[0].t0; line.t1 = line.syl[line.syl.length - 1].t1; line.b1 = b;
+      line.t0 = line.syl[0].t0; line.t1 = line.syl[line.syl.length - 1].t1; line.b1 = off + b;
       lines.push(line);
     });
-  });
-  lines.forEach((l, i) => { l.count = l.first ? 3 : 0; l.countBeat = beat });
-  return { song, tempo: 1, beat, lines, notes, events: [], chords: [], dur: dur || v.dur, builtin: true, vid: true, timed: true,
+  }
+  lines.forEach((l, i) => { l.count = l.first ? 3 : 0; l.countBeat = Array.isArray(v.beat) ? v.beat[l.verse] : (v.beat || .6) });
+  return { song, tempo: 1, beat: Array.isArray(v.beat) ? v.beat[0] : (v.beat || .6), lines, notes, events: [], chords: [], dur: dur || v.dur, builtin: true, vid: true, timed: true,
     range: [Math.min(...notes.map(n => n.midi)), Math.max(...notes.map(n => n.midi))] };
 }
 
@@ -304,12 +313,12 @@ export class VoiceChain {
 
 /* ---------- pitch (YIN) ---------- */
 const YB = { d: null };
-export function yin(buf, sr, fmin = 75, fmax = 1100) {
-  const W = Math.min(1024, buf.length >> 1), minT = Math.floor(sr / fmax), maxT = Math.min(Math.floor(sr / fmin), buf.length - W - 1);
+export function yin(buf, sr, fmin = 75, fmax = 1100, Wmax = 768) {
+  const W = Math.min(Wmax, buf.length >> 1), minT = Math.floor(sr / fmax), maxT = Math.min(Math.floor(sr / fmin), buf.length - W - 1), o = buf.length - W - maxT - 1; // analyse the NEWEST samples (less delay)
   if (!YB.d || YB.d.length < maxT + 2) YB.d = new Float32Array(maxT + 2);
   const d = YB.d; d[0] = 1; let run = 0;
   for (let t = 1; t <= maxT; t++) {
-    let s = 0; for (let i = 0; i < W; i++) { const x = buf[i] - buf[i + t]; s += x * x }
+    let s = 0; for (let i = o; i < o + W; i++) { const x = buf[i] - buf[i + t]; s += x * x }
     run += s; d[t] = run ? s * t / run : 1;
   }
   let tau = -1;
