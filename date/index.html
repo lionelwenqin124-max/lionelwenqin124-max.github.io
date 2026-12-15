@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a0f1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Christmas Date</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/b64_shim.js"></script>
+</head><body>
+<div id="app">
+ <section id="home" class="screen on" style="background-image:url(media/bg/home.webp)">
+  <div class="home-card">
+   <div class="logo"><span class="heart">♥</span><h1>Christmas Date</h1><p class="tag">Listen to your date. Win their heart.</p></div>
+   <label>Your name<input id="inName" maxlength="30" autocomplete="off" placeholder="e.g. Kevin"></label>
+   <label>Student number<input id="inSid" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="e.g. A1234567"></label>
+   <button id="btnStart" class="btn big">Start ♥</button>
+   <p id="homeMsg" class="msg"></p>
+  </div>
+ </section>
+ <section id="creator" class="screen">
+  <div class="cr-top"><h2>Create your date</h2>
+   <div class="seg" id="genderSeg"><button data-g="girl" class="on">Girl</button><button data-g="guy">Guy</button></div></div>
+  <div class="cr-main">
+   <div class="cr-preview"><div id="crPrev" class="cr-av"></div><div class="cr-name" id="crName"></div></div>
+   <div class="cr-side">
+    <div class="cr-cards" id="crCards"></div>
+    <div class="seg styles" id="styleSeg"><button data-s="casual" class="on">Casual</button><button data-s="sporty">Sporty</button><button data-s="dressy">Dressy</button></div>
+    <div class="cr-prof" id="crProf"></div>
+    <button class="btn big" id="btnDate">Go on a date ♥</button>
+   </div>
+  </div>
+ </section>
+ <section id="chapters" class="screen" style="background-image:url(media/bg/home.webp)">
+  <div class="ch-head"><div class="avatar" id="chAvatar"></div><div><h2 id="chTitle">Your Christmas week</h2><p id="chSub"></p></div><button class="btn ghost small" id="btnChange">Change date</button></div>
+  <div class="ch-list" id="chList"></div>
+  <button class="btn ghost small" id="btnReview">Review my missed words</button>
+ </section>
+ <section id="play" class="screen">
+  <div class="bg" id="playBg"></div>
+  <div class="partner" id="partner"><div class="pv" id="pIdle"></div><div class="pv react" id="pR1"></div><div class="pv react" id="pR2"></div><div class="pv react" id="pR3"></div></div>
+  <div class="hud">
+   <button class="icon" id="btnBack" aria-label="Back">‹</button>
+   <div class="hud-mid"><div class="hud-title" id="hudTitle"></div><div class="meter"><div class="meter-fill" id="meterFill"></div><span class="meter-heart">♥</span></div></div>
+   <div class="hud-q" id="hudQ"></div>
+   <button class="icon" id="btnMusic" aria-label="Music">♫</button>
+  </div>
+  <div class="floaters" id="floaters"></div>
+  <div class="panel" id="panel">
+   <div class="bubble" id="bubble"><span class="who" id="who"></span><span id="caption"></span></div>
+   <div class="ctrl"><button class="btn small" id="btnReplay">🔊 Replay <b id="repLeft"></b></button><div class="fb" id="fb"></div><button class="btn small" id="btnNext">Next ▶</button></div>
+   <div class="task" id="task"></div>
+  </div>
+ </section>
+ <section id="result" class="screen" style="background-image:url(media/bg/home.webp)"><div class="res-card" id="resCard"></div></section>
+</div>
+<audio id="aVoice" preload="auto"></audio>
+<audio id="aBgm" loop preload="none" src="audio/bgm.mp3"></audio>
+<script src="js/alpha.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body></html>
