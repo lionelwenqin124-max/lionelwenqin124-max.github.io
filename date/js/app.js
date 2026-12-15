@@ -8,6 +8,8 @@ var SETDIR={transport:"i",places:"i",menu:"i",clothes:"i"};
 var me={sid:"",name:""}, P=null, saveT=null;
 var cur={ch:0,qi:0,correct:0,missed:[],answered:false,replays:2,sel:[]};
 var aV=$("aVoice"), aB=$("aBgm"), sfx={};
+var VOICE_RATE=0.8; function slowVoice(){aV.defaultPlaybackRate=VOICE_RATE;aV.playbackRate=VOICE_RATE;aV.preservesPitch=true;aV.webkitPreservesPitch=true;aV.mozPreservesPitch=true}
+slowVoice();aV.addEventListener("loadstart",slowVoice);aV.addEventListener("play",slowVoice);aV.addEventListener("playing",slowVoice);
 ["tap","correct","wrong","heart","whoosh"].forEach(function(n){var a=new Audio("audio/sfx/"+n+".mp3");a.preload="auto";sfx[n]=a});
 function play(n){var a=sfx[n];if(!a)return;try{a.currentTime=0;a.play().catch(function(){})}catch(e){}}
 var unlocked=false;
@@ -15,7 +17,7 @@ function unlock(){if(unlocked)return;unlocked=true;Object.keys(sfx).forEach(func
 function show(id){Array.prototype.forEach.call(document.querySelectorAll(".screen"),function(s){s.classList.toggle("on",s.id===id)})}
 function partner(){return CAST.filter(function(c){return c.id===P.partner})[0]}
 function voiceName(){return partner().gender==="girl"?"iris":"orion"}
-function say(id,cb){aV.onended=null;aV.src="audio/voice/"+voiceName()+"_"+id+".mp3";aV.currentTime=0;var p=aV.play();if(p)p.catch(function(){});aV.onended=function(){aV.onended=null;cb&&cb()};}
+function say(id,cb){aV.onended=null;aV.src="audio/voice/"+voiceName()+"_"+id+".mp3";slowVoice();aV.currentTime=0;var p=aV.play();slowVoice();if(p&&p.then)p.then(slowVoice).catch(function(){});else if(p)p.catch(function(){});aV.onended=function(){aV.onended=null;cb&&cb()};}
 /* music */
 var musicOn=localStorage.getItem("ld_music")!=="0";
 function setMusic(){aB.volume=0.32;aB.muted=!musicOn;$("btnMusic").classList.toggle("off",!musicOn);if(musicOn&&aB.paused){var p=aB.play();if(p)p.catch(function(){})}}
