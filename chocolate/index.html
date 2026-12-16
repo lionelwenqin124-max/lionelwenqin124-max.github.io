@@ -192,7 +192,7 @@ body.fin #card,body.fin #boxArea,body.fin #tracker{display:none}
 </head>
 <body>
 <div id="stage">
-  <div id="build">v1</div>
+  <div id="build">v2</div>
   <header id="top">
     <div id="titleTag"><b>Let's Share the Chocolate!</b><span id="stageTag">Stage 1 · 數巧克力</span></div>
     <div id="prompt">Let's Share the Chocolate!<small>分巧克力</small></div>
@@ -460,24 +460,32 @@ decor();
 
 /* ---------- stage 1: chocolates on the table ---------- */
 var chEls=[], sim=null, raf=null, t0=0, bannerT=null, countP=null;
-var TIN=0.9, TTILT=0.5, TT=TIN+TTILT, JARX=235, JARY=231;
-function clearTable(){ cancelAnimationFrame(raf); raf=null; S.animating=false; clearTimeout(bannerT); $('field').innerHTML=''; chEls=[]; sim=null; $('badges').innerHTML=''; $('jar').style.display='none'; $('banner').classList.remove('show'); }
+/* v2 roll: every chocolate enters from the left, spins, races across on one of 4 lanes and leaves on the right.
+   Deterministic per level (no random numbers). CROSS = seconds for one chocolate to go from fully off-left to fully off-right. */
+var TIN=0.4, TTILT=0.25, TT=TIN+TTILT, JARX=235, JARY=231;
+var CROSS=1.6, LANES=[86,184,282,380], LANE_SHIFT=[0,0.11,0.05,0.16], STEP=0.12, SPD=(1280+2*R+16)/CROSS, run=null, runInfo=null;
+function clearTable(){ cancelAnimationFrame(raf); raf=null; S.animating=false; clearTimeout(bannerT); $('field').innerHTML=''; chEls=[]; sim=null; run=null; $('badges').innerHTML=''; $('jar').style.display='none'; $('banner').classList.remove('show'); }
 function buildChocs(){
   var l=L(), h='';
   l.c.forEach(function(c,i){ h+='<div class="ch c-'+c[0]+'" data-i="'+i+'"><i class="sh"></i><b class="bd"><u class="gl"></u></b></div>'; });
   $('field').innerHTML=h; chEls=[].slice.call($('field').children).map(function(e){return {e:e,sh:e.querySelector('.sh'),bd:e.querySelector('.bd'),gl:e.querySelector('.gl')};});
   sim=PHYS.simulate(l.c);
+  /* lanes: chocolate i goes to lane i%4 (colours are already shuffled, so lanes are mixed); slots along a lane are STEP apart */
+  var n=l.c.length, cnt=[0,0,0,0], per=Math.ceil(n/4);
+  run=l.c.map(function(c,i){ var ln=i%4, k=cnt[ln]++; return {lane:ln, y:LANES[ln], d:k*STEP+LANE_SHIFT[ln]}; });
+  var last=0; run.forEach(function(q){ if(q.d>last)last=q.d; });
+  runInfo={n:n,per:per,lastDelay:last,dur:last+CROSS,cross:CROSS};
 }
 function ease(u){return u<0?0:u>1?1:u*u*(3-2*u)}
-function lastDelay(){ var m=0; L().c.forEach(function(c){if(c[1]>m)m=c[1]}); return m; }
+function lastDelay(){ return runInfo.lastDelay; }
 function placeJar(T){
-  var tOut=TT+lastDelay()+0.5, x,rot,op=1;
+  var tOut=TT+lastDelay()+0.15, x,rot;
   if(T<TIN){ x=-230+(JARX+230)*ease(T/TIN); rot=0; }
   else if(T<TT){ x=JARX; rot=88*ease((T-TIN)/TTILT); }
   else if(T<tOut){ x=JARX; rot=88+2*Math.sin(T*10); }
-  else { var u=ease((T-tOut)/0.7); x=JARX-(JARX+260)*u; rot=88*(1-Math.min(1,u*1.6)); }
+  else { var u=ease((T-tOut)/0.35); x=JARX-(JARX+260)*u; rot=88*(1-Math.min(1,u*1.6)); }
   var fill=1-0.8*Math.min(1,Math.max(0,(T-TT)/(lastDelay()+0.2)));
-  var j=$('jar'); j.style.display='block'; j.style.transform='translate('+(x-100)+'px,'+(JARY-120)+'px) rotate('+rot+'deg)';
+  var j=$('jar'); j.style.display=T>=tOut+0.35?'none':'block'; j.style.transform='translate('+(x-100)+'px,'+(JARY-120)+'px) rotate('+rot+'deg)';
   var f=document.getElementById('jarFill'); if(f)f.style.opacity=fill;
 }
 function applyPos(pos){
@@ -486,16 +494,21 @@ function applyPos(pos){
     c.e.style.display='block'; c.e.style.transform='translate('+(p[0]-R)+'px,'+(p[1]-R)+'px)'; c.e.style.zIndex=Math.round(p[1])+(p[2]>2?600:0);
     c.bd.style.transform='translateY('+(-p[2]*0.8)+'px)'; var s=Math.max(.55,1-p[2]/420); c.sh.style.transform='scale('+s+')'; c.sh.style.opacity=s; c.gl.style.transform='rotate('+p[3]+'rad)'; }
 }
+/* roll positions at tr seconds after the roll starts: [x,y,0,rot] or null (not yet entered / already gone) */
+function rollPos(tr){
+  return run.map(function(q){ var t=tr-q.d; if(t<0) return null; var x=-R-8+SPD*t; if(x-R>=1280+8) return null; return [x,q.y,0,x/R]; });
+}
+function hideAll(){ chEls.forEach(function(c){ c.e.style.display='none'; c.e.classList.remove('dim'); }); $('jar').style.display='none'; }
 function setFinal(){ if(!sim)return; applyPos(PHYS.at(sim,sim.T+1,chEls.length)); $('jar').style.display='none'; }
 function startAnim(){
-  var tok=S.token; S.animating=true; $('banner').classList.remove('show'); render(); t0=performance.now(); cancelAnimationFrame(raf);
-  var tEnd=Math.max(TT+lastDelay()+0.5+0.8, TT+sim.T+0.1);
+  var tok=S.token; S.animating=true; S.ran=false; hideAll(); $('banner').classList.remove('show'); render(); t0=performance.now(); cancelAnimationFrame(raf);
+  var tEnd=TT+runInfo.dur+0.05;
   (function fr(now){ if(tok!==S.token||!S.animating)return; var T=(now-t0)/1000;
-    placeJar(T); applyPos(T<TT?chEls.map(function(){return null}):PHYS.at(sim,Math.min(T-TT,sim.T),chEls.length));
-    if(T>=tEnd){ S.animating=false; setFinal(); render(); if(!S.revealed&&!S.counting) playSeq(['how_many'],300); return; }
+    placeJar(T); applyPos(T<TT?chEls.map(function(){return null}):rollPos(T-TT));
+    if(T>=tEnd){ S.animating=false; S.ran=true; hideAll(); render(); if(!S.revealed&&!S.counting) playSeq(['how_many'],300); return; }
     raf=requestAnimationFrame(fr); })(t0);
 }
-function tipAgain(){ if(S.stage!==1||S.phase!=='play'||S.revealed||S.counting)return; stopAudio(); S.token++; chEls.forEach(function(c){c.e.style.display='none'}); startAnim(); }
+function tipAgain(){ if(S.stage!==1||S.phase!=='play'||S.revealed||S.counting)return; stopAudio(); S.token++; hideAll(); startAnim(); }
 
 /* ---------- stage 1: render + flow ---------- */
 function qHTML(t){ var C=COLORS[t]; return 'How many <span style="color:'+C.d+'">'+t+'</span> chocolates?<small>有幾顆'+C.zh+'的巧克力？</small>'; }
@@ -711,8 +724,9 @@ document.addEventListener('keydown',function(e){ if(e.repeat||$('confirm').class
   else if(S.stage===2&&S.phase==='finale'){ if(k==='enter'){e.preventDefault();shareNow();} } });
 
 preload(); render();
-window.__cc={build:'v1', get state(){return S}, level:function(){return L()}, levels:LEVELS, sim:function(){return sim}, reveal:reveal, award:award, next:next, tip:tipAgain,
-  finish:function(){ cancelAnimationFrame(raf); S.animating=false; clearTimeout(bannerT); $('banner').classList.remove('show'); setFinal(); render(); },
+window.__cc={build:'v2', get state(){return S}, level:function(){return L()}, levels:LEVELS, sim:function(){return sim}, reveal:reveal, award:award, next:next, tip:tipAgain,
+  finish:function(){ cancelAnimationFrame(raf); S.animating=false; S.ran=true; clearTimeout(bannerT); $('banner').classList.remove('show'); hideAll(); render(); },
+  runInfo:function(){return runInfo}, run:function(){return run}, CROSS:CROSS,
   steps:STEPS, deal:shareNow, clips:CLIPS};
 })();
 </script>
