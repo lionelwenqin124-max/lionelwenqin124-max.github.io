@@ -192,7 +192,7 @@ body.fin #card,body.fin #boxArea,body.fin #tracker{display:none}
 </head>
 <body>
 <div id="stage">
-  <div id="build">v2</div>
+  <div id="build">v3</div>
   <header id="top">
     <div id="titleTag"><b>Let's Share the Chocolate!</b><span id="stageTag">Stage 1 · 數巧克力</span></div>
     <div id="prompt">Let's Share the Chocolate!<small>分巧克力</small></div>
@@ -460,26 +460,27 @@ decor();
 
 /* ---------- stage 1: chocolates on the table ---------- */
 var chEls=[], sim=null, raf=null, t0=0, bannerT=null, countP=null;
-/* v2 roll: every chocolate enters from the left, spins, races across on one of 4 lanes and leaves on the right.
-   Deterministic per level (no random numbers). CROSS = seconds for one chocolate to go from fully off-left to fully off-right. */
+/* v3: the jar tips and pours the chocolates out of its mouth one after another; they fan out onto 4 lanes, race right and leave on the right.
+   Deterministic per level. CROSS = seconds from leaving the jar mouth until fully off the right edge: 1.6 s on levels 1-2, 1.6/3 s on levels 3-10. */
 var TIN=0.4, TTILT=0.25, TT=TIN+TTILT, JARX=235, JARY=231;
-var CROSS=1.6, LANES=[86,184,282,380], LANE_SHIFT=[0,0.11,0.05,0.16], STEP=0.12, SPD=(1280+2*R+16)/CROSS, run=null, runInfo=null;
+var MOUTH_X=338, MOUTH_Y=230, EXIT_X=1280+R+8, FAN=300, POUR_GAP=0.12, LANES=[86,184,282,380], run=null, runInfo=null;
+function crossFor(){ return S.round>=2 ? 1.6/3 : 1.6; }
 function clearTable(){ cancelAnimationFrame(raf); raf=null; S.animating=false; clearTimeout(bannerT); $('field').innerHTML=''; chEls=[]; sim=null; run=null; $('badges').innerHTML=''; $('jar').style.display='none'; $('banner').classList.remove('show'); }
 function buildChocs(){
   var l=L(), h='';
   l.c.forEach(function(c,i){ h+='<div class="ch c-'+c[0]+'" data-i="'+i+'"><i class="sh"></i><b class="bd"><u class="gl"></u></b></div>'; });
   $('field').innerHTML=h; chEls=[].slice.call($('field').children).map(function(e){return {e:e,sh:e.querySelector('.sh'),bd:e.querySelector('.bd'),gl:e.querySelector('.gl')};});
   sim=PHYS.simulate(l.c);
-  /* lanes: chocolate i goes to lane i%4 (colours are already shuffled, so lanes are mixed); slots along a lane are STEP apart */
-  var n=l.c.length, cnt=[0,0,0,0], per=Math.ceil(n/4);
-  run=l.c.map(function(c,i){ var ln=i%4, k=cnt[ln]++; return {lane:ln, y:LANES[ln], d:k*STEP+LANE_SHIFT[ln]}; });
-  var last=0; run.forEach(function(q){ if(q.d>last)last=q.d; });
-  runInfo={n:n,per:per,lastDelay:last,dur:last+CROSS,cross:CROSS};
+  /* pour order = index order; chocolate i goes to lane i%4 (colours are shuffled, so lanes are mixed) */
+  var n=l.c.length, cross=crossFor(), spd=(EXIT_X-MOUTH_X)/cross;
+  var pg=Math.max(POUR_GAP,86/spd);   /* consecutive pours at least ~86 px apart along the path, so circles stay separate */
+  run=l.c.map(function(c,i){ return {lane:i%4, y:LANES[i%4], d:i*pg}; });
+  runInfo={n:n,lastDelay:(n-1)*pg,cross:cross,spd:spd,dur:(n-1)*pg+cross,gap:pg*spd,pourGap:pg};
 }
 function ease(u){return u<0?0:u>1?1:u*u*(3-2*u)}
 function lastDelay(){ return runInfo.lastDelay; }
 function placeJar(T){
-  var tOut=TT+lastDelay()+0.15, x,rot;
+  var tOut=TT+lastDelay()+0.2, x,rot;
   if(T<TIN){ x=-230+(JARX+230)*ease(T/TIN); rot=0; }
   else if(T<TT){ x=JARX; rot=88*ease((T-TIN)/TTILT); }
   else if(T<tOut){ x=JARX; rot=88+2*Math.sin(T*10); }
@@ -494,9 +495,12 @@ function applyPos(pos){
     c.e.style.display='block'; c.e.style.transform='translate('+(p[0]-R)+'px,'+(p[1]-R)+'px)'; c.e.style.zIndex=Math.round(p[1])+(p[2]>2?600:0);
     c.bd.style.transform='translateY('+(-p[2]*0.8)+'px)'; var s=Math.max(.55,1-p[2]/420); c.sh.style.transform='scale('+s+')'; c.sh.style.opacity=s; c.gl.style.transform='rotate('+p[3]+'rad)'; }
 }
-/* roll positions at tr seconds after the roll starts: [x,y,0,rot] or null (not yet entered / already gone) */
+/* positions at tr seconds after the pour starts: [x,y,0,rot] or null (still in the jar / already gone).
+   x grows at constant speed from the mouth; y eases from the mouth height to the lane while it travels the first FAN px. */
 function rollPos(tr){
-  return run.map(function(q){ var t=tr-q.d; if(t<0) return null; var x=-R-8+SPD*t; if(x-R>=1280+8) return null; return [x,q.y,0,x/R]; });
+  var spd=runInfo.spd;
+  return run.map(function(q){ var t=tr-q.d; if(t<0) return null; var x=MOUTH_X+spd*t; if(x-R>=1280+8) return null;
+    var y=MOUTH_Y+(q.y-MOUTH_Y)*ease((x-MOUTH_X)/FAN); return [x,y,0,(x-MOUTH_X)/R]; });
 }
 function hideAll(){ chEls.forEach(function(c){ c.e.style.display='none'; c.e.classList.remove('dim'); }); $('jar').style.display='none'; }
 function setFinal(){ if(!sim)return; applyPos(PHYS.at(sim,sim.T+1,chEls.length)); $('jar').style.display='none'; }
@@ -724,9 +728,9 @@ document.addEventListener('keydown',function(e){ if(e.repeat||$('confirm').class
   else if(S.stage===2&&S.phase==='finale'){ if(k==='enter'){e.preventDefault();shareNow();} } });
 
 preload(); render();
-window.__cc={build:'v2', get state(){return S}, level:function(){return L()}, levels:LEVELS, sim:function(){return sim}, reveal:reveal, award:award, next:next, tip:tipAgain,
+window.__cc={build:'v3', get state(){return S}, level:function(){return L()}, levels:LEVELS, sim:function(){return sim}, reveal:reveal, award:award, next:next, tip:tipAgain,
   finish:function(){ cancelAnimationFrame(raf); S.animating=false; S.ran=true; clearTimeout(bannerT); $('banner').classList.remove('show'); hideAll(); render(); },
-  runInfo:function(){return runInfo}, run:function(){return run}, CROSS:CROSS,
+  runInfo:function(){return runInfo}, run:function(){return run}, mouth:[MOUTH_X,MOUTH_Y],
   steps:STEPS, deal:shareNow, clips:CLIPS};
 })();
 </script>
