@@ -145,4 +145,7 @@ export const VIDEO_SONGS = [
     options: [{ id: 'o1', short: '🎬 Video', label: 'Sing with Bella (words on screen)', vid: 'mpILFd064Zk' }] },
   { id: 'v-wheels-bus', title: 'The Wheels on the Bus (Noodle & Pals)', artist: 'Noodle & Pals', emoji: '🚌', vidSong: true,
     options: [{ id: 'o1', short: '🎬 Video', label: 'Noodle & Pals video', vid: 'IRap6FOoZKA' }] },
+  // Copyrighted recording: no lyrics are stored; the official YouTube audio track is played through the standard embed only.
+  { id: 'v-omg-frnk', title: 'OMG (FRNK Remix)', artist: 'NewJeans', emoji: '🐰', vidSong: true,
+    options: [{ id: 'o1', short: '🎬 Video', label: 'Official audio (NewJeans)', vid: 'MEAfAviN1Ms' }] },
 ];

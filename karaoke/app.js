@@ -1,7 +1,7 @@
 // Sing Along Karaoke — big screen (PC) + phone microphone (PeerJS / WebRTC audio). Voice goes only between the devices.
-import { SONGS, VIDEO_SONGS } from './songs.js?v=3';
-import { newFx, drawFairy, feedFx, burstIfPending, rr } from './fx.js?v=3';
-import { buildTimeline, buildVideoTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=3';
+import { SONGS, VIDEO_SONGS } from './songs.js?v=4';
+import { newFx, drawFairy, feedFx, burstIfPending, rr } from './fx.js?v=4';
+import { buildTimeline, buildVideoTimeline, Backing, VoiceChain, hzToMidi } from './audio.js?v=4';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const VERSION = 'v2';
