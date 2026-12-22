@@ -71,7 +71,7 @@ if(!document.getElementById('fnCss')){const c=document.createElement('style');c.
 `;document.head.appendChild(c)}
 /* ---------- shared bits ---------- */
 const toTop=el=>{if(!el)return;const y=el.getBoundingClientRect().top+window.scrollY-80;if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})};
-const crumbs=t=>`<div class="crumbs"><a href="#/">Accueil</a> › <a href="#/final">Final</a>${t?' › '+t:''}</div>`;
+const crumbs=t=>`<div class="crumbs"><a href="#/">Accueil</a> › <a href="#/final/p1">Final</a>${t?' › '+t:''}</div>`;
 const MODES=[['exam','📝','Examen blanc','Mock test, all 8 parts, score /100 · 模擬考＋錯題檢討'],['kahoot','🎮','Kahoot !','20 s per question, speed points · 限時搶答'],
 ['listen','🎧','Écoute','Hear it, pick it: liaison, -ons/-ez · 聽力辨音'],['dictee','✏️','Dictée','Hear twice, type it · 聽寫'],
 ['boss','🐉','Boss battle','Spaced repetition, 3 ❤️ · 錯題重複'],['conj','🧮','Conjugueur','All verb tables + audio + quiz · 動詞變化表'],
@@ -83,14 +83,14 @@ function home(){const t=totalM(),eb=st.get('examBest',null),kb=st.get('kBest',0)
 <div class="mt-ring" style="--p:${t}"><b>${t}%</b><span>maîtrisé</span></div></div>
 <div class="grid g3" style="margin:12px 0"><div class="card"><b>📝 ${eb==null?'—':eb+'/100'}</b><p class="mt-small">Best mock exam · 模擬考最高分</p></div><div class="card"><b>🎮 ${kb}</b><p class="mt-small">Kahoot record · 最高分</p></div><div class="card"><b>🩹 ${ne}</b><p class="mt-small">Mistakes to fix · 待複習錯題</p></div></div>
 <div class="section-title"><div><h2>Modes de jeu</h2><p>Choose how to practise · 選擇練習模式</p></div></div>
-<div class="grid g4 mt-modes">${MODES.map(([k,e,f,d])=>`<a class="card" href="#/final/${k}"><div class="emo">${e}</div><h3>${f}</h3><p>${d}</p></a>`).join('')}</div>
+<div class="grid g4 mt-modes">${MODES.map(([k,e,f,d])=>`<a class="card" href="#/final/p1/${k}"><div class="emo">${e}</div><h3>${f}</h3><p>${d}</p></a>`).join('')}</div>
 <div class="section-title"><div><h2>Les 8 parties</h2><p>Mastery per part · 各部分熟練度</p></div></div>
 <div class="mt-secs">${SECS.map((s,i)=>{const m=mastery(s.id);return `<div class="card mt-sec" style="--c:${s.color}"><div class="mt-sec-h"><span class="emo">${s.emo}</span><div><b>${i+1}. ${esc(s.fr)}</b> <span class="badge">${byS(s.id).length}</span><p>${s.zh}<br><small>${s.en}</small></p></div></div>
-<div class="bar"><i style="width:${m}%;background:${s.color}"></i></div><div class="mt-sec-a"><small>${m}%${m===100?' 🏆':''}</small><a class="btn btn-ghost" href="#/final/boss/${s.id}" aria-label="Boss">🐉</a><a class="btn btn-ghost" href="#/final/kahoot/${s.id}" aria-label="Kahoot">🎮</a></div></div>`}).join('')}</div>
+<div class="bar"><i style="width:${m}%;background:${s.color}"></i></div><div class="mt-sec-a"><small>${m}%${m===100?' 🏆':''}</small><a class="btn btn-ghost" href="#/final/p1/boss/${s.id}" aria-label="Boss">🐉</a><a class="btn btn-ghost" href="#/final/p1/kahoot/${s.id}" aria-label="Kahoot">🎮</a></div></div>`}).join('')}</div>
 <p style="text-align:center"><label class="mt-small"><input type="checkbox" id="fnSfx" ${sfxOn?'checked':''}> 🔔 Sound effects</label> &nbsp; <button class="btn btn-ghost" id="fnReset">↺ Reset progress</button></p>`}
 function bindHome(){$('#fnSfx').onchange=e=>{sfxOn=e.target.checked;st.set('sfx',sfxOn)};$('#fnReset').onclick=()=>{if(confirm('Reset final-test progress?')){['box','err','cele','examBest','examHist','kBest'].forEach(k=>localStorage.removeItem(K+k));location.reload()}}}
 /* ---------- KAHOOT ---------- */
-const secTabs=(mode,cur)=>`<div class="tabs mt-tabs"><a class="tab${!cur?' on':''}" href="#/final/${mode}">🌐 All</a>${SECS.map(s=>`<a class="tab${cur===s.id?' on':''}" href="#/final/${mode}/${s.id}">${s.emo} ${SECS.indexOf(s)+1}</a>`).join('')}</div>`;
+const secTabs=(mode,cur)=>`<div class="tabs mt-tabs"><a class="tab${!cur?' on':''}" href="#/final/p1/${mode}">🌐 All</a>${SECS.map(s=>`<a class="tab${cur===s.id?' on':''}" href="#/final/p1/${mode}/${s.id}">${s.emo} ${SECS.indexOf(s)+1}</a>`).join('')}</div>`;
 function kahoot(sec){return `${crumbs('Kahoot')}${secTabs('kahoot',sec)}<div id="kA" class="k-wrap"></div>`}
 function bindKahoot(sec){const el=$('#kA');const N=15;
  const start=()=>{el.innerHTML=`<div class="card done-screen"><div class="big">🎮</div><h2>Kahoot ! ${sec?esc(secOf(sec).fr):'Toutes les parties'}</h2><p>${N} questions · 20 s each · faster = more points · 🔥 streak bonus<br>每題 20 秒，越快分數越高。</p><p class="mt-small">Record : <b>${st.get('kBest',0)}</b></p><button class="btn btn-primary" id="kGo">▶ Jouer</button></div>`;$('#kGo').onclick=run};
@@ -113,7 +113,7 @@ function bindKahoot(sec){const el=$('#kA');const N=15;
   const end=()=>{const tb=document.querySelector('.fn .mt-tabs');if(tb)tb.style.display='';const best=st.get('kBest',0),nb=score>best;if(nb){st.set('kBest',score);H().confetti&&H().confetti()}xp(Math.round(score/200));checkM();
    el.innerHTML=`<div class="card done-screen"><div class="big">${nb?'🏆':right>=pool.length*.8?'🎉':'💪'}</div><h2>${score} points</h2><p>${right}/${pool.length} correct · ${nb?'Nouveau record ! New best!':'Record : '+best}</p>
    ${miss.length?`<div style="text-align:left"><h3>🩹 Révision des erreurs · 錯題</h3>${miss.map(m=>`<div class="card" style="margin:8px 0"><p><b>${esc(m.x.listen?'🎧 (écoute)':m.x.q)}</b><br>❌ ${esc(m.v||'—')}  ✅ <b>${esc(m.x.a[0])}</b></p>${expl(m.x)}</div>`).join('')}</div>`:''}
-   <div class="actions" style="justify-content:center"><button class="btn btn-primary" id="kAg">↻ Rejouer</button><a class="btn btn-ghost" href="#/final">🏠 Final</a></div></div>`;$('#kAg').onclick=run};
+   <div class="actions" style="justify-content:center"><button class="btn btn-primary" id="kAg">↻ Rejouer</button><a class="btn btn-ghost" href="#/final/p1">🏠 Final</a></div></div>`;$('#kAg').onclick=run};
   q()};start()}
 /* ---------- LISTEN (pick what you hear) ---------- */
 function listenPool(){const L=byS('S8').filter(x=>x.listen);const extra=[];
@@ -144,7 +144,7 @@ function boss(sec){return `${crumbs('Boss battle')}${secTabs('boss',sec)}<div id
 function bindBoss(sec,list){loadAudio();const el=$('#bA');let pool=list||(sec?byS(sec):ALL);pool=shuffle(pool).sort((a,b)=>box(a.id)-box(b.id)).slice(0,list?pool.length:12);
  let queue=pool.slice(),hearts=3,streak=0,done=0;const tot=queue.length;
  const q=()=>{if(!queue.length||hearts<=0){checkM();xp(done*2);const win=!queue.length;if(win)H().confetti&&H().confetti();
-   el.innerHTML=`<div class="card done-screen"><div class="big">${win?'🏆':'💀'}</div><h2>${win?'Boss vaincu ! Boss defeated!':'Game over'}</h2><p>${done}/${tot} ✅</p><button class="btn btn-primary" id="bAg">↻ Encore</button> <a class="btn btn-ghost" href="#/final">🏠</a></div>`;$('#bAg').onclick=()=>bindBoss(sec,list);return}
+   el.innerHTML=`<div class="card done-screen"><div class="big">${win?'🏆':'💀'}</div><h2>${win?'Boss vaincu ! Boss defeated!':'Game over'}</h2><p>${done}/${tot} ✅</p><button class="btn btn-primary" id="bAg">↻ Encore</button> <a class="btn btn-ghost" href="#/final/p1">🏠</a></div>`;$('#bAg').onclick=()=>bindBoss(sec,list);return}
   const x=queue[0],s=secOf(x.s);const mc=x.listen||x.mcq;
   el.innerHTML=`<div class="mt-boss"><span>🐉 Boss</span><span class="mt-hearts">${'❤️'.repeat(hearts)}${'🖤'.repeat(3-hearts)}</span><span>🔥 ${streak}</span></div><div class="bar"><i style="width:${done/tot*100}%;background:linear-gradient(90deg,#ef4135,#f59e0b)"></i></div>
   <div class="card qcard"><span class="badge">${s.emo} ${esc(s.fr)}</span><p class="mt-small">${esc(s.zh)} · ${esc(s.en)}</p>
@@ -175,8 +175,8 @@ function conj(inf){const v=VB.find(x=>x.inf===inf)||VB[0];const r=D.rules[v.t];
  <table class="tbl fn-tbl">${v.f.map((f,i)=>{const sj=subj(i,f);const stem=f.slice(0,f.length-(['e','es','e','ons','ez','ent'][i].length)),end=f.slice(stem.length);return `<tr><td>${PRF[i].replace(/^je$/,sj.trim()==="j'"?"j'":'je')}</td><td><b>${esc(stem)}<span class="end">${esc(end)}</span></b></td><td>${sayBtn(say6(i,f))}</td><td class="mt-small">${i===0||i===1||i===2||i===5?'🔇 ending silent':'🔊 '+(i===3?'[ɔ̃]':'[e]')}</td></tr>`}).join('')}</table>
  <div class="mt-ex"><p>🇹🇼 ${esc(r.zh)}</p><p>🇬🇧 ${esc(r.en)}</p></div>
  <div class="actions"><button class="btn btn-primary" id="cQ">✍️ Quiz me on ${esc(v.inf)}</button><button class="btn btn-ghost" id="cR">🎲 Random verb</button></div><div id="cQA"></div></div></div>`}
-function bindConj(inf){document.querySelectorAll('.fn-chips button').forEach(b=>b.onclick=()=>{location.hash='#/final/conj/'+b.dataset.v});
- $('#cR').onclick=()=>{location.hash='#/final/conj/'+VB[Math.random()*VB.length|0].inf};
+function bindConj(inf){document.querySelectorAll('.fn-chips button').forEach(b=>b.onclick=()=>{location.hash='#/final/p1/conj/'+b.dataset.v});
+ $('#cR').onclick=()=>{location.hash='#/final/p1/conj/'+VB[Math.random()*VB.length|0].inf};
  const v=VB.find(x=>x.inf===inf)||VB[0];
  $('#cQ').onclick=()=>{$('.fn-tbl').style.filter='blur(7px)';const qa=$('#cQA');qa.innerHTML=`<form id="cF">${v.f.map((f,i)=>`<p class="fn-sec-q">${PRF[i]} ${inp('c'+i,'','x')}<span id="cm${i}" class="fn-mark"></span></p>`).join('')}${accBar()}<div class="actions"><button class="btn btn-primary">Vérifier</button></div></form><div id="cFb"></div>`;$('#c0').focus();
   $('#cF').onsubmit=e=>{e.preventDefault();let ok=0;v.f.forEach((f,i)=>{let val=norm($('#c'+i).value).replace(/^(je |j'|tu |il |elle |on |nous |vous |ils |elles )/,'');const alt=v.t==='ayer'&&[0,1,2,5].includes(i)?f.replace('ai','ay'):f;const g=val===f||val===alt;if(g)ok++;$('#cm'+i).innerHTML=g?'✅':'❌ '+esc(f)});
@@ -224,7 +224,7 @@ function bindExam(){loadAudio();const t=setInterval(()=>{const e=$('#eT');if(!e)
   <table class="tbl">${rows.map(([s,g,n,p])=>`<tr><td>${secOf(s).emo} ${esc(secOf(s).fr)}</td><td>${g}/${n}</td><td><b>${p}</b> / ${PTS[s]}</td></tr>`).join('')}</table>
   <p class="mt-small">History · 歷次成績：${hist.slice(0,8).map(h=>h.s).join(' · ')}</p></div>
   ${wrong.length?`<h3>🩹 Correction · 錯題檢討 (${wrong.length})</h3>${wrong.map(w=>`<div class="card" style="margin:8px 0"><p><span class="badge">${secOf(w.x.s).emo}</span> <b>${esc(w.x.listen?'🎧 écoute':w.x.q)}</b></p><p>✍️ ${esc(w.v||'—')}${w.x.s==='S4'&&w.v?`<br>✅ ${diff(w.v,w.x.a[0])}`:`<br>✅ <b>${esc(w.x.a[0])}</b>`}</p>${expl(w.x)}</div>`).join('')}`:'<p>🎉 Sans faute ! Perfect paper!</p>'}
-  <div class="actions" style="justify-content:center"><a class="btn btn-primary" href="#/final/exam/${Date.now()}">↻ Nouvel examen</a><a class="btn btn-ghost" href="#/final/errors">🩹 Mes erreurs</a></div>`;$('#eRes').scrollIntoView({behavior:'smooth'})}}
+  <div class="actions" style="justify-content:center"><a class="btn btn-primary" href="#/final/p1/exam/${Date.now()}">↻ Nouvel examen</a><a class="btn btn-ghost" href="#/final/p1/errors">🩹 Mes erreurs</a></div>`;$('#eRes').scrollIntoView({behavior:'smooth'})}}
 /* ---------- RULES ---------- */
 function rules(){const ex=(inf)=>{const v=VB.find(x=>x.inf===inf);return `<tr><td><b>${inf}</b> ${sayBtn(inf)}</td><td>${v.f.map((f,i)=>esc(subj(i,f)+(subj(i,f).endsWith("'")?'':'')+f)).filter((_,i)=>i===0||i===3||i===5).join(' · ')}</td></tr>`};
  return `${crumbs('Cheat-sheet')}<div class="lesson-head" style="--c:#46178f"><h1>📌 Cheat-sheet</h1><p>Everything for Part 1 · 第一部分重點整理 · FR / 中 / EN</p></div><div class="grid g2 mt-rules fn">
