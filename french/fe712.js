@@ -13,7 +13,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const chOf=n=>CHS.find(c=>c.n===+n);const byC=(arr,c)=>c?arr.filter(x=>x.c===+c):arr;
 const teacher=()=>ALL.filter(x=>x.src==='teacher');
 /* ---------- AUDIO: real French clips (gTTS, fr), files in audio712/, fallback = device voice ---------- */
-let audLoad=null,audDone=false;function loadAudio(){if(audLoad)return audLoad;const V=window.ASSET_V||'1';audLoad=Promise.all(['fe712-audio-1.js','fe712-audio-2.js'].map(f=>new Promise(r=>{const s=document.createElement('script');s.src=f+'?v='+V;s.onload=s.onerror=r;document.head.appendChild(s)}))).then(()=>{audDone=true});return audLoad}
+let audLoad=null,audDone=false;function loadAudio(){if(audLoad)return audLoad;const V=window.ASSET_V||'1';audLoad=Promise.all(['fe712-audio-1a.js','fe712-audio-1b.js','fe712-audio-2.js'].map(f=>new Promise(r=>{const s=document.createElement('script');s.src=f+'?v='+V;s.onload=s.onerror=r;document.head.appendChild(s)}))).then(()=>{audDone=true});return audLoad}
 let cur=null,slow=st.get('slow',false);
 function clip(t){const k=D.ak[t];const A=window.FE712_AUD||{};return k&&A[k]?'data:audio/mpeg;base64,'+A[k]:null}
 function play(t,o={}){o=Object.assign({twice:false},o);if(!clip(t)){if(!audDone&&D.ak[t]){loadAudio().then(()=>{if(clip(t))play(t,o);else{H().speak&&H().speak(t)}});return}H().speak&&H().speak(t);return}if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch(e){}
