@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#16213e" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>" />
+  <title>Santa's Little Elf — Christmas Family Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Ambient workshop background -->
+    <div class="workshop-bg" aria-hidden="true"></div>
+    <div class="warm-vignette" aria-hidden="true"></div>
+    <div class="fireplace-glow" aria-hidden="true"></div>
+    <div class="fairy-lights" id="fairyLights" aria-hidden="true"></div>
+    <canvas id="snowCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+    <canvas id="confettiCanvas" class="fx-canvas confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- TOP HUD -->
+    <header class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="pill score-pill" id="scorePill" title="Gifts Delivered">
+          <span class="pill-icon">🎁</span>
+          <span class="pill-val" id="scoreVal">0</span>
+        </div>
+        <div class="pill streak-pill" id="streakPill" hidden>
+          <span class="pill-icon">⭐</span>
+          <span class="pill-val" id="streakVal">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="tries-bar" id="triesBar" aria-label="Tries remaining">
+          <span class="try-heart" data-idx="0">❤️</span>
+          <span class="try-heart" data-idx="1">❤️</span>
+          <span class="try-heart" data-idx="2">❤️</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn zh-btn" id="btnZh" type="button" aria-pressed="false" title="Show/Hide Chinese">中文</button>
+        <button class="icon-btn" id="btnMusic" type="button" aria-pressed="true" title="Toggle Christmas Music (N)">🎵</button>
+        <button class="icon-btn" id="btnMute" type="button" aria-pressed="false" title="Mute All Sound (M)">🔊</button>
+        <button class="icon-btn" id="btnHome" type="button" title="Back to Title">🏠</button>
+      </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main class="stage" id="stage" hidden>
+      <!-- Santa speech prompt -->
+      <div class="prompt-banner" id="promptBanner">
+        <button class="prompt-speak-btn" id="btnSpeakPrompt" type="button" aria-label="Hear Santa">🔊</button>
+        <div class="prompt-text-wrap">
+          <div class="prompt-en" id="promptEn">Ho ho ho! Who is this?</div>
+          <div class="prompt-zh zh-only" id="promptZh">呵呵呵！這是誰呀？</div>
+        </div>
+      </div>
+
+      <!-- Character arena -->
+      <div class="arena">
+        <!-- Santa on left -->
+        <div class="santa-slot" id="santaSlot">
+          <img data-art="art/santa.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Santa Claus" class="santa-img" id="santaImg" draggable="false" />
+          <div class="role-tag santa-tag">Santa</div>
+        </div>
+
+        <!-- Visiting family member center -->
+        <div class="visitor-slot" id="visitorSlot">
+          <div class="visitor-glow" aria-hidden="true"></div>
+          <div class="visitor-wrap" id="visitorWrap">
+            <img data-art="art/grandpa.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Family visitor" class="visitor-img" id="visitorImg" draggable="false" />
+          </div>
+          <!-- Gift reveal bubble -->
+          <div class="gift-popup" id="giftPopup" hidden>
+            <div class="gift-emoji" id="giftEmoji">🎁</div>
+            <div class="gift-label-en" id="giftLabelEn">Warm Scarf!</div>
+            <div class="gift-label-zh zh-only" id="giftLabelZh">溫暖的圍巾！</div>
+          </div>
+        </div>
+
+        <!-- Elf helper on right -->
+        <div class="elf-slot" id="elfSlot">
+          <img data-art="art/elf.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Santa's Little Elf" class="elf-img" id="elfImg" draggable="false" />
+          <div class="role-tag elf-tag">You (Elf!)</div>
+        </div>
+      </div>
+
+      <!-- Wooden counter lip -->
+      <div class="counter-rim" aria-hidden="true"></div>
+
+      <!-- Answer choices dock -->
+      <section class="choices-dock" aria-label="Tell Santa who it is">
+        <div class="choices-grid" id="choicesGrid"></div>
+      </section>
+    </main>
+
+    <!-- TITLE SCREEN -->
+    <section class="overlay title-overlay" id="titleOverlay">
+      <div class="title-card">
+        <div class="title-top-controls">
+          <button class="icon-btn zh-btn" id="btnTitleZh" type="button" aria-pressed="false">中文</button>
+          <button class="icon-btn" id="btnTitleMusic" type="button" aria-pressed="true" title="Music">🎵</button>
+        </div>
+
+        <div class="title-cast">
+          <img data-art="art/santa.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Santa" class="title-char title-santa" draggable="false" />
+          <img data-art="art/elf.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Elf Helper" class="title-char title-elf" draggable="false" />
+        </div>
+
+        <div class="title-badge">🎄 Christmas Workshop 🎄</div>
+        <h1 class="game-title">Santa's Little Elf</h1>
+        <p class="game-sub">Help Santa remember who is in front of him so he gives the right present!</p>
+        <p class="game-sub zh-only">當聖誕老人的小精靈，提醒他前面站的是誰，送對禮物吧！</p>
+
+        <div class="mode-picker" role="group" aria-label="Family Mode">
+          <button class="mode-btn active" id="modeFull8" data-mode="full8" type="button">
+            <span class="mode-title">Full Family (8)</span>
+            <span class="mode-desc">Grandpa · Grandma · Father · Mother · Big/Little Sister &amp; Brother</span>
+          </button>
+          <button class="mode-btn" id="modeClassic6" data-mode="classic6" type="button">
+            <span class="mode-title">Classic (6)</span>
+            <span class="mode-desc">Grandpa · Grandma · Father · Mother · Sister · Brother</span>
+          </button>
+        </div>
+
+        <div class="title-actions">
+          <button class="big-btn play-btn" id="btnPlay" type="button">🎁 Start Helping Santa!</button>
+          <button class="big-btn resume-btn" id="btnResume" type="button" hidden>▶ Continue (<span id="resumeScore">0</span> 🎁)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOFT SILLY GAME OVER OVERLAY (3 MISSES) -->
+    <section class="overlay gameover-overlay" id="gameoverOverlay" hidden>
+      <div class="gameover-card">
+        <div class="tangled-frame">
+          <img data-art="art/santa_tangled.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Santa tangled in Christmas ribbons" class="tangled-img" draggable="false" />
+        </div>
+        <div class="gameover-badge">🎀 Whoopsie-Daisy! 🎀</div>
+        <h2 class="gameover-title">Santa Got Tangled in Ribbons!</h2>
+        <p class="gameover-sub">3 silly presents — let's untangle Santa and try again!</p>
+        <p class="gameover-sub zh-only">送錯三次禮物啦！聖誕老人被緞帶纏住了，再玩一次吧！</p>
+        <div class="gameover-stats">
+          <div class="stat-box">
+            <span class="stat-num" id="finalGifts">0</span>
+            <span class="stat-lbl">Gifts Delivered 🎁</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="bestGifts">0</span>
+            <span class="stat-lbl">Best Score ⭐</span>
+          </div>
+        </div>
+        <div class="gameover-actions">
+          <button class="big-btn retry-btn" id="btnRetry" type="button">🔄 Try Again!</button>
+          <button class="big-btn secondary-btn" id="btnGoHome" type="button">🏠 Title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="art_pack.js?v=1"></script>
+  <script src="bgm_pack.js?v=1"></script>
+  <script src="iris_pack.js?v=1"></script>
+  <script src="audio.js?v=1"></script>
+  <script src="game.js?v=1"></script>
+</body>
+</html>
