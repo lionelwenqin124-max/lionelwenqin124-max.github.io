@@ -1,0 +1,41 @@
+name: u6-listening-decode-deploy
+on:
+  push:
+    branches: [u6-listening-binary-deploy]
+    paths: ['_u6_stage/**']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode bundle
+        run: |
+          set -euo pipefail
+          cat _u6_stage/part.* | base64 -d > /tmp/u6-listening-dist.tar.gz
+          echo "dba924fdf1ec171699b60d34fbbe7aa13c4e9f4049610e566c4816ef13439cb5  /tmp/u6-listening-dist.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/u6dist
+          tar xzf /tmp/u6-listening-dist.tar.gz -C /tmp/u6dist
+          ls -laR /tmp/u6dist
+      - name: Commit to main
+        run: |
+          set -euo pipefail
+          git config user.name "lionelwenqin124-max"
+          git config user.email "lionelwenqin124@gmail.com"
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B deploy-main origin/main
+            rm -rf u6-listening
+            mkdir -p u6-listening
+            cp -a /tmp/u6dist/. u6-listening/
+            git add -A u6-listening
+            if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+            git commit -m "Add StartUp 3 Unit 6 Listening (Practice & Challenge) app at /u6-listening/"
+            if git push origin HEAD:main; then echo "pushed"; git rev-parse HEAD; exit 0; fi
+            echo "push failed, retrying"
+            sleep 5
+          done
+          exit 1
