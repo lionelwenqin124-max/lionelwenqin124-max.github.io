@@ -9,6 +9,9 @@
   var LIMIT_MS = 30 * 60 * 1000;
   var LETTERS = ["A", "B", "C", "D"];
   var EXAM_NAME = "StartUp 3 Mock Final Exam";
+  /* Write-only auto-logger (Apps Script webhook). No sheet URL or ID is stored here. */
+  var LOGGER_URL = "https://script.google.com/macros/s/AKfycbyMPnkqXwSVHxIAsqasNZ6ss3TacpMa1iQ3iCesIV7_Yaj_kFmFrB9vvNizbNjzGTy1/exec";
+  var logState = ""; /* "" | "sent" | "failed" (display only) */
 
   var app = document.getElementById("app");
   var overlay = document.getElementById("overlay");
@@ -32,7 +35,7 @@
     try { localStorage.setItem(STUDENT_KEY, JSON.stringify({ name: st.name, studentId: st.studentId, savedAt: new Date().toISOString() })); } catch (e) {}
   }
   function freshState() {
-    return { attemptStartMs: null, attemptNumber: 0, answers: new Array(30).fill(null), submitted: false, finishedAtMs: null, autoSubmitted: false, current: 0, student: null, plays: {} };
+    return { attemptStartMs: null, attemptNumber: 0, answers: new Array(30).fill(null), submitted: false, finishedAtMs: null, autoSubmitted: false, current: 0, student: null, plays: {}, logged: false };
   }
   function loadState() {
     try {
@@ -44,6 +47,7 @@
       s.answers = s.answers.slice(0, 30).map(function (a) { return (a === 0 || a === 1 || a === 2 || a === 3) ? a : null; });
       s.current = Math.max(0, Math.min(29, s.current | 0));
       s.plays = s.plays || {};
+      s.logged = s.logged === true;
       return s;
     } catch (e) { return freshState(); }
   }
@@ -235,7 +239,7 @@
     else view = "welcome";
     if (view === "welcome") renderWelcome();
     else if (view === "exam") renderExam();
-    else renderResults();
+    else { if (!state.logged) logAttempt(); renderResults(); }
     window.scrollTo(0, 0);
   }
 
@@ -310,6 +314,51 @@
     startTicking();
   }
 
+
+  /* ---------- Auto-log a submitted attempt (once per attempt) ---------- */
+  function logAttempt() {
+    if (!state.submitted || !state.attemptStartMs || state.logged) return;
+    state.logged = true; /* saved in the attempt state: reloading results never double-logs; Try Again creates a fresh attempt */
+    saveState();
+    var st = state.student || loadStudent() || { name: "", studentId: "" };
+    var sc = scoreInfo();
+    var totalScore = sc.total, p1Score = sc.p1, p2Score = sc.p2;
+    var autoSubmitted = !!state.autoSubmitted;
+    var formattedTimeUsed = fmtUsed((state.finishedAtMs || Date.now()) - state.attemptStartMs);
+    var attemptNumber = state.attemptNumber;
+    logState = "sent";
+    try {
+      fetch(LOGGER_URL, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          app: "Mock Final (30Q)",
+          mode: autoSubmitted ? "30-Min Timed (Auto-Submit)" : "30-Min Timed",
+          name: st.name,
+          studentId: st.studentId,
+          score: totalScore,
+          total: 30,
+          percent: Math.round((totalScore / 30) * 100) + "%",
+          part1: p1Score + "/15",
+          part2: p2Score + "/15",
+          timeUsed: formattedTimeUsed,
+          notes: "Attempt #" + attemptNumber + (autoSubmitted ? " (Time's up)" : "")
+        })
+      }).then(function () { logState = "sent"; updateLogBadge(); }, function () { logState = "failed"; updateLogBadge(); });
+    } catch (e) { logState = "failed"; }
+  }
+  function logBadgeText() {
+    return logState === "failed"
+      ? "⚠ Score not saved (offline) · 分數未紀錄 · Chưa lưu điểm"
+      : "✓ Score recorded · 分數已自動紀錄 · Đã lưu điểm";
+  }
+  function updateLogBadge() {
+    var b = document.getElementById("logBadge");
+    if (b) b.textContent = logBadgeText();
+  }
+
   function scoreInfo() {
     var p1 = 0, p2 = 0;
     QS.forEach(function (q, i) { if (state.answers[i] === q.ans) { if (q.part === 1) p1++; else p2++; } });
@@ -325,7 +374,9 @@
     var msg = sc.total >= 27 ? "🌟 Excellent! 太棒了！ Tuyệt vời!" : sc.total >= 21 ? "🎉 Great job! 做得很好！ Làm tốt lắm!" : sc.total >= 15 ? "👍 Good effort! 繼續加油！ Cố lên!" : "💪 Keep practicing! 再練習一下！ Hãy luyện tập thêm!";
     var html = '<div class="wrap-top"></div>' + chipHtml();
     html += '<section class="result-card" id="resultCard">' +
-      '<div class="banner">📸 Screenshot for attendance · 點名截圖用 · Chụp màn hình để điểm danh</div>' +
+      '<div class="banner">📸 Screenshot for attendance · 點名截圖用 · Chụp màn hình để điểm danh' +
+      (state.logged ? '<small id="logBadge" style="display:inline-block;margin-top:5px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.6);color:#1d7a48;font-size:.74rem;font-weight:800;line-height:1.35">' + esc(logBadgeText()) + "</small>" : "") +
+      "</div>" +
       '<div class="r-label">Name · 姓名 · Họ tên</div><div class="r-name" id="rName">' + esc(st.name) + "</div>" +
       '<div class="r-label">Student Number · 學號 · Mã số sinh viên</div><div class="r-id" id="rId">' + esc(st.studentId) + "</div>" +
       '<div class="r-exam">' + EXAM_NAME + " · 模擬期末考</div>" +
@@ -455,6 +506,7 @@
     stopTicking();
     closeOverlay();
     stopAudio();
+    logAttempt();
     render();
     if (auto && !silent) { sfx.warn(); }
     var sc = scoreInfo();
