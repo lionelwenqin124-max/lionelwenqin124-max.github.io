@@ -1,0 +1,41 @@
+name: mock-final-decode-deploy
+on:
+  push:
+    branches: [mock-final-binary-deploy]
+    paths: ['_mock_final_stage/**']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode bundle
+        run: |
+          set -euo pipefail
+          cat _mock_final_stage/part.* | base64 -d > /tmp/mock-final-dist.tar.gz
+          echo "405ea6b98148a239ff590f6cacaf65ecfbae20bf241619c884d8114c39ca0635  /tmp/mock-final-dist.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/mfdist
+          tar xzf /tmp/mock-final-dist.tar.gz -C /tmp/mfdist
+          ls -laR /tmp/mfdist
+      - name: Commit to main
+        run: |
+          set -euo pipefail
+          git config user.name "lionelwenqin124-max"
+          git config user.email "lionelwenqin124@gmail.com"
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B deploy-main origin/main
+            rm -rf mock-final
+            mkdir -p mock-final
+            cp -a /tmp/mfdist/. mock-final/
+            git add -A mock-final
+            if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+            git commit -m "Add StartUp 3 Mock Final Exam (30 questions, 30-minute lock, student login) at /mock-final/"
+            if git push origin HEAD:main; then echo "pushed"; git rev-parse HEAD; exit 0; fi
+            echo "push failed, retrying"
+            sleep 5
+          done
+          exit 1
