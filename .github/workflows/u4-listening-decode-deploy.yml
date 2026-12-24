@@ -1,0 +1,39 @@
+name: u4-listening-decode-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: u4-listening-binary-probe
+          fetch-depth: 0
+      - run: |
+          set -euo pipefail
+          rm -rf /tmp/stage
+          mkdir -p /tmp/stage
+          cp -r u4-listening /tmp/stage/
+          cd /tmp/stage/u4-listening
+          for f in $(find . -name '*.b64'); do
+            base64 -d "$f" > "${f%.b64}"
+            rm "$f"
+          done
+          cd "$GITHUB_WORKSPACE"
+          git fetch origin main
+          git checkout -B deploy-main origin/main
+          rm -rf u4-listening
+          cp -r /tmp/stage/u4-listening ./u4-listening
+          git config user.name "lionelwenqin124-max"
+          git config user.email "lionelwenqin124@gmail.com"
+          git add u4-listening
+          git status --short
+          git commit -m "Add StartUp 3 Unit 4 Listening (Practice & Challenge) app at /u4-listening/"
+          for i in 1 2 3 4 5; do
+            if git push origin deploy-main:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+          done
+          exit 1
