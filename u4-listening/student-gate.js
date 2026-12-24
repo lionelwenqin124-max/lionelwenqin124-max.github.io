@@ -72,6 +72,7 @@
     "body.sl-u4 .sl-edit{background:#ffe8d4;color:#9a4318}",
     "body.sl-u4 .sl-result{background:#fff;border:2px dashed #e0a100;color:#3d2914}",
     "body.sl-u4 .sl-result .sl-r-id{color:#9a4318}",
+    ".sl-result .sl-logged{margin-top:8px;display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(34,139,84,.12);color:#1d7a48;font-size:.74rem;font-weight:800;line-height:1.35}",
     /* Unit 6 blue theme */
     "body.sl-u6 #slGate{background:rgba(28,40,52,.42)}",
     "body.sl-u6 .sl-card{background:#fff;border:1px solid #dbe7fb;color:#1c2834;font-family:'Be Vietnam Pro','Noto Sans TC',sans-serif}",
@@ -207,6 +208,67 @@
     }
   }, true);
 
+
+  /* ---------- Auto-log completed attempts (write-only, one row per attempt) ---------- */
+  var LOGGER_URL = "https://script.google.com/macros/s/AKfycbyMPnkqXwSVHxIAsqasNZ6ss3TacpMa1iQ3iCesIV7_Yaj_kFmFrB9vvNizbNjzGTy1/exec";
+  var attemptLogged = false; /* true once this results screen has been logged; reset when .result-card disappears */
+  var sawNoCard = true;      /* observer saw the results screen gone at least once since last log */
+  var cardGoneAt = 0;
+  var logState = "";       /* "" | "sent" | "failed" */
+
+  function parseResult(card) {
+    var big = card.querySelector(".score-big");
+    var m = (big ? big.textContent : "").match(/(\d+)\s*\/\s*(\d+)/);
+    var score = m ? parseInt(m[1], 10) : "";
+    var total = m ? parseInt(m[2], 10) : "";
+    var pm = card.textContent.match(/(\d+)\s*%/);
+    var percent = pm ? parseInt(pm[1], 10) : (score !== "" && total ? Math.round(score / total * 100) : "");
+    var txt = card.textContent;
+    var mode = /Challenge/i.test(txt) ? "Challenge" : (/Practice/i.test(txt) ? "Practice" : "Listening");
+    return { score: score, total: total, percent: percent, mode: mode };
+  }
+  function renderLogBadge(banner) {
+    if (!banner || !logState) return;
+    var b = banner.querySelector(".sl-logged");
+    if (!b) { b = document.createElement("div"); b.className = "sl-logged"; banner.appendChild(b); }
+    var t = logState === "failed"
+      ? "⚠ Score not saved (offline) · 分數未紀錄 · Chưa lưu điểm"
+      : "✓ Score recorded · 分數已自動紀錄 · Đã lưu điểm";
+    if (b.textContent !== t) b.textContent = t;
+  }
+  function logAttempt(app) {
+    var card = app.querySelector(".result-card");
+    if (!card) {
+      if (!sawNoCard) { sawNoCard = true; cardGoneAt = Date.now(); }
+      /* grace period: a same-attempt re-render (e.g. U6 review toggle) recreates the card a moment later */
+      if (attemptLogged && Date.now() - cardGoneAt > 1500) { attemptLogged = false; logState = ""; }
+      else if (attemptLogged) setTimeout(schedule, 1700);
+      return;
+    }
+    var banner = card.querySelector(":scope > .sl-result");
+    if (attemptLogged) { sawNoCard = false; renderLogBadge(banner); return; }
+    var st = student || load();
+    if (!st) return;
+    attemptLogged = true;
+    sawNoCard = false;
+    logState = "sent";
+    var r = parseResult(card);
+    try {
+      fetch(LOGGER_URL, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          app: UNIT, mode: r.mode, name: st.name, studentId: st.studentId,
+          score: r.score, total: r.total, percent: r.percent,
+          part1: r.score + "/" + r.total, part2: "", timeUsed: "", notes: "Auto-logged"
+        })
+      }).catch(function () { logState = "failed"; try { renderLogBadge(document.getElementById("slResultBanner")); } catch (e2) {} });
+    } catch (e) { logState = "failed"; }
+    renderLogBadge(banner);
+  }
+
   /* ---------- Chip + results banner ---------- */
   function modeLabel() {
     var card = document.querySelector(".result-card");
@@ -266,6 +328,7 @@
           (mode ? '<div class="sl-r-meta">' + esc(UNIT) + " · " + esc(mode) + "</div>" : '<div class="sl-r-meta">' + esc(UNIT) + "</div>");
       }
     }
+    try { logAttempt(app); } catch (e) {}
   }
   var pending = false;
   function schedule() {
