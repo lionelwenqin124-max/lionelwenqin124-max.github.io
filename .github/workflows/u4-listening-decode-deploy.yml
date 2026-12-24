@@ -1,6 +1,8 @@
 name: u4-listening-decode-deploy
 on:
-  workflow_dispatch:
+  push:
+    branches: [u4-listening-binary-probe]
+    paths: ['.github/u4-deploy-trigger']
 permissions:
   contents: write
 jobs:
