@@ -1,0 +1,67 @@
+[
+  {
+    "id": "p1-01",
+    "duration": 2.23,
+    "size": 15813
+  },
+  {
+    "id": "p1-02",
+    "duration": 3.96,
+    "size": 22749
+  },
+  {
+    "id": "p1-03",
+    "duration": 2.04,
+    "size": 14397
+  },
+  {
+    "id": "p1-04",
+    "duration": 3.19,
+    "size": 19245
+  },
+  {
+    "id": "p1-05",
+    "duration": 2.74,
+    "size": 19077
+  },
+  {
+    "id": "p2-01",
+    "duration": 12.55,
+    "size": 77541
+  },
+  {
+    "id": "p2-02",
+    "duration": 15.14,
+    "size": 92493
+  },
+  {
+    "id": "p2-03",
+    "duration": 12.17,
+    "size": 73005
+  },
+  {
+    "id": "p2-04",
+    "duration": 13.01,
+    "size": 80781
+  },
+  {
+    "id": "p2-05",
+    "duration": 17.42,
+    "size": 108261
+  },
+  {
+    "id": "p2-06",
+    "duration": 11.16,
+    "size": 65709
+  },
+  {
+    "id": "p3-talk1",
+    "duration": 16.63,
+    "size": 117621
+  },
+  {
+    "id": "p3-talk2",
+    "duration": 16.49,
+    "size": 108765
+  }
+]
