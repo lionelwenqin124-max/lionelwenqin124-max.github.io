@@ -12,6 +12,9 @@ const H=()=>window.LFR||{};const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const chOf=n=>CHS.find(c=>c.n===+n);const byC=(arr,c)=>c?arr.filter(x=>x.c===+c):arr;
 const teacher=()=>ALL.filter(x=>x.src==='teacher');
+const MUSTS=D.mustSections||[];const must=()=>ALL.filter(x=>x.src==='must');const bikao=()=>must().concat(teacher());
+const mustBadge=x=>x.src==='must'?`<span class="badge" style="background:#e0a100;color:#fff">⭐ 必考 ${esc((MUSTS.find(S=>S.id===x.sec)||{}).rom||'')}</span> `+chBadge(x.c):chBadge(x.c);
+const tri=t=>`<p>🇫🇷 ${esc(t[0])}</p><p>🇹🇼 ${esc(t[1])}</p><p>🇬🇧 ${esc(t[2])}</p>`;
 /* ---------- AUDIO: real French clips (gTTS, fr), files in audio712/, fallback = device voice ---------- */
 let audLoad=null,audDone=false;function loadAudio(){if(audLoad)return audLoad;const V=window.ASSET_V||'1';audLoad=Promise.all(['fe712-audio-1a.js','fe712-audio-1b.js','fe712-audio-2.js'].map(f=>new Promise(r=>{const s=document.createElement('script');s.src=f+'?v='+V;s.onload=s.onerror=r;document.head.appendChild(s)}))).then(()=>{audDone=true});return audLoad}
 let cur=null,slow=st.get('slow',false);
@@ -71,6 +74,11 @@ if(!document.getElementById('feCss')){const c=document.createElement('style');c.
 .fe .fe-m button.sel{border-color:var(--primary);background:var(--surface2)}.fe .fe-m button.ok{border-color:#10b981;opacity:.45}.fe .fe-m button.bad{border-color:#ef4135}
 .fe .fe-soon{border:2px dashed var(--line)}
 .fe .mt-ex p{margin:3px 0}
+.fe .fe-bikao{border:3px solid #e0a100;background:linear-gradient(135deg,rgba(224,161,0,.12),transparent)}
+.fe .fe-bk-list{display:grid;gap:4px;margin-top:8px}.fe .fe-bk-list a{display:block;padding:6px 10px;border-radius:8px;background:var(--surface2);color:var(--text);text-decoration:none;font-size:.92rem}
+.fe .fe-msec{margin:10px 0}.fe .fe-msec summary{cursor:pointer;font-size:1.02rem;line-height:1.4}
+.fe .fe-ans{display:grid;gap:6px;margin-top:8px}.fe .fe-ans-row{display:grid;grid-template-columns:1fr;gap:0 8px;padding:6px 8px;border-radius:8px;background:var(--surface2)}.fe .fe-ans-a b{color:#0a7d43}@media(min-width:640px){.fe .fe-ans-row{grid-template-columns:1.3fr 1fr}.fe .fe-ans-row small{grid-column:1/3}}
+
 `;document.head.appendChild(c)}
 /* ---------- shared ---------- */
 const toTop=el=>{if(!el)return;const y=el.getBoundingClientRect().top+window.scrollY-80;if(Math.abs(window.scrollY-y)>40)window.scrollTo({top:Math.max(0,y)})};
@@ -86,8 +94,11 @@ function home(){const t=totalM(),eb=st.get('examBest',null),kb=st.get('kBest',0)
  return `${crumbs()}<div class="lesson-head mt-head" style="--c:#46178f"><span class="eyebrow">Grammaire · 期末考 Final Exam · ${RANGE}</span><h1>Examen final 🏁 <small style="font-size:.6em">${RANGE}</small></h1>
 <p>Final exam scope: <b>chapters ${NUMS.join(', ')}</b> of <i>Grammaire progressive du français</i> — -er verbs (present, spelling changes), reflexive verbs, nouns &amp; articles (gender, plural). 期末考範圍：第 ${NUMS[0]}–${last} 章。</p>
 <div class="mt-ring" style="--p:${t}"><b>${t}%</b><span>maîtrisé</span></div></div>
+${bikao().length?`<div class="card fe-bikao" style="margin:12px 0"><div style="display:flex;gap:12px;align-items:center"><div class="emo" style="font-size:2.2rem">⭐</div><div style="flex:1"><span class="badge" style="background:#e0a100;color:#fff">必考 · Must-test</span><h2 style="margin:.2em 0">⭐ 必考 Must-Test — ${MUSTS.length} sections · ${bikao().length} questions</h2><p class="mt-small">The 6 sections your teacher marked as must-test, with answers, traps and drills. 老師標出的 6 個必考題型：解答、陷阱提醒與練習。</p></div></div>
+<div class="fe-bk-list">${MUSTS.map(S=>`<a href="#/final/teacher/${S.id}">${S.emo} <b>${S.rom}.</b> ${esc(S.src)} — ${esc(S.title)}</a>`).join('')}</div>
+<div class="acts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><a class="btn btn-primary" href="#/final/teacher">⭐ Ouvrir · 進入必考</a><a class="btn btn-ghost" href="#/final/exam/bikao">📝 必考模擬考 /100</a><a class="btn btn-ghost" href="#/final/teacher/kahoot">🎮 Kahoot</a><a class="btn btn-ghost" href="#/final/teacher/practice">✍️ Pratiquer</a></div></div>`:`<a class="card fe-soon" href="#/final/teacher" style="display:flex;gap:12px;align-items:center;margin:12px 0"><div class="emo" style="font-size:2rem">🧑‍🏫</div><div style="flex:1"><b>Questions du prof — ${nt?nt+' questions':'Coming soon · 即將加入'}</b><p class="mt-small">Teacher's final exam questions &amp; class notes will be added here. 老師發的期末考題與課堂筆記會加在這裡。</p></div></a>`}
 <div class="grid g3" style="margin:12px 0"><div class="card"><b>📝 ${eb==null?'—':eb+'/100'}</b><p class="mt-small">Best mock exam · 模擬考最高分</p></div><div class="card"><b>🎮 ${kb}</b><p class="mt-small">Kahoot record · 最高分</p></div><div class="card"><b>🩹 ${ne}</b><p class="mt-small">Mistakes to fix · 待複習錯題</p></div></div>
-<a class="card fe-soon" href="#/final/teacher" style="display:flex;gap:12px;align-items:center;margin:12px 0"><div class="emo" style="font-size:2rem">🧑‍🏫</div><div style="flex:1"><b>Questions du prof — ${nt?nt+' questions':'Coming soon · 即將加入'}</b><p class="mt-small">Teacher's final exam questions &amp; class notes will be added here. 老師發的期末考題與課堂筆記會加在這裡。</p></div></a>
+
 <div class="section-title"><div><h2>Les chapitres ${NUMS[0]}–${last}</h2><p>Lesson + practice per chapter · 各章課程與練習</p></div></div>
 <div class="fe-chs">${CHS.map(c=>{const m=mastery(c.n),n=ALL.filter(x=>x.c===c.n).length;return `<div class="card fe-ch" style="--c:${c.color}"><div><span class="badge" style="background:${c.color};color:#fff">${c.emo} Chapitre ${c.n}</span> <small>${esc(c.pages)}</small></div>
 <h3>${esc(c.fr)} ${sayBtn(c.fr)}</h3><p class="mt-small"><i>${esc(c.sub)}</i><br>🇹🇼 ${esc(c.zh)}<br>🇬🇧 ${esc(c.en)}</p>
@@ -116,7 +127,7 @@ function bindPractice(c){runTyped($('#pA'),shuffle(byC(ALL,c)),'practice')}
 function runTyped(el,pool,kind){let i=0,right=0;
  const q=()=>{if(i>=pool.length){xp(right);el.innerHTML=`<div class="card done-screen"><div class="big">${right>=pool.length*.8?'🎉':'💪'}</div><h2>${right}/${pool.length}</h2><div class="actions" style="justify-content:center"><button class="btn btn-primary" id="tAg">↻ Encore</button><a class="btn btn-ghost" href="#/final">🏠 Final</a></div></div>`;$('#tAg').onclick=()=>{runTyped(el,shuffle(pool),kind)};return}
   const x=pool[i];const wide=x.multi||x.a[0].length>22;
-  el.innerHTML=`<div class="card qcard"><div class="k-top"><span>${i+1}/${pool.length}</span><span>✅ ${right}</span><span>${chBadge(x.c)}</span></div>
+  el.innerHTML=`<div class="card qcard"><div class="k-top"><span>${i+1}/${pool.length}</span><span>✅ ${right}</span><span>${mustBadge(x)}</span></div>
   ${kind==='dictee'?`<p style="text-align:center"><button class="fn-listen" data-fesay="${esc(x.full)}" data-twice="1">🔊</button></p><p class="mt-small" style="text-align:center">Écoutez et écrivez la phrase · 聽兩次，寫出整句 ${slowBtn()}</p>`:`<h2 style="font-size:1.2rem">${esc(x.q)}</h2>`}
   <form id="tF" autocomplete="off">${inp('tI',kind==='dictee'?'Votre phrase…':'Votre réponse…',wide?'lg wide':'lg')}${accBar()}<div class="actions"><button class="btn btn-primary" type="submit">Vérifier ✓</button>${kind!=='dictee'&&x.full?`<button class="btn btn-ghost" type="button" data-fesay="${esc(x.full)}">🔊</button>`:''}</div></form><div id="tR"></div></div>`;
   toTop(el);if(kind==='dictee')setTimeout(()=>play(x.full,{twice:true}),300);$('#tI').focus();
@@ -130,18 +141,25 @@ function dictee(c){return `${crumbs('Dictée')}${chTabs('dictee',c)}<div class="
 function bindDictee(c){const pool=shuffle(byC(ALL,c).filter(x=>x.full&&x.full.split(' ').length>=2&&D.ak[x.full])).slice(0,10);runTyped($('#dA'),pool,'dictee')}
 /* ---------- EXAMEN BLANC (midterm-style weighted sections) ---------- */
 let EX=null;
-function exam(){return `${crumbs('Examen blanc')}<div class="k-wrap" id="eA"></div>`}
-function buildExam(){const T=teacher();const hasT=T.length>0;
+let EXMODE='full';
+function exam(mode){EXMODE=mode==='bikao'&&must().length?'bikao':'full';return `${crumbs('Examen blanc')}<div class="tabs mt-tabs"><a class="tab ${EXMODE==='full'?'on':''}" href="#/final/exam">📝 ${RANGE}</a>${must().length?`<a class="tab ${EXMODE==='bikao'?'on':''}" href="#/final/exam/bikao">⭐ 必考模擬考 (6 必考題型)</a>`:''}</div><div class="k-wrap" id="eA"></div>`}
+function buildMustExam(){const secs=MUSTS.map(S=>Object.assign({},S,{items:must().filter(x=>x.sec===S.id)}));const T=teacher();if(T.length)secs.push({c:0,rom:'＋',pts:0,title:'Questions du professeur',zh:'老師的其他考題',en:"Other teacher questions",items:T.slice()});return{secs,t0:Date.now(),done:0,must:1}}
+function buildExam(){if(EXMODE==='bikao')return buildMustExam();const T=teacher();const hasT=T.length>0;
  const secs=D.exam.map(S=>Object.assign({},S,{items:shuffle(ALL.filter(x=>x.c===S.c&&x.src!=='teacher')).slice(0,S.n)}));
  if(hasT){secs.forEach(s=>s.pts=Math.round(s.pts*0.8));const used=secs.reduce((a,s)=>a+s.pts,0);secs.push({c:0,rom:'VI',pts:100-used,title:'Questions du professeur',zh:'老師的期末考題',en:"Teacher's exam questions",items:shuffle(T).slice(0,10)})}
  return{secs,t0:Date.now(),done:0}}
-function bindExam(){const el=$('#eA');const best=st.get('examBest',null),hist=st.get('examHist',[]);const hasT=teacher().length>0;
+function bindExam(){if(EXMODE==='bikao')return bindMustExam();const el=$('#eA');const best=st.get('examBest',null),hist=st.get('examHist',[]);const hasT=teacher().length>0;
  el.innerHTML=`<div class="card done-screen"><div class="big">📝</div><h2>Examen blanc — ${RANGE}</h2><p>Same style as your midterm: numbered sections (I, II, III…) with % weights, fill-in-the-blanks, transformations and short answers. 和期中考相同格式：分大題、百分比配分、填空、改寫。</p>
  <table class="tbl">${D.exam.map(s=>`<tr><td><b>${s.rom}.</b> ${esc(s.title)}</td><td class="mt-small">${esc(s.zh)}</td><td><b>${hasT?Math.round(s.pts*.8):s.pts}%</b></td></tr>`).join('')}${hasT?`<tr><td><b>VI.</b> Questions du professeur</td><td class="mt-small">老師的期末考題</td><td><b>20%</b></td></tr>`:''}</table>
  <p class="mt-small">Questions change every time · 每次題目隨機。Best · 最高分：<b>${best==null?'—':best+'/100'}</b>${hist.length?' · '+hist.map(h=>h.s).join(' · '):''}</p><button class="btn btn-primary" id="eGo">▶ Commencer</button></div>`;
  $('#eGo').onclick=()=>{EX=buildExam();renderExam()}}
+function bindMustExam(){const el=$('#eA');const best=st.get('mustBest',null);
+ el.innerHTML=`<div class="card done-screen"><div class="big">⭐</div><h2>必考模擬考 — 6 sections 必考</h2><p>The exact 6 必考 sections, all blanks, under exam conditions, scored /100. 老師給的 6 個必考題型，全部空格，模擬考試，滿分 100。</p>
+ <table class="tbl">${MUSTS.map(S=>`<tr><td><b>${S.rom}.</b> ${esc(S.src)} — ${esc(S.title)}</td><td class="mt-small">${must().filter(x=>x.sec===S.id).length} ☐</td><td><b>${S.pts}%</b></td></tr>`).join('')}</table>
+ <p class="mt-small">Best · 最高分：<b>${best==null?'—':best+'/100'}</b></p><button class="btn btn-primary" id="eGo">▶ Commencer</button></div>`;
+ $('#eGo').onclick=()=>{EX=buildMustExam();renderExam()}}
 function renderExam(){const el=$('#eA');
- el.innerHTML=`<div class="card"><h2>📝 Examen blanc — ${RANGE}</h2><p class="mt-small">Nom : ____________ · Écrivez vos réponses. Accents : utilisez la barre. 寫下你的答案，重音可用下方按鈕輸入。 ${slowBtn()}</p></div>`+EX.secs.map((S,si)=>`<div class="card fe-sec"><h3>${S.rom}. ${esc(S.title)} <span class="badge">${S.pts}%</span></h3><p class="mt-small">🇹🇼 ${esc(S.zh)} · 🇬🇧 ${esc(S.en)}</p>
+ el.innerHTML=`<div class="card"><h2>${EX.must?'⭐ 必考模擬考 — 6 sections 必考':'📝 Examen blanc — '+RANGE}</h2><p class="mt-small">Nom : ____________ · Écrivez vos réponses. Accents : utilisez la barre. 寫下你的答案，重音可用下方按鈕輸入。 ${slowBtn()}</p></div>`+EX.secs.map((S,si)=>`<div class="card fe-sec"><h3>${S.rom}. ${S.src?`<small>${esc(S.src)}</small> `:''}${esc(S.title)} <span class="badge">${S.pts}%</span></h3>${S.model?`<p class="mt-small"><i>${esc(S.model)}</i></p>`:''}<p class="mt-small">🇹🇼 ${esc(S.zh)} · 🇬🇧 ${esc(S.en)}</p>
  ${S.items.map((x,j)=>{const id=`e_${si}_${j}`;return `<div class="fe-q"><b>${j+1}.</b> ${esc(x.q)} ${inp(id,'',x.multi||x.a[0].length>22?'wide':'')}<span class="fe-mark" id="m${id}"></span><div id="x${id}"></div></div>`}).join('')}</div>`).join('')
  +`<div class="card">${accBar()}<div class="actions" style="justify-content:center"><button class="btn btn-primary" id="eSub">✅ Rendre la copie · 交卷</button></div></div><div id="eRes"></div>`;
  $('#eSub').onclick=submitExam}
@@ -150,29 +168,31 @@ function submitExam(){if(!EX||EX.done)return;EX.done=1;let total=0;const rows=[]
   $('#m'+id).innerHTML=g.r===2?'✅':g.r===1?'🟡 '+esc(x.a[0]):'❌ '+esc(x.a[0]);if(g.r<2)$('#x'+id).innerHTML=expl(x);
   const sc=g.r===2?1:g.r===1?.5:0;got+=sc;mark(x.id,g.r===2);if(sc<1)wrong.push(x)});
   const pts=Math.round(got/S.items.length*S.pts*10)/10;total+=pts;rows.push([S,got,pts])});
- total=Math.round(total);const secs=(Date.now()-EX.t0)/1000|0;const best=st.get('examBest',null);if(best==null||total>best)st.set('examBest',total);
- const hist=st.get('examHist',[]);hist.unshift({d:new Date().toLocaleDateString('zh-TW'),s:total});st.set('examHist',hist.slice(0,8));xp(Math.round(total/5));sfx(total>=60);if(total>=80)H().confetti&&H().confetti();
+ total=Math.round(total);const secs=(Date.now()-EX.t0)/1000|0;const BK=!!EX.must;const best=st.get(BK?'mustBest':'examBest',null);if(best==null||total>best)st.set(BK?'mustBest':'examBest',total);
+ const hist=BK?[]:st.get('examHist',[]);if(!BK){hist.unshift({d:new Date().toLocaleDateString('zh-TW'),s:total});st.set('examHist',hist.slice(0,8));}xp(Math.round(total/5));sfx(total>=60);if(total>=80)H().confetti&&H().confetti();
  $('#eSub').disabled=true;
  $('#eRes').innerHTML=`<div class="card mt-result" style="text-align:center"><div class="big" style="font-size:2.5rem">${total>=90?'🏆':total>=70?'🎉':total>=60?'🙂':'💪'}</div><h2>${total} / 100</h2><p>⏱️ ${secs/60|0} min ${secs%60} s · ${best!=null&&total>best?'Nouveau record ! ':''}Best: ${Math.max(total,best||0)}</p>
  <table class="tbl">${rows.map(([S,g,p])=>`<tr><td>${S.rom}. ${esc(S.title)}</td><td>${g}/${S.items.length}</td><td><b>${p}</b> / ${S.pts}</td></tr>`).join('')}</table>
  <p class="mt-small">🟡 accent slip = half points · 重音錯誤給一半分數。Corrections are shown under each missed question. 錯題下方有詳解。</p>
  <div class="actions" style="justify-content:center"><button class="btn btn-primary" id="eAg">↻ Nouvel examen</button>${wrong.length?`<a class="btn btn-ghost" href="#/final/errors">🩹 Mes erreurs</a>`:''}<a class="btn btn-ghost" href="#/final">🏠 Final</a></div></div>`;
- toTop($('#eRes'));$('#eAg').onclick=()=>{EX=buildExam();renderExam();window.scrollTo({top:0})}}
+ toTop($('#eRes'));$('#eAg').onclick=()=>{EX=BK?buildMustExam():buildExam();renderExam();window.scrollTo({top:0})}}
 /* ---------- KAHOOT ---------- */
 function choices(x){if(x.ch&&x.ch.length>=2)return x.ch.slice(0,4);
- const same=ALL.filter(y=>y.c===x.c&&y.id!==x.id&&!y.multi&&norm(y.a[0])!==norm(x.a[0])&&(x.a[0].length>6||y.a[0].length<=8)).map(y=>y.a[0]);
+ const ok=y=>y.id!==x.id&&!y.multi&&norm(y.a[0])!==norm(x.a[0])&&(x.a[0].length>6||y.a[0].length<=8);
+ const same=(x.sec?ALL.filter(y=>y.sec===x.sec&&ok(y)):[]).map(y=>y.a[0]).concat(ALL.filter(y=>y.c===x.c&&ok(y)&&y.sec!==x.sec).map(y=>y.a[0]).filter(a=>!x.sec||true));
+ if(x.sec){const ss=ALL.filter(y=>y.sec===x.sec&&ok(y)).map(y=>y.a[0]);if(ss.length>=3){same.length=0;same.push(...ss)}}
  const o=[x.a[0]];for(const s of shuffle(same)){if(o.length>=4)break;if(!o.some(z=>norm(z)===norm(s)))o.push(s)}
- const generic=['un','une','des','e','es','ons','ez','ent','me','te','se'];for(const s of generic){if(o.length>=4)break;if(!o.some(z=>norm(z)===norm(s)))o.push(s)}
+ const generic=['un','une','des'].includes(norm(x.a[0]))?['un','une','des']:['e','es','ons','ez','ent','me','te','se'];for(const s of generic){if(o.length>=4)break;if(!o.some(z=>norm(z)===norm(s)))o.push(s)}
  return o}
 function kahoot(c){return `${crumbs('Kahoot')}${chTabs('kahoot',c)}<div id="kA" class="k-wrap"></div>`}
 function bindKahoot(c,poolOverride){const el=$('#kA');const N=15;
- const start=()=>{el.innerHTML=`<div class="card done-screen"><div class="big">🎮</div><h2>Kahoot ! ${poolOverride?'Questions du prof':c?'Chapitre '+c:RANGE}</h2><p>${N} questions · 20 s each · faster = more points · 🔥 streak bonus<br>每題 20 秒，越快分數越高。</p><p class="mt-small">Record : <b>${st.get('kBest',0)}</b></p><button class="btn btn-primary" id="kGo">▶ Jouer</button></div>`;$('#kGo').onclick=run};
+ const start=()=>{el.innerHTML=`<div class="card done-screen"><div class="big">🎮</div><h2>Kahoot ! ${poolOverride?'⭐ 必考 Must-Test':c?'Chapitre '+c:RANGE}</h2><p>${N} questions · 20 s each · faster = more points · 🔥 streak bonus<br>每題 20 秒，越快分數越高。</p><p class="mt-small">Record : <b>${st.get('kBest',0)}</b></p><button class="btn btn-primary" id="kGo">▶ Jouer</button></div>`;$('#kGo').onclick=run};
  const run=()=>{const tb=document.querySelector('.fe .mt-tabs');if(tb)tb.style.display='none';let pool=shuffle(poolOverride||byC(ALL,c)).filter(x=>!x.multi);
   if(!c&&!poolOverride){const per={};pool=pool.filter(x=>(per[x.c]=(per[x.c]||0)+1)<=4)}pool=pool.slice(0,N);
   let i=0,score=0,streak=0,right=0,miss=[];const T=20;
   const q=()=>{if(i>=pool.length)return end();const x=pool[i];const opts=shuffle(choices(x));const t0=Date.now();let done=false,tick;
    el.innerHTML=`<div class="k-top"><span>${i+1}/${pool.length}</span><span>⭐ ${score}</span><span>🔥 ${streak}</span></div><div class="k-time"><i id="kT" style="width:100%"></i></div>
-   <div class="k-q">${chBadge(x.c)}<h2>${esc(x.q)}</h2></div>
+   <div class="k-q">${mustBadge(x)}<h2>${esc(x.q)}</h2></div>
    <div class="k-grid${opts.some(o=>o.length>22)?' one':''}">${opts.map((o,j)=>`<button class="k-t c${j}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div class="k-fb" id="kF"></div>`;
    toTop(el);
    tick=setInterval(()=>{const left=Math.max(0,T-(Date.now()-t0)/1000);const b=$('#kT');if(!b||!document.body.contains(el)){clearInterval(tick);return}b.style.width=(left/T*100)+'%';if(left<=0){clearInterval(tick);ans(null)}},100);
@@ -203,11 +223,11 @@ function bindListen(c){const pool=listenPool(c).slice(0,14);let i=0,right=0;cons
    $('#lF').innerHTML=`<div class="k-pop ${ok?'ok':'bad'}">${ok?'✅ Bravo !':'❌ '+esc(x.a[0])}</div>${expl(x)}<div class="actions"><button class="btn btn-primary" id="lN">Suivant ▶</button></div>`;$('#lN').onclick=()=>{i++;q()}})};q()}
 /* ---------- BOSS ---------- */
 function boss(c){return `${crumbs('Boss')}${chTabs('boss',c)}<div class="k-wrap" id="bA"></div>`}
-function bindBoss(c){const el=$('#bA');const src=byC(ALL,c);let lives=3,score=0;
+function bindBoss(c,poolOverride){const el=$('#bA');const src=poolOverride||byC(ALL,c);let lives=3,score=0;
  let queue=shuffle(src).sort((a,b)=>box(a.id)-box(b.id)).slice(0,20);let i=0;
  const q=()=>{if(lives<=0||i>=queue.length){xp(score);if(lives>0)H().confetti&&H().confetti();el.innerHTML=`<div class="card done-screen"><div class="big">${lives>0?'🏆':'💀'}</div><h2>${lives>0?'Boss vaincu ! Boss defeated!':'Game over'}</h2><p>⭐ ${score}</p><button class="btn btn-primary" id="bAg">↻ Encore</button></div>`;$('#bAg').onclick=()=>bindBoss(c);return}
   const x=queue[i];const wide=x.multi||x.a[0].length>22;
-  el.innerHTML=`<div class="card qcard"><div class="k-top"><span>${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span><span>⭐ ${score}</span><span>${chBadge(x.c)}</span></div><div class="bar"><i style="width:${i/queue.length*100}%"></i></div>
+  el.innerHTML=`<div class="card qcard"><div class="k-top"><span>${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span><span>⭐ ${score}</span><span>${mustBadge(x)}</span></div><div class="bar"><i style="width:${i/queue.length*100}%"></i></div>
   <h2 style="font-size:1.2rem;margin-top:8px">🐉 ${esc(x.q)}</h2><form id="bF" autocomplete="off">${inp('bI','Votre réponse…',wide?'wide':'')}${accBar()}<div class="actions"><button class="btn btn-primary" type="submit">Attaquer ⚔️</button></div></form><div id="bR"></div></div>`;
   toTop(el);$('#bI').focus();let answered=false;
   $('#bF').onsubmit=e=>{e.preventDefault();if(answered){i++;q();return}answered=true;const v=$('#bI').value;const g=grade(x,v);const ok=g.r>=1;mark(x.id,g.r===2);sfx(ok);$('#bI').disabled=true;
@@ -235,15 +255,28 @@ function bindErrors(){const el=$('#rA');if(!el)return;const ids=Object.keys(ERR)
 function rules(){return `${crumbs('Cheat-sheet')}<div class="lesson-head mt-head" style="--c:#46178f"><h1>📌 Cheat-sheet ${RANGE}</h1><p>All rules in French, 繁體中文 and English · 全部規則三語整理</p></div>
  ${CHS.map(c=>`<div class="card" style="--c:${c.color};margin:12px 0;border-left:6px solid ${c.color}"><h2>${c.emo} Chapitre ${c.n} — ${esc(c.fr)} ${sayBtn(c.fr)}</h2><p class="mt-small">🇹🇼 ${esc(c.zh)}<br>🇬🇧 ${esc(c.en)}</p>${(D.lessons[String(c.n)]||[]).map(b=>block(b,c.n)).join('')}<a class="btn btn-ghost" href="#/final/practice/${c.n}">✍️ Pratiquer Ch. ${c.n}</a></div>`).join('')}`}
 /* ---------- TEACHER ---------- */
-function teacherPage(){const T=teacher(),N=D.teacherNotes||[];
- return `${crumbs('Questions du prof')}<div class="lesson-head mt-head" style="--c:#c45c26"><span class="eyebrow">🧑‍🏫 Professeur</span><h1>Questions du prof</h1><p>Teacher's final exam questions &amp; class notes · 老師的期末考題與課堂筆記</p></div>
- ${T.length||N.length?`${N.map(t=>`<div class="card" style="margin:10px 0"><h3>${esc(t.title)}</h3>${t.html}</div>`).join('')}${T.length?`<div class="card"><h3>📝 ${T.length} questions</h3><a class="btn btn-primary" href="#/final/teacher/practice">✍️ Pratiquer</a> <a class="btn btn-ghost" href="#/final/teacher/kahoot">🎮 Kahoot</a></div><div class="k-wrap" id="tpA"></div>`:''}`
- :`<div class="card fe-soon done-screen"><div class="big">🧑‍🏫</div><h2>Coming soon · 即將加入</h2><p>When you send the teacher's question paper and class notes, they will be added here and into the Examen blanc. 收到老師的考題與課堂筆記後，會加在這裡並納入模擬考。</p><a class="btn btn-primary" href="#/final">🏠 Final</a></div>`}`}
+function mustSection(S,open){const its=must().filter(x=>x.sec===S.id);
+ return `<details class="card fe-msec" ${open?'open':''} id="ms-${S.id}"><summary><span class="badge" style="background:#e0a100;color:#fff">⭐ ${S.rom}</span> <b>${S.emo} ${esc(S.src)}</b> — ${esc(S.title)} <span class="badge">${its.length} ☐</span></summary>
+ <p class="mt-small">🇹🇼 ${esc(S.zh)}<br>🇬🇧 ${esc(S.en)}</p>${S.model?`<p class="mt-small"><i>${esc(S.model)}</i></p>`:''}
+ ${(S.tips||[]).map(t=>`<div class="fe-rule">${tri(t)}</div>`).join('')}${(S.traps||[]).map(t=>`<div class="fe-trap">⚠️ ${tri(t)}</div>`).join('')}
+ <div class="fe-ans">${its.map((x,k)=>`<div class="fe-ans-row"><span class="fe-ans-q">${k+1}. ${esc(x.q)}</span><span class="fe-ans-a">→ <b>${esc(x.a[0])}</b> ${sayBtn(x.full)}</span><small>🇹🇼 ${esc(x.zh)} · 🇬🇧 ${esc(x.en)}</small></div>`).join('')}</div>
+ <div class="acts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><a class="btn btn-ghost" href="#/final/teacher/practice/${S.id}">✍️ Pratiquer</a><a class="btn btn-ghost" href="#/final/teacher/kahoot/${S.id}">🎮 Kahoot</a><a class="btn btn-ghost" href="#/final/teacher/boss/${S.id}">🐉 Boss</a><a class="btn btn-ghost" href="#/final/teacher/dictee/${S.id}">✏️ Dictée</a></div></details>`}
+function teacherPage(sec){const T=teacher(),N=D.teacherNotes||[];const M=must();
+ if(!M.length&&!T.length&&!N.length)return `${crumbs('必考')}<div class="card fe-soon done-screen"><div class="big">🧑‍🏫</div><h2>Coming soon · 即將加入</h2><a class="btn btn-primary" href="#/final">🏠 Final</a></div>`;
+ const only=MUSTS.find(S=>S.id===sec);
+ return `${crumbs('⭐ 必考 Must-Test')}<div class="lesson-head mt-head" style="--c:#e0a100"><span class="eyebrow">⭐ 必考 · Must-test · Professeur</span><h1>⭐ 必考 Must-Test</h1><p>The ${MUSTS.length} must-test sections from your teacher, with answers, trilingual notes and trap alerts. 老師給的 ${MUSTS.length} 個必考題型：解答、三語筆記與陷阱提醒。</p></div>
+ <div class="card" style="margin:10px 0"><b>Drills — all 必考 questions · 全部必考題練習</b><div class="acts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><a class="btn btn-primary" href="#/final/exam/bikao">📝 必考模擬考 /100</a><a class="btn btn-ghost" href="#/final/teacher/practice">✍️ Pratiquer</a><a class="btn btn-ghost" href="#/final/teacher/kahoot">🎮 Kahoot</a><a class="btn btn-ghost" href="#/final/teacher/boss">🐉 Boss</a><a class="btn btn-ghost" href="#/final/teacher/dictee">✏️ Dictée</a></div></div>
+ ${(only?[only]:MUSTS).map(S=>mustSection(S,!!only||MUSTS.indexOf(S)===0)).join('')}
+ ${N.map(t=>`<div class="card" style="margin:10px 0"><h3>🧑‍🏫 ${esc(t.title)}</h3>${t.html}</div>`).join('')}
+ ${T.length?`<div class="card"><h3>🧑‍🏫 ${T.length} autres questions du professeur</h3></div>`:''}
+ <div class="k-wrap" id="tpA"></div>`}
+function teacherDrill(mode,sec){const S=MUSTS.find(x=>x.id===sec);const pool=bikao().filter(x=>!S||x.sec===S.id);
+ return{pool,head:`${crumbs('⭐ 必考 · '+mode)}${S?`<p class="mt-small">⭐ ${esc(S.src)} — ${esc(S.title)}</p>`:''}`}}
 /* ---------- ROUTER ---------- */
-const NEW={route(h){loadAudio();const m=h[1]||'',a=h[2];let html,after;const c=parseC(a);
+const NEW={route(h){loadAudio();const m=h[1]||'',a=h[2],b=h[3];let html,after;const c=parseC(a);
  if(m==='ch'){html=lesson(+a)}
  else if(m==='practice'){html=practice(c);after=()=>bindPractice(c)}
- else if(m==='exam'){html=exam();after=bindExam}
+ else if(m==='exam'){html=exam(a);after=bindExam}
  else if(m==='kahoot'){html=kahoot(c);after=()=>bindKahoot(c)}
  else if(m==='listen'){html=listen(c);after=()=>bindListen(c)}
  else if(m==='dictee'){html=dictee(c);after=()=>bindDictee(c)}
@@ -251,7 +284,9 @@ const NEW={route(h){loadAudio();const m=h[1]||'',a=h[2];let html,after;const c=p
  else if(m==='match'){html=match(c);after=()=>bindMatch(c)}
  else if(m==='errors'){html=errors();after=bindErrors}
  else if(m==='rules'){html=rules()}
- else if(m==='teacher'){html=teacherPage();if(a==='practice'||a==='kahoot'){after=()=>{const T=teacher();const p=$('#tpA');if(!T.length||!p)return;if(a==='kahoot'){p.id='kA';bindKahoot(0,T)}else runTyped(p,shuffle(T),'practice')}}}
+ else if(m==='teacher'){const drill=['practice','kahoot','boss','dictee'].includes(a);html=teacherPage(drill?b:a);
+   if(drill){after=()=>{const {pool}=teacherDrill(a,b);const p=$('#tpA');if(!pool.length||!p)return;document.querySelectorAll('.fe .fe-msec, .fe .lesson-head').forEach(e=>e.style.display='none');
+    if(a==='kahoot'){p.id='kA';bindKahoot(0,pool)}else if(a==='boss'){p.id='bA';bindBoss(0,pool)}else if(a==='dictee'){runTyped(p,shuffle(pool.filter(x=>x.full&&D.ak[x.full])),'dictee')}else runTyped(p,shuffle(pool),'practice');toTop(p)}}}
  else if(m==='conj'){location.replace('#/final/p1/conj'+(a?'/'+a:''));html=''}
  else {html=home();after=bindHome}
  return{html:`<div class="mt fe">${html}</div>`,after}},mastery:totalM,ALL,grade};
