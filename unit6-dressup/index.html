@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ff6fae">
+<meta name="theme-color" content="#3a2418">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23c2407e'/><text x='16' y='22' text-anchor='middle' font-size='16'>👗</text></svg>">
 <title>Dress Up Challenge · Unit 6 In Style</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -33,7 +34,7 @@
       <input id="nameInput" maxlength="20" placeholder="Your name" autocomplete="off">
       <div class="howto">
         <div><b>1</b> 🎧 Listen to the message.</div>
-        <div><b>2</b> 👗 Tap the clothes she needs.</div>
+        <div><b>2</b> 👗 Drag or tap the clothes she needs.</div>
         <div><b>3</b> 🚀 Press <b>GO!</b></div>
       </div>
       <button id="btnStart" class="bigBtn">LET'S GO!</button>
@@ -43,11 +44,28 @@
   <!-- GAME -->
   <section id="sGame" class="screen">
     <div class="stage" id="stage">
-      <div class="stageBg" id="stageBg"></div>
+      <div class="studio" id="studio" aria-hidden="true">
+        <div class="studioWall"></div>
+        <div class="studioArch"></div>
+        <div class="studioCurtain left"></div>
+        <div class="studioCurtain right"></div>
+        <div class="studioLamp left"></div>
+        <div class="studioLamp right"></div>
+        <div class="studioFloor"></div>
+        <div class="studioRim"></div>
+      </div>
       <div class="hud">
         <div class="roundTag" id="roundTag">1/10</div>
         <div class="eventTag" id="eventTag">🏀 Basketball Practice</div>
         <div class="scoreTag">⭐ <span id="scoreNum">0</span></div>
+      </div>
+      <div class="listenBar" id="listenBar">
+        <button id="btnReplay" class="roundBtn" aria-label="Replay message">🔁</button>
+        <div class="listenCopy">
+          <b id="listenTitle">Listen again</b>
+          <span id="listenHint">Tap 🔁 to hear the message.</span>
+        </div>
+        <button id="btnHint" class="roundBtn small" aria-label="Show text">📝</button>
       </div>
       <div class="bars">
         <div class="bar b1"><i>★</i><span>Stylish</span><em id="bar1"></em></div>
@@ -55,24 +73,40 @@
         <div class="bar b3"><i>◎</i><span>Right for the event</span><em id="bar3"></em></div>
         <div class="stars" id="liveStars"><b>★</b><b>★</b><b>★</b></div>
       </div>
-      <div class="charWrap" id="charWrap">
-        <div class="char" id="char">
-          <img class="baseImg" alt="">
-          <div id="wornLayer"></div>
+      <div class="camStage" id="camStage">
+        <div class="charWrap" id="charWrap">
+          <canvas id="charCanvas" aria-label="Character"></canvas>
+          <div class="shadow" id="floorShadow"></div>
+          <div class="dropGlow" id="dropGlow"></div>
         </div>
-        <div class="shadow"></div>
       </div>
-      <div class="msgBtns">
-        <button id="btnReplay" class="roundBtn" aria-label="Replay message">🔁</button>
-        <button id="btnHint" class="roundBtn small" aria-label="Show text">📝</button>
-      </div>
+      <div class="floatLayer" id="floatLayer"></div>
+      <div class="cueBadge" id="cueBadge" hidden>DRAG</div>
       <div class="hintBox" id="hintBox"></div>
       <div class="wornChips" id="wornChips"></div>
+      <div class="camBar" id="camBar">
+        <button type="button" data-cam="full" class="on">Full</button>
+        <button type="button" data-cam="fit">Fit</button>
+        <button type="button" data-cam="upper">Upper</button>
+        <button type="button" data-cam="lower">Lower</button>
+        <button type="button" data-cam="shoes">Shoes</button>
+      </div>
     </div>
-    <div class="closet">
+    <aside class="closet" id="closet">
+      <div class="closetHead">
+        <span>✦ Fitting Room ✦</span>
+        <small>Drag onto her, or tap a card</small>
+      </div>
+      <div class="catTabs" id="catTabs">
+        <button type="button" data-cat="all" class="on">All</button>
+        <button type="button" data-cat="top">Tops</button>
+        <button type="button" data-cat="bottom">Bottoms</button>
+        <button type="button" data-cat="shoes">Shoes</button>
+        <button type="button" data-cat="extra">More</button>
+      </div>
       <div class="grid" id="grid"></div>
       <button id="btnGo" class="goBtn">GO! 🚀</button>
-    </div>
+    </aside>
 
     <!-- Listen overlay -->
     <div class="overlay" id="listenOv">
@@ -90,7 +124,7 @@
     <!-- Result overlay -->
     <div class="overlay result" id="resultOv">
       <div class="resCard" id="resCard">
-        <div class="resImgWrap"><div class="resStage" id="resStage"><img id="resImg" alt=""><div class="resChar" id="resChar"></div><div class="resFx" id="resFx"></div></div><div class="stamp" id="stamp"></div></div>
+        <div class="resImgWrap"><div class="resStage" id="resStage"><img id="resImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="><div class="resChar" id="resChar"></div><div class="resFx" id="resFx"></div></div><div class="stamp" id="stamp"></div></div>
         <div class="resBody">
           <div class="resTitle" id="resTitle"></div>
           <div class="resText" id="resText"></div>
@@ -124,7 +158,8 @@
     </div>
   </section>
 </div>
-<script src="data.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="data.js?v=11"></script>
+<script src="rig.js?v=11"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>
