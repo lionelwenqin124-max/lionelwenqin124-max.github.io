@@ -6,10 +6,11 @@
   var STUDENT_KEY = "startup3_listening_student_v1";
   var STATE_KEY = "startup3_mock_final_v1";
   var MUTE_KEY = "startup3_mock_final_muted_v1";
-  var LIMIT_MS = 30 * 60 * 1000;
+  var LIMIT_MS = 40 * 60 * 1000; /* 40-minute exam */
+  var WARN10_MS = 10 * 60 * 1000;
+  var WARN5_MS = 5 * 60 * 1000;
   var LETTERS = ["A", "B", "C", "D"];
   var EXAM_NAME = "StartUp 3 Mock Final Exam";
-  /* Write-only auto-logger (Apps Script webhook). No sheet URL or ID is stored here. */
   var LOGGER_URL = "https://script.google.com/macros/s/AKfycbyMPnkqXwSVHxIAsqasNZ6ss3TacpMa1iQ3iCesIV7_Yaj_kFmFrB9vvNizbNjzGTy1/exec";
   var logState = ""; /* "" | "sent" | "failed" (display only) */
 
@@ -35,7 +36,7 @@
     try { localStorage.setItem(STUDENT_KEY, JSON.stringify({ name: st.name, studentId: st.studentId, savedAt: new Date().toISOString() })); } catch (e) {}
   }
   function freshState() {
-    return { attemptStartMs: null, attemptNumber: 0, answers: new Array(30).fill(null), submitted: false, finishedAtMs: null, autoSubmitted: false, current: 0, student: null, plays: {}, logged: false };
+    return { attemptStartMs: null, attemptNumber: 0, answers: new Array(30).fill(null), submitted: false, finishedAtMs: null, autoSubmitted: false, current: 0, student: null, plays: {}, logged: false, warned10: false, warned5: false, limitMs: null };
   }
   function loadState() {
     try {
@@ -48,6 +49,9 @@
       s.current = Math.max(0, Math.min(29, s.current | 0));
       s.plays = s.plays || {};
       s.logged = s.logged === true;
+      s.warned10 = s.warned10 === true;
+      s.warned5 = s.warned5 === true;
+      s.limitMs = (o.limitMs === 30 * 60 * 1000 || o.limitMs === 40 * 60 * 1000) ? o.limitMs : (s.attemptStartMs ? 30 * 60 * 1000 : null);
       return s;
     } catch (e) { return freshState(); }
   }
@@ -112,18 +116,21 @@
     })(t0);
   }
 
+  function limitMs() { return state.limitMs || LIMIT_MS; }
+  function limitLabel() { return fmt(limitMs()); }
   function remainingMs() {
     if (!state.attemptStartMs) return LIMIT_MS;
     var end = state.submitted && state.finishedAtMs ? state.finishedAtMs : Date.now();
-    return Math.max(0, LIMIT_MS - (end - state.attemptStartMs));
+    return Math.max(0, limitMs() - (end - state.attemptStartMs));
   }
+  function paceClass(rem) { return rem <= WARN5_MS ? " red" : rem <= WARN10_MS ? " amber" : ""; }
   function fmt(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000));
     var m = Math.floor(s / 60); s = s % 60;
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
   function fmtUsed(ms) {
-    var s = Math.max(0, Math.min(1800, Math.round(ms / 1000)));
+    var s = Math.max(0, Math.min(Math.round(limitMs() / 1000), Math.round(ms / 1000)));
     var m = Math.floor(s / 60); s = s % 60;
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
@@ -150,8 +157,42 @@
     var el = document.getElementById("timer");
     if (el) {
       el.querySelector(".tval").textContent = fmt(rem);
-      el.classList.toggle("amber", rem < 300000 && rem >= 120000);
-      el.classList.toggle("red", rem < 120000);
+      var pace = paceClass(rem).trim();
+      el.classList.toggle("amber", pace === "amber");
+      el.classList.toggle("red", pace === "red");
+      var bar = document.getElementById("timebar");
+      if (bar) bar.style.width = Math.max(0, Math.min(100, (rem / limitMs()) * 100)) + "%";
+      var tb = document.getElementById("topbar");
+      if (tb) { tb.classList.toggle("amber", pace === "amber"); tb.classList.toggle("red", pace === "red"); }
+    }
+    checkWarnings(rem);
+  }
+
+  var toastTimer = null;
+  function showToast(kind, html, ms) {
+    var box = document.getElementById("toast");
+    if (!box) return;
+    box.className = "toast " + kind;
+    box.innerHTML = html;
+    box.hidden = false;
+    box.classList.remove("show");
+    void box.offsetWidth;
+    box.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.classList.remove("show"); setTimeout(function () { box.hidden = true; }, 350); }, ms || 6000);
+  }
+  function checkWarnings(rem) {
+    if (view !== "exam" || state.submitted) return;
+    if (rem <= WARN5_MS) {
+      if (!state.warned5) {
+        state.warned5 = true; state.warned10 = true; saveState();
+        sfx.warn();
+        showToast("urgent", "<b>⏰ 5 minutes left! · 剩下 5 分鐘！ · Còn 5 phút!</b><span>Check your answers and finish up. · 檢查答案，準備完成。 · Kiểm tra lại đáp án nhé.</span>", 7000);
+      }
+    } else if (rem <= WARN10_MS && !state.warned10) {
+      state.warned10 = true; saveState();
+      sfx.tap();
+      showToast("warn", "<b>⏳ 10 minutes left · 剩下 10 分鐘 · Còn 10 phút</b><span>Keep going, you're doing great! · 繼續加油！ · Cố lên nhé!</span>", 6000);
     }
   }
 
@@ -222,12 +263,13 @@
   }
   function topbarHtml() {
     var rem = remainingMs();
-    return '<div class="topbar"><div class="toprow">' +
-      '<div class="timer' + (rem < 120000 ? " red" : rem < 300000 ? " amber" : "") + '" id="timer" role="timer" aria-live="off"><span aria-hidden="true">⏱</span><span class="tval">' + fmt(rem) + "</span></div>" +
-      '<div class="count"><span id="ansCount">' + answeredCount() + ' / 30</span><small>answered · 已作答 · đã làm</small></div>' +
+    var pace = paceClass(rem).trim();
+    return '<div class="topbar' + paceClass(rem) + '" id="topbar"><div class="toprow">' +
+      '<div class="timer' + paceClass(rem) + '" id="timer" role="timer" aria-live="off" aria-label="Time Left · 剩餘時間 · Thời gian còn lại"><span class="tmain"><span aria-hidden="true">⏱</span><span class="tval">' + fmt(rem) + '</span></span></div>' +
+      '<div class="count"><span id="ansCount">' + answeredCount() + ' / 30</span><small>answered · 已作答<br>đã làm</small></div>' +
       '<button type="button" class="iconbtn" data-act="mute" aria-label="Sound on or off">' + (muted ? "🔇" : "🔊") + "</button>" +
       '<button type="button" class="iconbtn map" data-act="map" aria-label="Question map">🗺️<span>1–30</span></button>' +
-      "</div>" + chipHtml() + "</div>";
+      "</div>" + '<div class="tlabel-row" aria-hidden="true"><span>Time Left</span><span>剩餘時間</span><span>Thời gian còn lại</span></div>' + chipHtml() + '<div class="timebar" aria-hidden="true"><div id="timebar" style="width:' + Math.max(0, Math.min(100, (rem / limitMs()) * 100)) + '%"></div></div>' + "</div>";
   }
 
   function render() {
@@ -248,16 +290,16 @@
     var saved = loadStudent();
     var nextAttempt = (state.attemptNumber || 0) + 1;
     app.innerHTML = '<div class="wrap-top"></div>' +
-      '<section class="card hero">' +
+      '<section class="card hero" aria-labelledby="heroTitle">' +
       '<div class="emoji" aria-hidden="true">📝</div>' +
-      "<h1>StartUp 3<br>Mock Final Exam</h1>" +
+      "<h1 id=\"heroTitle\">StartUp 3<br>Mock Final Exam</h1>" +
       '<p class="zh">模擬期末考 · Bài thi thử cuối kỳ</p>' +
-      '<div class="pills"><span class="pill">30 questions · 30 題</span><span class="pill">⏱ 30:00</span><span class="pill">🎧 15 Listening</span><span class="pill">📖 15 Reading &amp; Grammar</span></div>' +
+      '<div class="pills"><span class="pill">30 questions · 30 題</span><span class="pill">⏱ 40:00</span><span class="pill">🎧 15 Listening</span><span class="pill">📖 15 Reading &amp; Grammar</span></div>' +
       '<ul class="rules">' +
-      "<li>🎧 Part 1 · Listening (Q1–Q15)<small>第一部分：聽力 · Phần 1: Nghe</small></li>" +
-      "<li>📖 Part 2 · Vocabulary, Grammar, Cloze &amp; Reading (Q16–Q30)<small>第二部分：字彙、文法、克漏字、閱讀 · Phần 2: Từ vựng, ngữ pháp, điền từ, đọc hiểu</small></li>" +
-      "<li>⏱ You have 30 minutes. The test submits itself at 00:00.<small>限時 30 分鐘，時間到會自動交卷。 · Bạn có 30 phút. Hết giờ bài sẽ tự nộp.</small></li>" +
-      "<li>📚 Unit 4 Lessons 1–4 · Unit 6 Lessons 1–3 &amp; 5<small>範圍：第四單元第 1–4 課、第六單元第 1–3、5 課</small></li>" +
+      "<li><span class=\"ricon\" aria-hidden=\"true\">🎧</span><span>Part 1 · Listening (Q1–Q15)<small>第一部分：聽力 · Phần 1: Nghe</small></span></li>" +
+      "<li><span class=\"ricon\" aria-hidden=\"true\">📖</span><span>Part 2 · Vocabulary, Grammar, Cloze &amp; Reading (Q16–Q30)<small>第二部分：字彙、文法、克漏字、閱讀 · Phần 2: Từ vựng, ngữ pháp, điền từ, đọc hiểu</small></span></li>" +
+      "<li><span class=\"ricon\" aria-hidden=\"true\">⏱</span><span>You have 40 minutes. The test submits itself at 00:00.<small>限時 40 分鐘，時間到會自動交卷。 · Bạn có 40 phút. Hết giờ bài sẽ tự nộp.</small></span></li>" +
+      "<li><span class=\"ricon\" aria-hidden=\"true\">📚</span><span>Unit 4 Lessons 1–4 · Unit 6 Lessons 1–3 &amp; 5<small>範圍：第四單元第 1–4 課、第六單元第 1–3、5 課 · Phạm vi: Unit 4 (L1–4), Unit 6 (L1–3, L5)</small></span></li>" +
       "</ul>" +
       '<div class="login-box">' +
       '<p class="login-title">🎓 Student Login · 學生登入 · Đăng nhập sinh viên</p>' +
@@ -266,7 +308,7 @@
       '<div class="field"><label for="inId">Student Number · 學號 · Mã số sinh viên</label><input id="inId" type="text" maxlength="30" autocapitalize="characters" autocomplete="off" enterkeyhint="done" placeholder="e.g. B1234567" value="' + esc(saved ? saved.studentId : "") + '"></div>' +
       '<p class="err" id="loginErr" role="alert" aria-live="polite"></p>' +
       "</div>" +
-      '<button type="button" class="btn primary mt" id="startBtn" data-act="start">Start 30-Min Mock Final · 開始 30 分鐘模擬考 · Bắt đầu thi thử 30 phút</button>' +
+      '<button type="button" class="btn primary mt" id="startBtn" data-act="start">Start 40-Min Mock Final · 開始 40 分鐘模擬考 · Bắt đầu thi thử 40 phút</button>' +
       '<p class="note mt">Attempt #' + nextAttempt + ' · 第 ' + nextAttempt + " 次 · Lần " + nextAttempt + "<br>The timer starts when you tap Start. · 按下開始後才開始計時。 · Đồng hồ bắt đầu khi bạn nhấn Bắt đầu.</p>" +
       "</section>" +
       '<p class="footer-note">StartUp 3 · Mock Final · Unit 4 (L1–4) &amp; Unit 6 (L1–3, L5)</p>';
@@ -308,7 +350,7 @@
     html += '<div class="nav"><button type="button" class="btn secondary" data-act="prev"' + (state.current === 0 ? " disabled" : "") + ">‹ Previous · 上一題</button>" +
       (state.current < 29 ? '<button type="button" class="btn primary" data-act="next">Next · 下一題 ›</button>' : '<button type="button" class="btn green" data-act="submit">Submit Exam · 交卷 · Nộp bài</button>') + "</div>";
     if (state.current < 29) html += '<div class="submit-row"><button type="button" class="btn secondary small" data-act="submit">Submit Exam · 交卷 · Nộp bài</button></div>';
-    html += '<p class="footer-note">Your answers and timer are saved automatically. · 答案和時間會自動儲存。</p>';
+    html += '<p class="footer-note">Your answers and timer are saved automatically. · 答案和時間會自動儲存。 · Đáp án và thời gian được lưu tự động.</p>';
     app.innerHTML = html;
     updatePlayers();
     startTicking();
@@ -318,7 +360,7 @@
   /* ---------- Auto-log a submitted attempt (once per attempt) ---------- */
   function logAttempt() {
     if (!state.submitted || !state.attemptStartMs || state.logged) return;
-    state.logged = true; /* saved in the attempt state: reloading results never double-logs; Try Again creates a fresh attempt */
+    state.logged = true;
     saveState();
     var st = state.student || loadStudent() || { name: "", studentId: "" };
     var sc = scoreInfo();
@@ -335,7 +377,7 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           app: "Mock Final (30Q)",
-          mode: autoSubmitted ? "30-Min Timed (Auto-Submit)" : "30-Min Timed",
+          mode: (limitMs() / 60000) + "-Min Timed" + (autoSubmitted ? " (Auto-Submit)" : ""),
           name: st.name,
           studentId: st.studentId,
           score: totalScore,
@@ -373,9 +415,10 @@
     var pct = Math.round((sc.total / 30) * 100);
     var msg = sc.total >= 27 ? "🌟 Excellent! 太棒了！ Tuyệt vời!" : sc.total >= 21 ? "🎉 Great job! 做得很好！ Làm tốt lắm!" : sc.total >= 15 ? "👍 Good effort! 繼續加油！ Cố lên!" : "💪 Keep practicing! 再練習一下！ Hãy luyện tập thêm!";
     var html = '<div class="wrap-top"></div>' + chipHtml();
-    html += '<section class="result-card" id="resultCard">' +
+    if (state.autoSubmitted) html += '<div class="timesup" role="status"><b>⏰ Time\'s up! · 時間到！ · Hết giờ!</b><span>Your exam was submitted automatically. · 考試已自動交卷。 · Bài thi đã được tự động nộp.</span></div>';
+    html += '<section class="result-card" id="resultCard" aria-labelledby="rName">' +
       '<div class="banner">📸 Screenshot for attendance · 點名截圖用 · Chụp màn hình để điểm danh' +
-      (state.logged ? '<small id="logBadge" style="display:inline-block;margin-top:5px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.6);color:#1d7a48;font-size:.74rem;font-weight:800;line-height:1.35">' + esc(logBadgeText()) + "</small>" : "") +
+      (state.logged ? '<small id="logBadge" class="logbadge">' + esc(logBadgeText()) + "</small>" : "") +
       "</div>" +
       '<div class="r-label">Name · 姓名 · Họ tên</div><div class="r-name" id="rName">' + esc(st.name) + "</div>" +
       '<div class="r-label">Student Number · 學號 · Mã số sinh viên</div><div class="r-id" id="rId">' + esc(st.studentId) + "</div>" +
@@ -383,7 +426,7 @@
       '<div class="score"><div class="big" id="rScore">' + sc.total + " <span>/ 30</span></div><div class=\"pct\">" + pct + "% · Score · 分數 · Điểm</div></div>" +
       '<div class="brk"><div><small>🎧 Part 1 Listening<br>第一部分 聽力</small><b id="rP1">' + sc.p1 + ' / 15</b></div><div><small>📖 Part 2 Reading &amp; Vocab/Grammar<br>第二部分 閱讀・字彙・文法</small><b id="rP2">' + sc.p2 + " / 15</b></div></div>" +
       '<div class="meta">' +
-      '<div><span>⏱ Time Used · 使用時間 · Thời gian</span><span id="rTime">' + fmtUsed(used) + " / 30:00" + (state.autoSubmitted ? '<span class="badge-auto">Time\'s up · 自動交卷</span>' : "") + "</span></div>" +
+      '<div><span>⏱ Time Used · 使用時間 · Thời gian</span><span id="rTime">' + fmtUsed(used) + " / " + limitLabel() + "" + (state.autoSubmitted ? '<span class="badge-auto">Time\'s up · 時間到 · Hết giờ</span>' : "") + "</span></div>" +
       '<div><span>🔁 Attempt · 次數 · Lần thi</span><span id="rAttempt">Attempt #' + state.attemptNumber + "</span></div>" +
       '<div><span>📅 Finished · 完成時間</span><span>' + esc(taipeiStamp(state.finishedAtMs || Date.now())) + "</span></div>" +
       "</div>" +
@@ -489,6 +532,7 @@
     state = freshState();
     state.attemptNumber = n;
     state.attemptStartMs = Date.now();
+    state.limitMs = LIMIT_MS;
     state.student = st;
     saveState();
     sfx.start();
@@ -500,7 +544,7 @@
     if (state.submitted || !state.attemptStartMs) return;
     state.submitted = true;
     state.autoSubmitted = !!auto;
-    state.finishedAtMs = auto ? state.attemptStartMs + LIMIT_MS : Date.now();
+    state.finishedAtMs = auto ? state.attemptStartMs + limitMs() : Date.now();
     if (!state.student) state.student = loadStudent();
     saveState();
     stopTicking();
@@ -511,9 +555,6 @@
     if (auto && !silent) { sfx.warn(); }
     var sc = scoreInfo();
     setTimeout(function () { sfx.fanfare(sc.total >= 18); if (sc.total >= 18) confetti(); }, auto ? 500 : 50);
-    if (auto) {
-      var b = document.createElement("div");
-    }
   }
 
   function retry() {
