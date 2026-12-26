@@ -11,6 +11,7 @@
   var WARN5_MS = 5 * 60 * 1000;
   var LETTERS = ["A", "B", "C", "D"];
   var EXAM_NAME = "StartUp 3 Mock Final Exam";
+  var MAX_PLAYS = 2;
   var LOGGER_URL = "https://script.google.com/macros/s/AKfycbyMPnkqXwSVHxIAsqasNZ6ss3TacpMa1iQ3iCesIV7_Yaj_kFmFrB9vvNizbNjzGTy1/exec";
   var logState = ""; /* "" | "sent" | "failed" (display only) */
 
@@ -196,12 +197,22 @@
     }
   }
 
+  var resumeOk = false;
+  var playOpen = false;
+  function playsOf(n) { return Math.min(99, Math.max(0, (state.plays && state.plays[n]) | 0)); }
+  function examLocked(n) { return view === "exam" && playsOf(n) >= MAX_PLAYS; }
   function stopAudio() {
+    resumeOk = false;
+    playOpen = false;
     try { audio.pause(); } catch (e) {}
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     updatePlayers();
   }
   function playClip(q, restart) {
+    var inExam = view === "exam";
+    var same = audioQ === q.n && audio.src === new URL(q.audio, location.href).href;
+    var resuming = same && resumeOk && !restart && audio.paused && !audio.ended && audio.currentTime > 0;
+    if (inExam && !resuming && playsOf(q.n) >= MAX_PLAYS) { updatePlayers(); return; }
     ac();
     var src = new URL(q.audio, location.href).href;
     if (audioQ !== q.n || audio.src !== src) {
@@ -211,9 +222,12 @@
       try { audio.currentTime = 0; } catch (e) {}
     }
     audio.playbackRate = speed;
+    resumeOk = false;
+    playOpen = true;
     var p = audio.play();
     if (p && p.catch) p.catch(function () {});
-    if (view === "exam") { state.plays[q.n] = (state.plays[q.n] || 0) + 1; saveState(); }
+    if (inExam && !resuming) { state.plays[q.n] = playsOf(q.n) + 1; saveState(); }
+    updatePlayers();
     progressLoop();
   }
   function progressLoop() {
@@ -233,15 +247,32 @@
       var cur = box.querySelector(".tcur"), dur = box.querySelector(".tdur");
       if (cur) cur.textContent = fmt(t * 1000);
       if (dur && d) dur.textContent = fmt(d * 1000);
+      var playing = active && !audio.paused && !audio.ended;
       var pb = box.querySelector(".playbtn, .replaybtn");
-      if (pb && pb.classList.contains("playbtn")) pb.textContent = active && !audio.paused && !audio.ended ? "❚❚" : "▶";
+      if (pb && pb.classList.contains("playbtn")) {
+        pb.textContent = playing ? "❚❚" : "▶";
+        var locked = examLocked(n) && !(active && playOpen);
+        pb.disabled = locked;
+        pb.classList.toggle("locked", locked);
+        pb.setAttribute("aria-label", locked ? "Audio locked · 音檔已鎖定 · Đã khóa âm thanh" : playing ? "Pause audio · 暫停 · Tạm dừng" : "Play audio · 播放 · Phát");
+        if (locked) pb.textContent = "🔒";
+      }
       var pc = box.querySelector(".plays");
-      if (pc && view === "exam") { var c = state.plays[n] || 0; pc.textContent = c ? "Played " + c + "× · 已播放 " + c + " 次 · Đã nghe " + c + " lần" : "Tap ▶ to listen · 按 ▶ 播放 · Nhấn ▶ để nghe"; }
+      if (pc && view === "exam") {
+        var c = playsOf(n);
+        pc.textContent = c >= MAX_PLAYS
+          ? "Played " + MAX_PLAYS + " / " + MAX_PLAYS + " (Max) · 已達 " + MAX_PLAYS + " 次上限 · Đã hết " + MAX_PLAYS + " lượt nghe"
+          : "Played " + c + " / " + MAX_PLAYS + " · 已播放 " + c + " / " + MAX_PLAYS + " 次 · Đã nghe " + c + " / " + MAX_PLAYS + " lần";
+        pc.classList.toggle("maxed", c >= MAX_PLAYS);
+      }
     }
   }
-  audio.addEventListener("ended", updatePlayers);
+  audio.addEventListener("ended", function () { playOpen = false; resumeOk = false; updatePlayers(); });
   audio.addEventListener("pause", updatePlayers);
-  audio.addEventListener("play", function () { audio.playbackRate = speed; progressLoop(); });
+  audio.addEventListener("play", function () {
+    if (view === "exam" && audioQ !== null && playsOf(audioQ) >= MAX_PLAYS && !playOpen) { try { audio.pause(); } catch (e) {} return; }
+    audio.playbackRate = speed; progressLoop();
+  });
   audio.addEventListener("loadedmetadata", updatePlayers);
 
   function playerHtml(q, mini) {
@@ -250,7 +281,7 @@
     }
     return '<div class="player" data-player="' + q.n + '"><div class="prow">' +
       '<button type="button" class="playbtn" data-act="play" data-q="' + q.n + '" aria-label="Play or replay audio">▶</button>' +
-      '<div class="pmeta"><div class="plabel">🎧 Listen · 聽力音檔 · Nghe<small>Question ' + q.n + ' · You can replay · 可以重播 · Có thể nghe lại</small></div>' +
+      '<div class="pmeta"><div class="plabel">🎧 Listen · 聽力音檔 · Nghe<small>Question ' + q.n + ' · Play up to 2 times · 最多播放 2 次 · Nghe tối đa 2 lần</small></div>' +
       '<div class="bar"><div class="fill"></div></div><div class="ptime"><span class="tcur">00:00</span><span class="tdur">--:--</span></div><div class="plays"></div></div>' +
       '<button type="button" class="speed" data-act="speed" aria-label="Playback speed">' + speed.toFixed(2).replace(/0$/, "") + 'x</button>' +
       '</div></div>';
@@ -296,7 +327,7 @@
       '<p class="zh">模擬期末考 · Bài thi thử cuối kỳ</p>' +
       '<div class="pills"><span class="pill">30 questions · 30 題</span><span class="pill">⏱ 40:00</span><span class="pill">🎧 15 Listening</span><span class="pill">📖 15 Reading &amp; Grammar</span></div>' +
       '<ul class="rules">' +
-      "<li><span class=\"ricon\" aria-hidden=\"true\">🎧</span><span>Part 1 · Listening (Q1–Q15)<small>第一部分：聽力 · Phần 1: Nghe</small></span></li>" +
+      "<li><span class=\"ricon\" aria-hidden=\"true\">🎧</span><span>Part 1 · Listening (Q1–Q15)<small>第一部分：聽力 · Phần 1: Nghe<br>Each audio can be played up to 2 times. · 每段聽力音檔最多播放 2 次。 · Mỗi đoạn nghe chỉ được phát tối đa 2 lần.</small></span></li>" +
       "<li><span class=\"ricon\" aria-hidden=\"true\">📖</span><span>Part 2 · Vocabulary, Grammar, Cloze &amp; Reading (Q16–Q30)<small>第二部分：字彙、文法、克漏字、閱讀 · Phần 2: Từ vựng, ngữ pháp, điền từ, đọc hiểu</small></span></li>" +
       "<li><span class=\"ricon\" aria-hidden=\"true\">⏱</span><span>You have 40 minutes. The test submits itself at 00:00.<small>限時 40 分鐘，時間到會自動交卷。 · Bạn có 40 phút. Hết giờ bài sẽ tự nộp.</small></span></li>" +
       "<li><span class=\"ricon\" aria-hidden=\"true\">📚</span><span>Unit 4 Lessons 1–4 · Unit 6 Lessons 1–3 &amp; 5<small>範圍：第四單元第 1–4 課、第六單元第 1–3、5 課 · Phạm vi: Unit 4 (L1–4), Unit 6 (L1–3, L5)</small></span></li>" +
@@ -617,7 +648,8 @@
     }
     if (act === "play") {
       var q = QS[+t.getAttribute("data-q") - 1];
-      if (audioQ === q.n && !audio.paused) { audio.pause(); return; }
+      if (audioQ === q.n && !audio.paused) { audio.pause(); resumeOk = true; updatePlayers(); return; }
+      if (examLocked(q.n) && !(audioQ === q.n && resumeOk && !audio.ended && audio.currentTime > 0)) { updatePlayers(); return; }
       playClip(q, audio.ended);
       return;
     }

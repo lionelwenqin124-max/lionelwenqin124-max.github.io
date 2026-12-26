@@ -225,3 +225,7 @@ button.opt:active{transform:translateY(2px);box-shadow:0 1px 0 #ecd3bf}
   .sheet{animation:none}
 }
 @media (max-width:359px){.toast{top:calc(186px + env(safe-area-inset-top,0px))}}
+
+.playbtn.locked,.playbtn[disabled]{background:#b9a28f;box-shadow:0 5px 0 #8f7a68;cursor:not-allowed;font-size:1.35rem}
+.playbtn.locked:active,.playbtn[disabled]:active{transform:none;box-shadow:0 5px 0 #8f7a68}
+.plays.maxed{color:var(--bad-d);font-weight:900}
